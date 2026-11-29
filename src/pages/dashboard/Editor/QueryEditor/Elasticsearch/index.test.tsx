@@ -8,6 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ITarget } from '@/pages/dashboard/types';
 
 import Elasticsearch from './index';
+import IndexPatternSelect from './IndexPatternSelect';
 
 jest.mock('@/utils/constant', () => ({
   IS_PLUS: true,
@@ -60,6 +61,16 @@ function renderEditor(targets: ITarget[]) {
 }
 
 describe('Elasticsearch dashboard query editor', () => {
+  it.each([7, '7'])('restores the saved pattern label for fixed ID %j', (id) => {
+    const pattern = { id: 7, name: 'logs-*', time_field: '@timestamp', datasource_id: 1, hide_system_indices: false, fields_format: '' };
+    render(
+      <Form initialValues={{ targets: [{ query: { index_pattern: id } }] }}>
+        <Form.List name='targets'>{([field]) => <IndexPatternSelect field={field} name={['query']} variables={[]} indexPatterns={[pattern]} />}</Form.List>
+      </Form>,
+    );
+    expect(screen.getByTitle('logs-*')).toBeVisible();
+  });
+
   it('adds an expression alongside an existing SQL query and still adds ordinary queries', () => {
     const { getTargets } = renderEditor([sqlTarget]);
 

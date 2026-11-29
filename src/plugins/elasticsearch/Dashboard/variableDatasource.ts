@@ -1,9 +1,12 @@
 import moment from 'moment';
-import _ from 'lodash';
 
 import { getESVariableResult } from '@/services/dashboardV2';
+import { getIndices } from '@/services/warning';
+import { getESIndexPatterns } from '@/pages/log/IndexPatterns/services';
+import type { IndexPattern } from '@/pages/log/IndexPatterns/types';
 import { IRawTimeRange, parseRange } from '@/components/TimeRangePicker';
-import { Props } from '@/pages/dashboard/Variables/datasource';
+import type { Props } from '@/pages/dashboard/Variables/datasource';
+import type { IVariable, QueryOptionInput } from '@/pages/dashboard/Variables/types';
 
 export function normalizeESQueryRequestBody(
   params: {
@@ -69,32 +72,30 @@ export function normalizeESQueryRequestBody(
   return body;
 }
 
-export default async function variableDatasource(
-  props: Props<{
-    range?: IRawTimeRange;
-    query?: string;
-    config?: any;
-  }>,
-) {
-  const { datasourceValue, query } = props;
-  const queryValue = query.query;
-  const range = query.range;
-  const config = query.config;
-  let options: string[] = [];
+interface ElasticsearchVariableQuery {
+  query_type?: 'raw' | 'index' | 'index_pattern';
+  range?: IRawTimeRange;
+  query?: string;
+  config?: IVariable['config'];
+}
 
-  if (queryValue && range) {
-    const parsedRange = parseRange(range);
-    const start = moment(parsedRange.start).valueOf();
-    const end = moment(parsedRange.end).valueOf();
-    const expression = _.trim(queryValue);
-
-    try {
-      const query = JSON.parse(expression);
-      return getESVariableResult(datasourceValue, config?.index!, normalizeESQueryRequestBody(query, config?.date_field, start, end));
-    } catch (e) {
-      console.warn(e);
-      return Promise.resolve([]);
-    }
+export default async function variableDatasource({ datasourceValue, query }: Pick<Props<ElasticsearchVariableQuery>, 'datasourceValue' | 'query'>): Promise<QueryOptionInput[]> {
+  if (!datasourceValue) return [];
+  if (query.query_type === 'index') return getIndices(datasourceValue);
+  if (query.query_type === 'index_pattern') {
+    const patterns: IndexPattern[] = await getESIndexPatterns(datasourceValue);
+    return patterns.map((pattern) => pattern.name);
   }
-  return Promise.resolve(options);
+
+  const { query: definition, config, range } = query;
+  if (!definition || !range || !config?.index) return [];
+  const parsedRange = parseRange(range);
+  const start = moment(parsedRange.start).valueOf();
+  const end = moment(parsedRange.end).valueOf();
+  try {
+    return getESVariableResult(datasourceValue, config.index, normalizeESQueryRequestBody(JSON.parse(definition.trim()), config.date_field, start, end));
+  } catch (e) {
+    console.warn(e);
+    return [];
+  }
 }
