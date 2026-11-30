@@ -404,6 +404,97 @@ describe('dashboard unified query contract', () => {
     ]);
   });
 
+  it('strips stale SQL fields when previewing an Elasticsearch DSL target switched from SQL mode', () => {
+    const request = buildDashboardQueryRequest({
+      time: {
+        start: moment('2026-07-24T00:00:00.000Z'),
+        end: moment('2026-07-24T01:00:00.000Z'),
+      },
+      targets: [
+        {
+          refId: 'A',
+          kind: 'query',
+          datasource: { cate: 'elasticsearch', id: 12 },
+          query: {
+            syntax: 'dsl',
+            mode: 'raw',
+            editMode: 'builder',
+            sql: 'SELECT COUNT(*) AS cnt FROM "fc-insight*"',
+            keys: { valueKey: 'cnt', labelKey: 'status' },
+            index_type: 'index_pattern',
+            index_pattern: 25,
+            index: 'stale-index-*',
+            filter_language: 'lucene',
+            group_by: [{ cate: 'terms', field: 'http_host' }],
+            values: [{ func: 'distinct_count', field: 'status.keyword' }],
+          },
+        },
+      ],
+      datasourceList: [],
+    });
+
+    expect(request.queries).toHaveLength(1);
+    expect(request.queries[0]).toMatchObject({
+      kind: 'query',
+      ref_id: 'A',
+      result_type: 'time_series',
+      query: {
+        index_type: 'index_pattern',
+        index_pattern: 25,
+        filter_language: 'lucene',
+        value: { func: 'distinct_count', field: 'status.keyword' },
+      },
+    });
+    const query = request.queries[0]?.kind === 'query' ? request.queries[0].query : {};
+    expect(query).not.toHaveProperty('sql');
+    expect(query).not.toHaveProperty('keys');
+    expect(query).not.toHaveProperty('editMode');
+    expect(query).not.toHaveProperty('mode');
+    expect(query).not.toHaveProperty('index');
+  });
+
+  it('strips stale DSL fields and does not fan out values when previewing an Elasticsearch SQL target switched from DSL mode', () => {
+    const request = buildDashboardQueryRequest({
+      time: {
+        start: moment('2026-07-24T00:00:00.000Z'),
+        end: moment('2026-07-24T01:00:00.000Z'),
+      },
+      targets: [
+        {
+          refId: 'A',
+          kind: 'query',
+          datasource: { cate: 'elasticsearch', id: 12 },
+          query: {
+            syntax: 'sql',
+            mode: 'timeSeries',
+            sql: 'SELECT time, cnt FROM logs',
+            keys: { valueKey: 'cnt', timeKey: 'time' },
+            index_type: 'index',
+            index: 'logs-*',
+            values: [{ func: 'rawData' }, { func: 'count' }],
+          },
+        },
+      ],
+      datasourceList: [],
+    });
+
+    expect(request.queries).toHaveLength(1);
+    expect(request.queries[0]).toMatchObject({
+      kind: 'query',
+      ref_id: 'A',
+      result_type: 'time_series',
+      query: {
+        syntax: 'sql',
+        sql: 'SELECT time, cnt FROM logs',
+        keys: { valueKey: 'cnt', timeKey: 'time' },
+      },
+    });
+    const query = request.queries[0]?.kind === 'query' ? request.queries[0].query : {};
+    expect(query).not.toHaveProperty('values');
+    expect(query).not.toHaveProperty('value');
+    expect(query).not.toHaveProperty('index');
+  });
+
   it('normalizes Elasticsearch and OpenSearch interval values for query-batch v2', () => {
     const request = buildDashboardQueryRequest({
       time: {

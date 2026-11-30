@@ -2,6 +2,7 @@ import _ from 'lodash';
 
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
 import { normalizeIndexPatternId } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
+import { normalizeElasticsearchQueryConfigForPersist } from '@/plugins/elasticsearch/queryNormalization';
 
 import type { DashboardQueryResultType } from './types';
 
@@ -268,8 +269,11 @@ const serializeTarget = (target: ITarget, cate: DashboardDatasourceCate) => {
     }
     if (payload.syntax !== 'sql') {
       payload.filter_language = payload.filter_language ?? (payload.syntax === 'kuery' || payload.syntax === 'kql' ? 'kql' : 'lucene');
-      delete payload.syntax;
+      const normalized = normalizeElasticsearchQueryConfigForPersist(payload, true);
+      delete normalized.syntax;
+      return normalized;
     }
+    return normalizeElasticsearchQueryConfigForPersist(payload, true);
   }
   return payload;
 };

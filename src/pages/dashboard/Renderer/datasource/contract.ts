@@ -200,8 +200,8 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
     }
 
     const values = target.query?.values;
-    const isElasticsearchQuery = _.includes(['elasticsearch', 'opensearch'], datasource.cate);
-    if (isElasticsearchQuery && Array.isArray(values)) {
+    const isElasticsearchDSLQuery = _.includes(['elasticsearch', 'opensearch'], datasource.cate) && target.query?.syntax !== 'sql';
+    if (isElasticsearchDSLQuery && Array.isArray(values)) {
       const datasourceQueries = values.flatMap((value, valueIndex) => {
         const queryPayload = getDatasourceQueryPayload(target, datasource.cate, buildOptions, value);
         if (queryPayload === undefined) return [];
