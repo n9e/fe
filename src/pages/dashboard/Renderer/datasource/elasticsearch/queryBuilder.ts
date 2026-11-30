@@ -168,7 +168,8 @@ export function getSeriesQuery(target: ElasticsearchQuery, intervalkey: string) 
       }
     });
 
-    aggField[metric.func] = metricAgg;
+    const aggType = metric.func === 'distinct_count' ? 'cardinality' : metric.func;
+    aggField[aggType] = metricAgg;
     nestedAggs.aggs[`${metric.func} ${metric.field}`] = aggField;
   }
   return queryObj;

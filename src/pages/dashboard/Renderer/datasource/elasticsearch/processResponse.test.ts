@@ -34,4 +34,39 @@ describe('processResponseToSeries', () => {
       }),
     ]);
   });
+
+  it('parses distinct_count cardinality aggregation values', () => {
+    const series = processResponseToSeries(
+      [
+        {
+          aggregations: {
+            date: {
+              buckets: [
+                {
+                  key: 60000,
+                  doc_count: 10,
+                  'distinct_count user_id.keyword': { value: 7 },
+                },
+              ],
+            },
+          },
+        },
+      ],
+      [
+        {
+          index: 'logs-*',
+          values: [{ func: 'distinct_count', field: 'user_id.keyword' }],
+          interval: '60s',
+        },
+      ],
+    );
+
+    expect(series).toEqual([
+      expect.objectContaining({
+        name: 'distinct_count user_id.keyword',
+        bucketInterval: 60,
+        data: [[60, 7]],
+      }),
+    ]);
+  });
 });
