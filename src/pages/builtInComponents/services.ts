@@ -56,7 +56,7 @@ export const getPayload = (id: number): Promise<{ content: string }> => {
   });
 };
 
-export const getPayloadByUUID = (uuid: number): Promise<{ content: string }> => {
+export const getPayloadByUUID = (uuid: string | number): Promise<{ content: string }> => {
   return request(`/api/n9e/builtin-payload`, {
     method: RequestMethod.Get,
     params: { uuid },

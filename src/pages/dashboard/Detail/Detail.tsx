@@ -72,7 +72,7 @@ interface URLParam {
   id: string;
 }
 
-export type EmbeddedDashboardOptions = ({ dashboardId: string; builtinUUID?: never } | { dashboardId?: never; builtinUUID: number }) & {
+export type EmbeddedDashboardOptions = ({ dashboardId: string; builtinUUID?: never } | { dashboardId?: never; builtinUUID: string | number }) & {
   search?: string;
   fixedVariables?: Record<string, string>;
 };
@@ -83,7 +83,7 @@ interface IProps {
   isPreview?: boolean;
   isBuiltin?: boolean;
   gobackPath?: string;
-  builtinParams?: number;
+  builtinParams?: string | number;
   /** 在详情页右上角操作区最左侧插入调用方专属操作。 */
   headerLeadingActions?: React.ReactNode;
   onLoaded?: (dashboard: Dashboard['configs']) => boolean;

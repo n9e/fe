@@ -43,7 +43,7 @@ export default function ResourceDashboardTab({ dashboardId, ident }: Props) {
 | 参数                       | 用法                                                                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `embedded.dashboardId`     | 普通仪表盘的 ID，传字符串。                                                                                                                |
-| `embedded.builtinUUID`     | 内置组件中仪表盘模板的 payload UUID，传数字。与 `dashboardId` 二选一。                                                                     |
+| `embedded.builtinUUID`     | 内置组件中仪表盘模板的 payload UUID，优先传正整数字符串以保留大整数精度；兼容已有数字调用。与 `dashboardId` 二选一。                       |
 | `embedded.search`          | URL 查询字符串，用于初始变量值和时间设置。变量名直接作键，时间参数用 `__from`、`__to`、`__refresh`（秒）和 `__timezone`。                  |
 | `embedded.fixedVariables`  | 按变量名传入固定值，例如 `{ ident }`。已有同名变量会在当前实例里显示为不可编辑的常量。仪表盘配置里缺少同名变量时会跳过。                   |
 | `getInitialVariableValues` | 可选回调，接收仪表盘变量定义并返回 `{ [变量名]: 字符串 }`，适合按业务记录推荐数据源。`search` 中的同名参数优先，固定变量始终使用其固定值。 |
