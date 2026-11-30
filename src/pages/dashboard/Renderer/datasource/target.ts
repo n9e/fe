@@ -9,8 +9,18 @@ export function isExpressionTarget(target?: ITarget) {
 }
 
 export function inferTargetResultType(target: ITarget): DashboardQueryResultType {
+  const syntax = target.query?.syntax;
   const mode = String(target.query?.mode ?? '').toLowerCase();
   const valueFunctions = _.map(target.query?.values as unknown[] | undefined, 'func');
+  if (syntax === 'sql') {
+    if (_.includes(['raw', 'logs'], mode)) {
+      return 'logs';
+    }
+    return 'time_series';
+  }
+  if (syntax === 'dsl') {
+    return _.includes(valueFunctions, 'rawData') ? 'logs' : 'time_series';
+  }
   if (_.includes(['raw', 'logs'], mode) || _.includes(valueFunctions, 'rawData')) {
     return 'logs';
   }
