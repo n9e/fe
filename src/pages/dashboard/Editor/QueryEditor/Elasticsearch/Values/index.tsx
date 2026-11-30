@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Form, Row, Col, Input, Select, AutoComplete } from 'antd';
 import type { FormListFieldData } from 'antd/lib/form/FormList';
 import { PlusCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
@@ -9,6 +9,7 @@ import { getFullFields } from '@/pages/explorer/Elasticsearch/services';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
 import { generateQueryName, generateQueryNameByIndex } from '@/components/QueryName/utils';
 import type { ElasticsearchSelectOption } from '../types';
+import { buildESValueFieldOptions } from './utils';
 
 interface IProps {
   prefixField?: FormListFieldData;
@@ -38,28 +39,25 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
   const [search, setSearch] = useState('');
   const [fieldsOptions, setFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
   const [allFieldsOptions, setAllFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
+  const requestIdRef = useRef(0);
   const restPrefixField = _.omit(prefixField, 'key');
-  const { run } = useDebounceFn(
+  const { run, cancel } = useDebounceFn(
     () => {
+      const currentRequestId = ++requestIdRef.current;
       getFullFields(datasourceValue, index, {
-        type: 'number',
         includeSubFields: true,
-      }).then((res) => {
-        setFieldsOptions(
-          _.map(_.uniq(_.map(res.fields, 'name')), (item) => {
-            return {
-              value: item,
-            };
-          }),
-        );
-        setAllFieldsOptions(
-          _.map(_.uniq(_.map(res.allFields, 'name')), (item) => {
-            return {
-              value: item,
-            };
-          }),
-        );
-      });
+      })
+        .then((res) => {
+          if (currentRequestId !== requestIdRef.current) return;
+          const { numericOptions, distinctCountOptions } = buildESValueFieldOptions(res.allFields);
+          setFieldsOptions(numericOptions);
+          setAllFieldsOptions(distinctCountOptions);
+        })
+        .catch(() => {
+          if (currentRequestId !== requestIdRef.current) return;
+          setFieldsOptions([]);
+          setAllFieldsOptions([]);
+        });
     },
     {
       wait: 500,
@@ -69,7 +67,16 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
   useEffect(() => {
     if (datasourceValue && index) {
       run();
+    } else {
+      requestIdRef.current += 1;
+      cancel();
+      setFieldsOptions([]);
+      setAllFieldsOptions([]);
     }
+    return () => {
+      requestIdRef.current += 1;
+      cancel();
+    };
   }, [datasourceValue, index]);
 
   return (
