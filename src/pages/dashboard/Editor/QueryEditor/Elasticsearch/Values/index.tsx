@@ -5,7 +5,7 @@ import { PlusCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useDebounceFn } from 'ahooks';
-import { getFields } from '@/pages/explorer/Elasticsearch/services';
+import { getFullFields } from '@/pages/explorer/Elasticsearch/services';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
 import { generateQueryName, generateQueryNameByIndex } from '@/components/QueryName/utils';
 import type { ElasticsearchSelectOption } from '../types';
@@ -19,9 +19,10 @@ interface IProps {
   valueRefVisible?: boolean;
 }
 
-const functions = ['count', 'avg', 'sum', 'max', 'min', 'p90', 'p95', 'p99', 'rawData'];
+const functions = ['count', 'distinct_count', 'avg', 'sum', 'max', 'min', 'p90', 'p95', 'p99', 'rawData'];
 const functionsLabelMap = {
   count: 'count',
+  distinct_count: 'distinct_count',
   avg: 'avg',
   sum: 'sum',
   max: 'max',
@@ -36,12 +37,23 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
   const { t } = useTranslation('datasource');
   const [search, setSearch] = useState('');
   const [fieldsOptions, setFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
+  const [allFieldsOptions, setAllFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
   const restPrefixField = _.omit(prefixField, 'key');
   const { run } = useDebounceFn(
     () => {
-      getFields(datasourceValue, index, 'number').then((res) => {
+      getFullFields(datasourceValue, index, {
+        type: 'number',
+        includeSubFields: true,
+      }).then((res) => {
         setFieldsOptions(
-          _.map(res.fields, (item) => {
+          _.map(_.uniq(_.map(res.fields, 'name')), (item) => {
+            return {
+              value: item,
+            };
+          }),
+        );
+        setAllFieldsOptions(
+          _.map(_.uniq(_.map(res.allFields, 'name')), (item) => {
             return {
               value: item,
             };
@@ -149,7 +161,7 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
                                 <InputGroupWithFormItem label='Field key' labelWidth={80}>
                                   <Form.Item {...restField} name={[field.name, 'field']} rules={[{ required: true, message: t('dashboard:query.es.field_key_msg') }]}>
                                     <AutoComplete
-                                      options={_.filter(fieldsOptions, (item) => {
+                                      options={_.filter(func === 'distinct_count' ? allFieldsOptions : fieldsOptions, (item) => {
                                         if (search) {
                                           return item.value.includes(search);
                                         }
