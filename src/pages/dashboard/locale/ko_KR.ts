@@ -567,6 +567,7 @@ const ko_KR = {
           '${__from}: 시작 시각(밀리초)',
           '${__from_date_seconds}: 시작 시각(초)',
           '${__from_date_iso}: 시작 시각, ISO 8601/RFC 3339',
+          '${__from_date_local}: 시작 시각 (브라우저 현지 시간대), YYYY-MM-DD HH:mm:ss',
           '위 문법은 ${__to}에도 그대로 적용됩니다',
         ].join('\n'),
         size: '버튼 크기',

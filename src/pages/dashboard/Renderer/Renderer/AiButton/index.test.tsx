@@ -8,6 +8,10 @@ import type { IPanel } from '../../../types';
 
 const mockOpen = jest.fn();
 
+jest.mock('@/components/AiChat/hooks/useFlashAiAccess', () => ({
+  useCanAccessFlashAiChat: () => true,
+}));
+
 jest.mock('@/utils/constant', () => ({
   IS_ENT: false,
 }));

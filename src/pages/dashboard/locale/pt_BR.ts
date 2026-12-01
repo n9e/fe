@@ -572,6 +572,7 @@ const pt_BR = {
           '${__from}: início do intervalo em milissegundos',
           '${__from_date_seconds}: início do intervalo em segundos',
           '${__from_date_iso}: início do intervalo em ISO 8601/RFC 3339',
+          '${__from_date_local}: Hora de início (fuso horário local do navegador), YYYY-MM-DD HH:mm:ss',
           'A mesma sintaxe vale para ${__to}',
         ].join('\n'),
         size: 'Tamanho do botão',
