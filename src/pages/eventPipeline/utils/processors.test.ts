@@ -1,4 +1,4 @@
-import { getProcessorType, hasRunnableProcessors } from './processors';
+import { getProcessorSnapshot, getProcessorType, hasRunnableProcessors } from './processors';
 import { DEFAULT_VALUES } from '../constants';
 
 describe('getProcessorType', () => {
@@ -14,6 +14,14 @@ describe('getProcessorType', () => {
   it('空值安全', () => {
     expect(getProcessorType(undefined)).toBeUndefined();
     expect(getProcessorType({})).toBeUndefined();
+  });
+});
+
+describe('getProcessorSnapshot', () => {
+  it.each(['event_update', 'callback'])('忽略 %s 未填写的请求头，保留显式设置的值', (typ) => {
+    const config = { url: 'https://example.invalid/hook', timeout: 0, skip_ssl_verify: false };
+    expect(getProcessorSnapshot([{ typ, config: { ...config, header: undefined } }])).toStrictEqual([{ typ, config }]);
+    expect(getProcessorSnapshot([{ typ, config: { ...config, header: [] } }])).toStrictEqual([{ typ, config: { ...config, header: [] } }]);
   });
 });
 
