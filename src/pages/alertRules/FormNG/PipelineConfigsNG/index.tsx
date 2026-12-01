@@ -169,9 +169,10 @@ const PipelineConfigsNG = React.forwardRef<PipelineConfigsNGRef, PipelineConfigs
                 </Tabs>
               </>
             ) : (
-              fields.map((field, index) => {
+              // 空列表也显示索引 0 的编辑器，首次选择或添加处理器时才向表单写入配置。
+              (fields.length ? fields : [{ name: 0, key: 0 }]).map((field, index) => {
                 const workflowId = _.get(pipeline_configs, [index, 'pipeline_id']);
-                const workflowEnabled = _.get(pipeline_configs, [index, 'enable']);
+                const workflowEnabled = _.get(pipeline_configs, [index, 'enable'], false);
                 return (
                   <WorkflowItem
                     key={String(field.key)}
