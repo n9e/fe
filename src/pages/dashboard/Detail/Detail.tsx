@@ -91,6 +91,8 @@ interface IProps {
   getInitialVariableValues?: (variables: IVariable[]) => Record<string, string>;
   /** 向调用方通知当前实例的变量值和选项，不参与变量持久化。 */
   onVariablesChange?: (variables: IVariable[]) => void;
+  /** 通知调用方初始时间及后续变化，不改变当前实例的时间管理。 */
+  onRangeChange?: (range: IRawTimeRange) => void;
   hideGoBack?: boolean;
   hideGoList?: boolean;
 }
@@ -202,6 +204,9 @@ function DetailContent(props: IProps) {
   const [range, setRange] = useState<IRawTimeRange>(
     getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
   );
+  useEffect(() => {
+    props.onRangeChange?.(range);
+  }, [range, props.onRangeChange]);
   const [timezone, setTimezone] = useState<string>(getDefaultTimezone(id as string, query as Record<string, string | string[] | null | undefined>, !embedded) as string);
   const [intervalSeconds, setIntervalSeconds] = useState<number | undefined>(getDefaultIntervalSeconds(query as Record<string, string | string[] | null | undefined>));
   const [editable, setEditable] = useState(true);
@@ -386,13 +391,14 @@ function DetailContent(props: IProps) {
   };
 
   /** Renames a variable and all saved dashboard references in the same page-local config update. */
-  const handleVariableRename = (oldName: string, newName: string, newVariables: IVariable[]) => {
-    const { configs, changes, panels: renamedPanels } = prepareVariableRename(dashboard.configs, oldName, newName, newVariables);
+  const handleVariableRename = (oldName: string, newName: string, newVariables: IVariable[]): IVariable[] => {
+    const { configs, changes, panels: renamedPanels, variablesWithOptions: renamedVariables } = prepareVariableRename(dashboard.configs, oldName, newName, newVariables);
     updateLocalDashboardConfigs(configs);
     if (renamedPanels) setPanels(renamedPanels);
     if (changes.length > 0) {
       message.info(t('var.references_renamed', { total: changes.length }));
     }
+    return renamedVariables;
   };
 
   // 监听变量初始化完成和变量值变化，重新处理 repeat panels
