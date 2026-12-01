@@ -45,8 +45,9 @@ async function fillPrometheusV1(page: Page, uiConfig: NormalizedAlertRuleConfig,
     }
 
     await page.getByRole('textbox', { name: 'Editor content' }).nth(index).fill(item.promQl);
-    if (item.severityName) {
-      await expect(page.getByRole('radio', { name: item.severityName }).nth(index)).toBeChecked();
+    if (typeof item.severity === 'number') {
+      const severity = page.locator(`#rule_config_queries_${index}_severity input[type="radio"][value="${item.severity}"]`);
+      await expect(severity, `query ${index} severity ${item.severity}`).toBeChecked();
     }
 
     await selectUnitIfNeeded(page, index, queryUnit(item.unit));
