@@ -82,6 +82,21 @@ const en_US = {
   prom_status_tip: 'View runtime and build information for this Prometheus',
   prom_status_open: 'Open in new window',
   form: {
+    deployment_mode: 'Deployment mode',
+    default_mode: 'Default mode',
+    edge_mode: 'Edge mode',
+    default_mode_tip: 'The center and alert engines use the same query address.',
+    edge_mode_tip: 'Edge alert engines use the internal address when provided. Otherwise they use the data source query address.',
+    es_edge_mode_tip: 'Enter Elasticsearch node URLs that the edge alert engine can reach.',
+    center_url: 'Center URL',
+    internal_url: 'Internal URL',
+    doris_center_addr: 'Center FE MySQL address',
+    doris_internal_addr: 'Internal FE MySQL address',
+    edge_address_required: 'Enter an internal or center address that Edge can reach',
+    es_edge_query_tip:
+      'When enabled, Edge in the selected cluster runs queries. You can leave the center URL empty if you enter an internal URL reachable from Edge. A single node or load balancer needs only one URL.',
+    edge_query_tip:
+      'When enabled, Edge in the selected cluster uses the internal address. You can leave the center address empty. If the internal address is empty, Edge uses the center address.',
     advanced_settings: 'Advanced settings',
     other: 'Other',
     name: 'Name',
@@ -110,8 +125,6 @@ const en_US = {
     cluster_not_found:
       'The associated alerting engine has been disabled, so alerting no longer works for this data source. Check the alerting engine configuration or associate the data source with another alerting engine',
     edge_query: 'Query via edge',
-    edge_query_tip:
-      'Center will not connect directly to this data source; instead queries are forwarded over a persistent connection to the associated edge alerting engine cluster.',
     edge_cluster_required: 'An alerting engine cluster is required when "Query via edge" is enabled',
     edge_skip_test_tip: 'Data sources queried via edge take effect after syncing to edge nodes; connectivity check is skipped on save',
     edge_status_connected: 'Edge connected ({{count}} instance(s))',

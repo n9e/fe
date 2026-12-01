@@ -83,6 +83,21 @@ const fr_FR = {
   prom_status_tip: 'Voir l’exécution et la compilation de ce Prometheus',
   prom_status_open: 'Ouvrir dans une nouvelle fenêtre',
   form: {
+    deployment_mode: 'Mode de déploiement',
+    default_mode: 'Mode par défaut',
+    edge_mode: 'Mode edge',
+    default_mode_tip: 'Le centre et les moteurs d’alerte utilisent la même adresse de requête.',
+    edge_mode_tip: 'Les moteurs d’alerte en périphérie utilisent l’adresse interne si elle est renseignée. Sinon, ils utilisent l’adresse de requête de la source de données.',
+    es_edge_mode_tip: 'Saisissez les URL des nœuds Elasticsearch accessibles depuis le moteur d’alerte en périphérie.',
+    center_url: 'URL du centre',
+    internal_url: 'URL interne',
+    doris_center_addr: 'Adresse FE MySQL du centre',
+    doris_internal_addr: 'Adresse interne FE MySQL',
+    edge_address_required: 'Saisissez une adresse interne ou centrale accessible depuis Edge',
+    es_edge_query_tip:
+      'Si cette option est activée, Edge exécute les requêtes dans le cluster sélectionné. Vous pouvez laisser l’URL du centre vide si vous indiquez une URL interne accessible depuis Edge. Une seule URL suffit pour un nœud ou un répartiteur de charge.',
+    edge_query_tip:
+      'Edge utilise l’adresse interne depuis le cluster sélectionné. L’adresse du centre peut rester vide. Si l’adresse interne est vide, Edge utilise celle du centre.',
     advanced_settings: 'Réglages avancés',
     other: 'Autres',
     name: 'Nom',

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { message, Spin, Modal, Space } from 'antd';
+import { message, Spin, Modal } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useHistory, useParams } from 'react-router-dom';
 
 import { createGlobalState } from 'react-hooks-global-state';
-import PageLayout, { HelpLink } from '@/components/pageLayout';
+import PageLayout from '@/components/pageLayout';
 import BreadCrumb from '@/components/BreadCrumb';
 import { CommonStateContext } from '@/App';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
@@ -37,8 +37,9 @@ export default function FormCpt() {
   const params = useParams<{ action: string; type: string; id: string }>();
   const { action } = params;
   const id = action === 'edit' ? params.id : undefined;
-  const [type, setType] = useState(action === 'add' ? params.type : '');
-  const [data, setData] = useState<any>();
+  const [detail, setDetail] = useState<{ id: string; data: any }>();
+  const data = id && detail?.id === id ? detail.data : undefined;
+  const type = data?.plugin_type ?? params.type;
   const [submitLoading, setSubmitLoading] = useState(false);
   const [saveMode] = useGlobalState('saveMode');
   const [result, setResult] = useState<SaveResult>();
@@ -104,48 +105,50 @@ export default function FormCpt() {
   };
 
   useEffect(() => {
+    let cancelled = false;
     if (action === 'edit' && id !== undefined) {
+      setDetail(undefined);
       getDataSourceDetailById(id).then((res: any) => {
+        if (cancelled) return;
         const plugin_type = res.plugin_type;
         if (res?.http?.headers) {
           _.set(res, 'http.headers', _.map(res?.http?.headers, (value, key) => ({ key, value })) || []);
         } else if (_.get(res, ['settings', `${plugin_type}.headers`])) {
           _.set(res, ['settings', `${plugin_type}.headers`], _.map(_.get(res, ['settings', `${plugin_type}.headers`]), (value, key) => ({ key, value })) || []);
         }
-        setData(res);
-        setType(plugin_type);
+        setDetail({ id, data: res });
       });
     }
-    // 依赖 action/id：新增保存成功后弹窗里点「编辑此配置」会 replace 到编辑地址，
-    // 但两条路由渲染的是同一个组件、react-router 不会重新挂载，靠这里的依赖变化补上这次拉取。
-    // 少了它 data 恒为 undefined，页面会卡在 action==='edit' 的 Spin 分支上出不来。
+    return () => {
+      cancelled = true;
+    };
   }, [action, id]);
 
   return (
     <PageLayout
       title={
-        <Space>
-          <BreadCrumb
-            size='large'
-            crumbs={[
-              {
-                text: t('title'),
-                link: '/datasources',
-              },
-              {
-                text: getCateDisplayLabel(_.find(allCates, { value: type }), i18n.language) || type,
-              },
-            ]}
-          />
-        </Space>
+        <BreadCrumb
+          size='large'
+          crumbs={[
+            {
+              text: t('title'),
+              link: '/datasources',
+            },
+            {
+              text: getCateDisplayLabel(_.find(allCates, { value: type }), i18n.language) || type,
+            },
+            { text: t(`${action}_title`) },
+          ]}
+        />
       }
       doc={helpLinkMap[type]}
     >
-      <div className='srm'>
+      <div className='srm datasource-form-page'>
         {action === 'edit' && data === undefined ? (
           <Spin spinning={true} />
         ) : (
           <Form
+            key={id ?? params.type}
             action={action}
             data={data}
             onFinish={(values, clusterInstance) => {

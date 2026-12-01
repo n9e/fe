@@ -3,6 +3,7 @@ import { Form, Select } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 
+import { FormSection } from '../FormLayout';
 import { getServerClusters } from '../../services';
 
 export default function Cluster({ form, clusterRef, requireValidCluster }: { form: any; clusterRef?: any; requireValidCluster?: boolean }) {
@@ -55,44 +56,44 @@ export default function Cluster({ form, clusterRef, requireValidCluster }: { for
   const options = requireValidCluster ? clusters : _.concat(clusters, 'no_assigned_engine');
 
   return (
-    <Form.Item
-      label={t('form.cluster')}
-      name='cluster_name'
-      tooltip={t('form.cluster_tip')}
-      required={requireValidCluster}
-      rules={[
-        {
-          validator: (_field, value) => {
-            if (requireValidCluster && (!value || value === 'no_assigned_engine')) {
-              return Promise.reject(t('form.edge_cluster_required'));
-            }
-            const invalidCluster = !clustersRef.current.includes(value) && value !== 'no_assigned_engine';
-            if (invalidCluster) {
-              return Promise.reject(t('form.cluster_not_found'));
-            }
-            return Promise.resolve();
+    <FormSection title={<label htmlFor='cluster_name'>{t('form.cluster')}</label>} help={t('form.cluster_tip')} required={requireValidCluster}>
+      <Form.Item
+        name='cluster_name'
+        required={requireValidCluster}
+        rules={[
+          {
+            validator: (_field, value) => {
+              if (requireValidCluster && (!value || value === 'no_assigned_engine')) {
+                return Promise.reject(t('form.edge_cluster_required'));
+              }
+              const invalidCluster = !clustersRef.current.includes(value) && value !== 'no_assigned_engine';
+              if (invalidCluster) {
+                return Promise.reject(t('form.cluster_not_found'));
+              }
+              return Promise.resolve();
+            },
           },
-        },
-      ]}
-    >
-      <Select
-        ref={clusterRef}
-        allowClear={!requireValidCluster}
-        onSelect={() => {
-          autoFilledClusterRef.current = undefined;
-        }}
-        onClear={() => {
-          autoFilledClusterRef.current = undefined;
-        }}
+        ]}
       >
-        {_.map(options, (item) => {
-          return (
-            <Select.Option key={item} value={item}>
-              {item}
-            </Select.Option>
-          );
-        })}
-      </Select>
-    </Form.Item>
+        <Select
+          ref={clusterRef}
+          allowClear={!requireValidCluster}
+          onSelect={() => {
+            autoFilledClusterRef.current = undefined;
+          }}
+          onClear={() => {
+            autoFilledClusterRef.current = undefined;
+          }}
+        >
+          {_.map(options, (item) => {
+            return (
+              <Select.Option key={item} value={item}>
+                {item}
+              </Select.Option>
+            );
+          })}
+        </Select>
+      </Form.Item>
+    </FormSection>
   );
 }

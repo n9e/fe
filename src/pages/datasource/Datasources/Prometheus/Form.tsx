@@ -1,14 +1,18 @@
 import React, { useContext, useRef, useState } from 'react';
-import { Form, Input, Checkbox, Card, Tooltip, Alert, Drawer, Space, Select } from 'antd';
-import { QuestionCircleOutlined, RightOutlined, DownOutlined } from '@ant-design/icons';
+import { Form, Input, Checkbox, Tooltip, Alert, Drawer, Select } from 'antd';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { Trans, useTranslation } from 'react-i18next';
+
+import { DatasourceForm, FormSection, AddressCard } from '@/pages/datasource/components/FormLayout';
 import { IS_PLUS } from '@/utils/constant';
 import { CommonStateContext } from '@/App';
-import { scrollToFirstError } from '@/utils';
 import Markdown from '@/components/Markdown';
+import DeploymentModeSection, { useDeploymentMode } from '@/pages/datasource/components/items/DeploymentMode';
+import { centerAddressValidation, internalAddressValidation, normalizeDeploymentValues } from '@/pages/datasource/utils/deploymentMode';
+import EdgeQuerySwitch from '../../components/items/EdgeQuerySwitch';
 import Name from '../../components/items/Name';
-import HTTP from '../../components/items/HTTP';
+import HTTP, { HTTPAddress } from '../../components/items/HTTP';
 import BasicAuth from '../../components/items/BasicAuth';
 import SkipTLSVerify from '../../components/items/SkipTLSVerify';
 import Headers from '../../components/items/Headers';
@@ -23,31 +27,25 @@ import prom_installation from './prom_installation.md';
 const PROM_MIRROR_URL = 'download.flashcat.cloud/prometheus-2.50.1.linux-amd64.tar.gz';
 const PROM_OFFICIAL_URL = 'https://github.com/prometheus/prometheus/releases/download/v2.50.1/prometheus-2.50.1.linux-amd64.tar.gz';
 
-export default function FormCpt({ action, data, onFinish, submitLoading }: any) {
+export default function FormCpt({ data, onFinish, submitLoading }: any) {
   const { t, i18n } = useTranslation('datasourceManage');
   const [form] = Form.useForm();
   const clusterRef = useRef<any>();
+  const { mode, queryViaEdge, initialValues } = useDeploymentMode(form, 'prometheus', data);
   const { groupedDatasourceList } = useContext(CommonStateContext);
   const datasources = _.get(groupedDatasourceList, 'prometheus', []);
   const [helpDrawerVisible, setHelpDrawerVisible] = useState(false);
-  const [advancedVisible, setAdvancedVisible] = useState(false);
 
   return (
-    <Form
+    <DatasourceForm
       form={form}
-      layout='vertical'
       onFinish={(values) => {
-        onFinish(values, clusterRef.current);
+        onFinish(normalizeDeploymentValues('prometheus', values), clusterRef.current);
       }}
-      onFinishFailed={() => {
-        scrollToFirstError();
-      }}
-      initialValues={data}
-      className='settings-source-form'
+      initialValues={initialValues}
     >
       {_.isEmpty(datasources) && (
         <Alert
-          className='mb-4'
           message={
             <Trans
               ns='datasourceManage'
@@ -65,83 +63,79 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
           }
         />
       )}
-      <Card title={t(`${action}_title`)}>
-        <Name />
-        <HTTP
-          urlExtra={
-            <>
-              <div
-                className='second-color'
-                style={{
-                  paddingLeft: '12px',
-                  margin: '0 0 18px',
-                }}
-              >
-                <div>{t('form.prom.url_tip')}</div>
-                <div>{'1. Prometheus:  http://localhost:9090/'}</div>
-                <div>{'2. Thanos:  http://localhost:19192/'}</div>
-                <div>{'3. VictoriaMetrics Cluster Version:  http://{vmselect}:8481/select/0/prometheus/'}</div>
-                <div>{'4. VictoriaMetrics Single-Node Version: http://{vmselect}:8428/'}</div>
-                <div>{'5. M3:  http://localhost:7201/'}</div>
-                <div>{'6. SLS:  https://{project}.{sls-enpoint}/prometheus/{project}/{metricstore}/'}</div>
-                <div>{'7. Mimir:  http://mimir:9009/prometheus'}</div>
+      <Name />
+      <DeploymentModeSection form={form} type='prometheus' />
+      <HTTP>
+        {mode === 'edge' && <EdgeQuerySwitch form={form} />}
+        <HTTPAddress label={t('form.center_url')} validation={centerAddressValidation()}>
+          <div className='datasource-address-help'>
+            <div>{t('form.prom.url_tip')}</div>
+            <div>{'1. Prometheus:  http://localhost:9090/'}</div>
+            <div>{'2. Thanos:  http://localhost:19192/'}</div>
+            <div>{'3. VictoriaMetrics Cluster Version:  http://{vmselect}:8481/select/0/prometheus/'}</div>
+            <div>{'4. VictoriaMetrics Single-Node Version: http://{vmselect}:8428/'}</div>
+            <div>{'5. M3:  http://localhost:7201/'}</div>
+            <div>{'6. SLS:  https://{project}.{sls-enpoint}/prometheus/{project}/{metricstore}/'}</div>
+            <div>{'7. Mimir:  http://mimir:9009/prometheus'}</div>
+          </div>
+        </HTTPAddress>
+        {mode === 'edge' && (
+          <AddressCard tone='internal'>
+            <Form.Item
+              label={t('form.prom.read_addr')}
+              tooltip={t('form.prom.read_addr_tip')}
+              name={['settings', 'internal_addr']}
+              {...internalAddressValidation(['http', 'url'], t('form.edge_address_required'))}
+            >
+              <Input />
+            </Form.Item>
+          </AddressCard>
+        )}
+        <AddressCard tone='write'>
+          <Form.Item
+            label={
+              <div>
+                <span>Remote Write URL</span>
+                <Tooltip
+                  overlayClassName='datasource-form-tooltip'
+                  title={
+                    <div>
+                      {t('form.prom.write_addr_tip')}
+                      <br />
+                      1. Prometheus: http://localhost:9090/api/v1/write <br />
+                      2. Thanos: http://localhost:19192/ <br />
+                      3. VictoriaMetrics Cluster Version: http://{'{'}vminsert{'}'}:8480/insert/0/prometheus/api/v1/write <br />
+                      4. VictoriaMetrics Single Version: http://localhost:8428/api/v1/write
+                    </div>
+                  }
+                >
+                  <QuestionCircleOutlined className='ant-form-item-tooltip' />
+                </Tooltip>
               </div>
-            </>
-          }
-        />
+            }
+            name={['settings', 'write_addr']}
+          >
+            <Input />
+          </Form.Item>
+        </AddressCard>
+      </HTTP>
+      <FormSection title={t('form.auth')}>
         <BasicAuth />
         <SkipTLSVerify />
-        <div>
-          <Space
-            className='cursor-pointer mb-2'
-            onClick={() => {
-              setAdvancedVisible(!advancedVisible);
-            }}
-          >
-            <span>{t('common:advanced_settings')}</span>
-            <span>{advancedVisible ? <DownOutlined /> : <RightOutlined />}</span>
-          </Space>
-          <div
-            style={{
-              display: advancedVisible ? 'block' : 'none',
-            }}
-          >
-            <MTLS namePath={['http', `tls`]} />
-          </div>
-        </div>
         <Headers />
-        <div className='page-title' style={{ marginTop: 0 }}>
-          {t('form.other')}
-        </div>
-        <Form.Item
-          label={
-            <div>
-              <span>Remote Write URL</span>
-              <Tooltip
-                overlayClassName='ant-tooltip-auto-width'
-                title={
-                  <div style={{ width: 600 }}>
-                    {t('form.prom.write_addr_tip')}
-                    <br />
-                    1. Prometheus: http://localhost:9090/api/v1/write <br />
-                    2. Thanos: http://localhost:19192/ <br />
-                    3. VictoriaMetrics Cluster Version: http://{'{'}vminsert{'}'}:8480/insert/0/prometheus/api/v1/write <br />
-                    4. VictoriaMetrics Single Version: http://localhost:8428/api/v1/write
-                  </div>
-                }
-              >
-                <QuestionCircleOutlined className='ant-form-item-tooltip' />
-              </Tooltip>
-            </div>
-          }
-          name={['settings', 'write_addr']}
-        >
-          <Input />
+      </FormSection>
+      <FormSection title={t('common:advanced_settings')} collapsible>
+        <MTLS namePath={['http', `tls`]} />
+      </FormSection>
+      <FormSection title={t('form.other')}>
+        <Form.Item label={t('form.prom.tsdb_type')} name={['settings', 'prometheus.tsdb_type']}>
+          <Select
+            options={_.map(['Prometheus', 'Thanos', 'VictoriaMetrics', 'M3', 'SLS'], (item) => {
+              return { label: item, value: item };
+            })}
+            showSearch
+          />
         </Form.Item>
-        <Form.Item label={t('form.prom.read_addr')} tooltip={t('form.prom.read_addr_tip')} name={['settings', 'internal_addr']}>
-          <Input />
-        </Form.Item>
-        <Cluster form={form} clusterRef={clusterRef} />
         <Form.Item valuePropName='checked' name={[`is_default`]} hidden={!IS_PLUS}>
           <Checkbox>
             {t('default')}
@@ -154,17 +148,10 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
             </Tooltip>
           </Checkbox>
         </Form.Item>
-        <Form.Item label={t('form.prom.tsdb_type')} name={['settings', 'prometheus.tsdb_type']}>
-          <Select
-            options={_.map(['Prometheus', 'Thanos', 'VictoriaMetrics', 'M3', 'SLS'], (item) => {
-              return { label: item, value: item };
-            })}
-            showSearch
-          />
-        </Form.Item>
-        <Description />
-      </Card>
-      <Footer id={data?.id} submitLoading={submitLoading} />
+      </FormSection>
+      <Cluster form={form} clusterRef={clusterRef} requireValidCluster={queryViaEdge} />
+      <Description />
+      <Footer id={data?.id} submitLoading={submitLoading} disableTestAndSave={queryViaEdge} />
       <Drawer
         visible={helpDrawerVisible}
         width={800}
@@ -185,6 +172,6 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
         </div>
         <Markdown content={isChineseLanguage(i18n.language) ? prom_installation : prom_installation.replace(PROM_MIRROR_URL, PROM_OFFICIAL_URL)} />
       </Drawer>
-    </Form>
+    </DatasourceForm>
   );
 }

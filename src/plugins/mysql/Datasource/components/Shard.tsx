@@ -1,9 +1,10 @@
 import React from 'react';
-import _ from 'lodash';
-import { Row, Col, Form, Input, FormInstance, InputNumber, Space } from 'antd';
-import { CloseOutlined, RightOutlined, DownOutlined } from '@ant-design/icons';
+import { Button, Form, Input, FormInstance } from 'antd';
+import { CloseOutlined } from '@ant-design/icons';
 import { FormListFieldData } from 'antd/lib/form/FormList';
 import { useTranslation } from 'react-i18next';
+
+import { AddressCard, FieldGrid } from '@/pages/datasource/components/FormLayout';
 
 import { NAME_SPACE } from '../../constants';
 import { mysqlLikePlaceholder } from '../config';
@@ -21,222 +22,77 @@ export default function Shard(props: IProps) {
   const { form, field, fields, remove, type } = props;
   const namePrefix = ['settings', `${type}.shards`];
   const { key, name, ...restField } = field;
-  const [advancedVisible, setAdvancedVisible] = React.useState(false);
 
   return (
-    <div key={key} className='n9e-datasource-form-mysql-shard'>
-      <div>
+    <div key={key} className='datasource-shard'>
+      <AddressCard>
+        <div className='datasource-list-row'>
+          <Form.Item
+            label={t('datasource.shards.addr')}
+            {...restField}
+            name={[name, `${type}.addr`]}
+            rules={[
+              {
+                required: true,
+              },
+              () => ({
+                validator(_, value) {
+                  const fieldOfThisColumn = form.getFieldValue(namePrefix).map((item) => item[`${type}.addr`]);
+
+                  if (fieldOfThisColumn.filter((item) => item === value).length > 1) {
+                    return Promise.reject(new Error(t('datasource.shards.addr_tip')));
+                  } else {
+                    return Promise.resolve();
+                  }
+                },
+              }),
+            ]}
+          >
+            <Input placeholder={mysqlLikePlaceholder[type].addr} />
+          </Form.Item>
+          {fields.length > 1 && (
+            <Button type='text' icon={<CloseOutlined />} className='datasource-shard-remove' aria-label={t('common:btn.delete')} onClick={() => remove(name)} />
+          )}
+        </div>
+      </AddressCard>
+      <FieldGrid>
         <Form.Item
-          label={t('datasource.shards.addr')}
+          label={t('datasource.shards.user')}
           {...restField}
-          name={[name, `${type}.addr`]}
+          name={[name, `${type}.user`]}
           rules={[
             {
               required: true,
             },
-            () => ({
-              validator(_, value) {
-                const fieldOfThisColumn = form.getFieldValue(namePrefix).map((item) => item[`${type}.addr`]);
-
-                if (fieldOfThisColumn.filter((item) => item === value).length > 1) {
-                  return Promise.reject(new Error(t('datasource.shards.addr_tip')));
-                } else {
-                  return Promise.resolve();
-                }
-              },
-            }),
           ]}
         >
-          <Input placeholder={mysqlLikePlaceholder[type].addr} />
+          <Input placeholder={t('datasource.shards.user')} />
         </Form.Item>
 
-        <Row gutter={10}>
-          <Col span={12}>
-            <Form.Item
-              label={t('datasource.shards.user')}
-              {...restField}
-              name={[name, `${type}.user`]}
-              rules={[
-                {
-                  required: true,
-                },
-              ]}
-            >
-              <Input placeholder={t('datasource.shards.user')} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label={t('datasource.shards.password')}
-              {...restField}
-              name={[name, `${type}.password`]}
-              rules={[
-                {
-                  required: true,
-                },
-              ]}
-            >
-              <Input.Password
-                placeholder={t('datasource.shards.password')}
-                onChange={(e) => {
-                  form.setFields([
-                    {
-                      name: [...namePrefix, name, type + '.is_encrypt'],
-                      value: false,
-                    },
-                  ]);
-                }}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
-        <div
-          className='second-color'
-          style={{
-            marginBottom: 10,
-          }}
+        <Form.Item
+          label={t('datasource.shards.password')}
+          {...restField}
+          name={[name, `${type}.password`]}
+          rules={[
+            {
+              required: true,
+            },
+          ]}
         >
-          {t('datasource.shards.help')}
-        </div>
-        <div>
-          <div>
-            <Space
-              className='cursor-pointer'
-              onClick={() => {
-                setAdvancedVisible(!advancedVisible);
-              }}
-            >
-              {t('common:advanced_settings')}
-              {advancedVisible ? <DownOutlined /> : <RightOutlined />}
-            </Space>
-            <div
-              className='mt-2'
-              style={{
-                display: advancedVisible ? 'block' : 'none',
-              }}
-            >
-              <Row gutter={10}>
-                <Col span={12}>
-                  <Form.Item
-                    label={t(`datasource.timeout`)}
-                    {...restField}
-                    name={[name, `${type}.timeout`]}
-                    rules={[
-                      {
-                        type: 'number',
-                        min: 0,
-                      },
-                    ]}
-                    initialValue={60}
-                  >
-                    <InputNumber
-                      style={{
-                        width: '100%',
-                      }}
-                      controls={false}
-                      placeholder='60'
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label={t(`datasource.max_query_rows`)}
-                    {...restField}
-                    name={[name, `${type}.max_query_rows`]}
-                    rules={[
-                      { required: true },
-                      {
-                        type: 'number',
-                        min: 0,
-                      },
-                    ]}
-                    initialValue={500}
-                  >
-                    <InputNumber
-                      style={{
-                        width: '100%',
-                      }}
-                      controls={false}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    label={t(`datasource.max_idle_conns`)}
-                    {...restField}
-                    name={[name, `${type}.max_idle_conns`]}
-                    rules={[
-                      {
-                        type: 'number',
-                        min: 0,
-                      },
-                    ]}
-                  >
-                    <InputNumber
-                      style={{
-                        width: '100%',
-                      }}
-                      controls={false}
-                      placeholder='10'
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    label={t(`datasource.max_open_conns`)}
-                    {...restField}
-                    name={[name, `${type}.max_open_conns`]}
-                    rules={[
-                      {
-                        type: 'number',
-                        min: 0,
-                      },
-                    ]}
-                  >
-                    <InputNumber
-                      style={{
-                        width: '100%',
-                      }}
-                      controls={false}
-                      placeholder='100'
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label={t(`datasource.conn_max_lifetime`)}
-                    {...restField}
-                    name={[name, `${type}.conn_max_lifetime`]}
-                    rules={[
-                      {
-                        type: 'number',
-                        min: 0,
-                      },
-                    ]}
-                  >
-                    <InputNumber
-                      style={{
-                        width: '100%',
-                      }}
-                      controls={false}
-                      placeholder='14400'
-                    />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </div>
-          </div>
-        </div>
-      </div>
-      {fields.length > 1 && (
-        <div className='n9e-datasource-form-mysql-shard-close'>
-          <CloseOutlined
-            onClick={() => {
-              remove(name);
+          <Input.Password
+            placeholder={t('datasource.shards.password')}
+            onChange={(e) => {
+              form.setFields([
+                {
+                  name: [...namePrefix, name, type + '.is_encrypt'],
+                  value: false,
+                },
+              ]);
             }}
           />
-        </div>
-      )}
+        </Form.Item>
+      </FieldGrid>
+      <div className='second-color'>{t('datasource.shards.help')}</div>
     </div>
   );
 }

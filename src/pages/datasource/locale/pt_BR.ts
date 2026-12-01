@@ -83,6 +83,21 @@ const pt_BR = {
   prom_status_tip: 'Ver informações de execução e build deste Prometheus',
   prom_status_open: 'Abrir em nova janela',
   form: {
+    deployment_mode: 'Modo de implantação',
+    default_mode: 'Modo padrão',
+    edge_mode: 'Modo de borda',
+    default_mode_tip: 'A central e os mecanismos de alerta usam o mesmo endereço de consulta.',
+    edge_mode_tip: 'Os mecanismos de alerta de borda usam o endereço interno quando ele é informado. Caso contrário, usam o endereço de consulta da fonte de dados.',
+    es_edge_mode_tip: 'Informe as URLs dos nós do Elasticsearch acessíveis ao mecanismo de alerta de borda.',
+    center_url: 'URL da central',
+    internal_url: 'URL interna',
+    doris_center_addr: 'Endereço FE MySQL da central',
+    doris_internal_addr: 'Endereço interno do FE MySQL',
+    edge_address_required: 'Informe um endereço interno ou da central acessível pelo Edge',
+    es_edge_query_tip:
+      'Quando ativado, o Edge do cluster selecionado executa as consultas. A URL da central pode ficar em branco se você informar uma URL interna acessível pelo Edge. Uma URL basta para um único nó ou balanceador de carga.',
+    edge_query_tip:
+      'O Edge do cluster selecionado usa o endereço interno. O endereço da central pode ficar em branco. Se o endereço interno estiver vazio, o Edge usa o da central.',
     advanced_settings: 'Configurações avançadas',
     other: 'Outros',
     name: 'Nome',

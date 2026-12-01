@@ -136,14 +136,14 @@ export function EdgeClusterStatusBadge({ clusterName }: { clusterName?: string }
   }
 
   return (
-    <span className='inline-flex items-center gap-1'>
+    <span className='inline-flex min-w-0 max-w-full items-center gap-1'>
       {tag}
-      <ReloadOutlined spin={loading} className='cursor-pointer text-xs' onClick={() => setRefreshTick((v) => v + 1)} />
+      <ReloadOutlined spin={loading} className='shrink-0 cursor-pointer text-xs' onClick={() => setRefreshTick((v) => v + 1)} />
     </span>
   );
 }
 
-export default function EdgeQuerySwitch({ form }: { form: FormInstance }) {
+export default function EdgeQuerySwitch({ form, help }: { form: FormInstance; help?: string }) {
   const { t } = useTranslation('datasourceManage');
   const useEdge = Form.useWatch(['settings', 'use_edge'], form);
   const clusterName = Form.useWatch('cluster_name', form);
@@ -191,8 +191,8 @@ export default function EdgeQuerySwitch({ form }: { form: FormInstance }) {
   const validationMessage = availability === 'loading' ? t('form.edge_query_loading_tip') : warning;
 
   return (
-    <Form.Item style={{ marginBottom: 16 }}>
-      <div className='inline-flex flex-wrap items-center gap-2'>
+    <Form.Item className='datasource-edge-query'>
+      <div className='flex flex-wrap items-center gap-2'>
         <span>{t('form.edge_query')}</span>
         <Form.Item
           name={['settings', 'use_edge']}
@@ -230,7 +230,7 @@ export default function EdgeQuerySwitch({ form }: { form: FormInstance }) {
           return (
             <div>
               <Typography.Text type={showWarningTip ? 'warning' : 'secondary'} className='text-xs'>
-                {showWarningTip ? warning : t('form.edge_query_tip')}
+                {showWarningTip ? warning : help ?? t('form.edge_query_tip')}
               </Typography.Text>
             </div>
           );
