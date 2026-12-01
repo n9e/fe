@@ -639,7 +639,7 @@ const id_ID = {
           '${__from}: waktu mulai dalam milidetik',
           '${__from_date_seconds}: waktu mulai dalam detik',
           '${__from_date_iso}: waktu mulai, ISO 8601/RFC 3339',
-          '${__from_date_local}: Waktu mulai (zona waktu lokal browser), YYYY-MM-DD HH:mm:ss.SSS',
+          '${__from_date_local}: Waktu mulai (zona waktu lokal browser), YYYY-MM-DD HH:mm:ss',
           'Sintaks di atas berlaku juga untuk ${__to}',
         ].join('\n'),
         size: 'Ukuran tombol',
