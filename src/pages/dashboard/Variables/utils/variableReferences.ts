@@ -1,5 +1,8 @@
 import type { IDashboardConfig } from '../../types';
 
+/** Older dashboard configs may omit the panels array. */
+export type DashboardReferenceConfig = Omit<IDashboardConfig, 'panels'> & { panels?: IDashboardConfig['panels'] };
+
 export interface VariableReferenceChange {
   path: string;
   before: string;
@@ -15,13 +18,17 @@ function escapeRegExp(value: string): string {
 function rewriteReferenceText(value: string, oldName: string, newName: string): string {
   const escapedOldName = escapeRegExp(oldName);
   return value
-    .replace(new RegExp(`\\$\\{${escapedOldName}\\}`, 'g'), `\${${newName}}`)
-    .replace(new RegExp(`\\[\\[${escapedOldName}\\]\\]`, 'g'), `[[${newName}]]`)
-    .replace(new RegExp(`\\$${escapedOldName}(?![A-Za-z0-9_])`, 'g'), `$${newName}`);
+    .replace(new RegExp(`\\$\\{${escapedOldName}(:[^}]*)?\\}`, 'g'), (_match, format = '') => `\${${newName}${format}}`)
+    .replace(new RegExp(`\\[\\[${escapedOldName}(:[^\\]]*)?\\]\\]`, 'g'), (_match, format = '') => `[[${newName}${format}]]`)
+    .replace(new RegExp(`\\$${escapedOldName}(?![A-Za-z0-9_])`, 'g'), () => `$${newName}`);
 }
 
 /** Returns a copy of the config with references renamed and every modified field recorded for UI feedback. */
-export function renameVariableReferences(configs: IDashboardConfig, oldName: string, newName: string): { configs: IDashboardConfig; changes: VariableReferenceChange[] } {
+export function renameVariableReferences<Config extends DashboardReferenceConfig>(
+  configs: Config,
+  oldName: string,
+  newName: string,
+): { configs: Config; changes: VariableReferenceChange[] } {
   const changes: VariableReferenceChange[] = [];
 
   /** Recursively visits config values and excludes expression refs, whose $A syntax is not a dashboard variable. */
@@ -43,7 +50,7 @@ export function renameVariableReferences(configs: IDashboardConfig, oldName: str
   };
 
   return {
-    configs: visit(configs, '') as IDashboardConfig,
+    configs: visit(configs, '') as Config,
     changes,
   };
 }
