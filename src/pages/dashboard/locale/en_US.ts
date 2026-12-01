@@ -654,6 +654,7 @@ const en_US = {
           '${__from}: Unix millisecond',
           '${__from_date_seconds}: Unix seconds epoch',
           '${__from_date_iso}: ISO 8601/RFC 3339',
+          '${__from_date_local}: Start time (browser local timezone), YYYY-MM-DD HH:mm:ss.SSS',
           'The syntax above also works with ${__to}',
         ].join('\n'),
         size: 'Button size',

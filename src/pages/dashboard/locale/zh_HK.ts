@@ -657,6 +657,7 @@ const zh_HK = {
           '${__from}: 起始時間（毫秒）',
           '${__from_date_seconds}: 起始時間（秒）',
           '${__from_date_iso}: 起始時間, ISO 8601/RFC 3339',
+          '${__from_date_local}: 起始時間 (瀏覽器本地時區), YYYY-MM-DD HH:mm:ss.SSS',
           '上面語法適用於 ${__to}',
         ].join('\n'),
         size: '按鈕尺寸',
