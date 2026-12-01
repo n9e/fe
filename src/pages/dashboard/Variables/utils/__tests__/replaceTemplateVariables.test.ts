@@ -89,17 +89,14 @@ describe('replaceTemplateVariables', () => {
     getGlobalStateMock.mockClear();
   });
 
-  test('formats local dates with milliseconds while preserving ISO dates and timestamps', () => {
+  test('formats local dates to seconds while preserving ISO dates and timestamps', () => {
     const start = moment.utc('2026-12-01T00:30:00.007Z');
     const end = moment.utc('2026-12-01T01:45:00.123Z');
     jest.mocked(parseRange).mockReturnValue({ start, end });
     // Native local date getters provide an independent expectation in each test timezone.
     const localDate = (date: Date) => {
       const pad = (value: number, width = 2) => String(value).padStart(width, '0');
-      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(
-        date.getMilliseconds(),
-        3,
-      )}`;
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     };
     expect(
       replaceTemplateVariables('${__from_date_local} / ${__to_date_local} / ${__from_date_local} / $host / ${__from_date_iso} / ${__to_date_iso} / ${__from} / ${__to}', {
@@ -120,13 +117,13 @@ describe('replaceTemplateVariables', () => {
     const range = { start: 'now-1h', end: 'now' };
     getGlobalStateMock.mockImplementationOnce(() => []).mockImplementationOnce(() => range);
     jest.mocked(parseRange).mockReturnValueOnce({ start, end });
-    expect(replaceTemplateVariables(prompt)).toBe('2026-12-01 08:00:00.009 - 2026-12-01 09:00:00.123');
+    expect(replaceTemplateVariables(prompt)).toBe('2026-12-01 08:00:00 - 2026-12-01 09:00:00');
     expect(parseRange).toHaveBeenLastCalledWith(range);
 
     const nextRange = { start: 'now-2h', end: 'now' };
     getGlobalStateMock.mockImplementationOnce(() => []).mockImplementationOnce(() => nextRange);
     jest.mocked(parseRange).mockReturnValueOnce({ start: start.clone().subtract(1, 'hour'), end });
-    expect(replaceTemplateVariables(prompt)).toBe('2026-12-01 07:00:00.009 - 2026-12-01 09:00:00.123');
+    expect(replaceTemplateVariables(prompt)).toBe('2026-12-01 07:00:00 - 2026-12-01 09:00:00');
     expect(parseRange).toHaveBeenLastCalledWith(nextRange);
   });
 

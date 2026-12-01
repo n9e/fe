@@ -576,7 +576,7 @@ const fr_FR = {
           '${__from} : date de début en millisecondes',
           '${__from_date_seconds} : date de début en secondes',
           '${__from_date_iso} : date de début, ISO 8601/RFC 3339',
-          '${__from_date_local}: Heure de début (fuseau horaire local du navigateur), YYYY-MM-DD HH:mm:ss.SSS',
+          '${__from_date_local}: Heure de début (fuseau horaire local du navigateur), YYYY-MM-DD HH:mm:ss',
           'La même syntaxe vaut pour ${__to}',
         ].join('\n'),
         size: 'Taille du bouton',

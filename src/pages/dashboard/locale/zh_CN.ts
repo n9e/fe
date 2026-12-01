@@ -657,7 +657,7 @@ const zh_CN = {
           '${__from}: 起始时间（毫秒）',
           '${__from_date_seconds}: 起始时间（秒）',
           '${__from_date_iso}: 起始时间, ISO 8601/RFC 3339',
-          '${__from_date_local}: 起始时间 (浏览器本地时区), YYYY-MM-DD HH:mm:ss.SSS',
+          '${__from_date_local}: 起始时间 (浏览器本地时区), YYYY-MM-DD HH:mm:ss',
           '上面语法适用于 ${__to}',
         ].join('\n'),
         size: '按钮尺寸',
