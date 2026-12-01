@@ -34,24 +34,16 @@ const SIGV4_SERVICE_LABELS: Record<string, string> = {
   aoss: 'aoss (Amazon OpenSearch Serverless)',
 };
 
-let policyPromise: Promise<AuthPolicy> | undefined;
-
-function getAuthPolicy(): Promise<AuthPolicy> {
-  if (!policyPromise) {
-    policyPromise = request('/api/n9e/datasource/auth-policy', {
-      method: RequestMethod.Get,
-      silence: true,
+function fetchAuthPolicy(): Promise<AuthPolicy> {
+  return request('/api/n9e/datasource/auth-policy', {
+    method: RequestMethod.Get,
+    silence: true,
+  })
+    .then((res) => {
+      const dat = res?.data;
+      return _.isPlainObject(dat) ? { ...DEFAULT_POLICY, ...dat } : DEFAULT_POLICY;
     })
-      .then((res) => {
-        const dat = res?.data;
-        return _.isPlainObject(dat) ? { ...DEFAULT_POLICY, ...dat } : DEFAULT_POLICY;
-      })
-      .catch(() => {
-        policyPromise = undefined;
-        return DEFAULT_POLICY;
-      });
-  }
-  return policyPromise;
+    .catch(() => DEFAULT_POLICY);
 }
 
 /**
@@ -116,16 +108,53 @@ interface Props {
 export default function AuthMethod(props: Props) {
   const { t } = useTranslation('datasourceManage');
   const { types, basic, defaultSigV4Service = 'aps' } = props;
+  const form = Form.useFormInstance();
   const [policy, setPolicy] = useState<AuthPolicy>(DEFAULT_POLICY);
+  const [policyLoaded, setPolicyLoaded] = useState(false);
   const authType: AuthType = Form.useWatch(['auth', 'type']) || 'basic';
   const sigv4CredentialType = Form.useWatch(['auth', 'sigv4', 'credential_type']);
   const sigv4RoleArn = Form.useWatch(['auth', 'sigv4', 'role_arn']);
   const azureCloud = Form.useWatch(['auth', 'azure', 'cloud']) || 'AzurePublic';
   const azureCredentialType = Form.useWatch(['auth', 'azure', 'credential_type']);
 
+  const hadInitialSigV4Cred = useRef(form?.getFieldValue(['auth', 'sigv4', 'credential_type']) !== undefined);
+  const hadInitialSigV4Service = useRef(form?.getFieldValue(['auth', 'sigv4', 'service_name']) !== undefined);
+
+  const allowedServices = policy.sigv4_allowed_services?.length ? policy.sigv4_allowed_services : DEFAULT_POLICY.sigv4_allowed_services;
+  const resolvedDefaultService = allowedServices.includes(defaultSigV4Service) ? defaultSigV4Service : allowedServices[0];
+
   useEffect(() => {
-    getAuthPolicy().then(setPolicy);
+    let active = true;
+    fetchAuthPolicy().then((nextPolicy) => {
+      if (active) {
+        setPolicy(nextPolicy);
+        setPolicyLoaded(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  // Reconcile Form.Item initialValues that mounted before the async policy resolved.
+  useEffect(() => {
+    if (!policyLoaded || !form || authType !== 'sigv4') {
+      return;
+    }
+    const updates: { name: string[]; value: string }[] = [];
+    const credPath = ['auth', 'sigv4', 'credential_type'];
+    if (!policy.allow_ambient_credentials && !hadInitialSigV4Cred.current && !form.isFieldTouched(credPath) && form.getFieldValue(credPath) === 'default') {
+      updates.push({ name: credPath, value: 'keys' });
+    }
+    const servicePath = ['auth', 'sigv4', 'service_name'];
+    const currentService = form.getFieldValue(servicePath);
+    if (!hadInitialSigV4Service.current && !form.isFieldTouched(servicePath) && currentService && !allowedServices.includes(currentService)) {
+      updates.push({ name: servicePath, value: resolvedDefaultService });
+    }
+    if (updates.length > 0) {
+      form.setFields(updates);
+    }
+  }, [policyLoaded, policy, authType, form, allowedServices, resolvedDefaultService]);
 
   const typeLabels: Record<AuthType, string> = {
     basic: 'Basic Auth',
@@ -155,8 +184,8 @@ export default function AuthMethod(props: Props) {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label='Service' name={['auth', 'sigv4', 'service_name']} initialValue={defaultSigV4Service} tooltip={t('form.cloud_auth.sigv4_service_tip')}>
-                <Select options={_.map(policy.sigv4_allowed_services, (svc) => ({ label: SIGV4_SERVICE_LABELS[svc] || svc, value: svc }))} />
+              <Form.Item label='Service' name={['auth', 'sigv4', 'service_name']} initialValue={resolvedDefaultService} tooltip={t('form.cloud_auth.sigv4_service_tip')}>
+                <Select options={_.map(allowedServices, (svc) => ({ label: SIGV4_SERVICE_LABELS[svc] || svc, value: svc }))} />
               </Form.Item>
             </Col>
           </Row>
@@ -196,8 +225,17 @@ export default function AuthMethod(props: Props) {
                 name={['auth', 'sigv4', 'role_arn']}
                 tooltip={t('form.cloud_auth.role_arn_tip')}
                 extra={!policy.allow_assume_role ? t('form.cloud_auth.assume_role_disabled') : undefined}
+                rules={
+                  !policy.allow_assume_role
+                    ? [
+                        {
+                          validator: (_, value) => (value && String(value).trim() ? Promise.reject(new Error(t('form.cloud_auth.assume_role_disabled'))) : Promise.resolve()),
+                        },
+                      ]
+                    : undefined
+                }
               >
-                <Input placeholder='arn:aws:iam::123456789012:role/n9e-query' autoComplete='off' disabled={!policy.allow_assume_role} />
+                <Input placeholder='arn:aws:iam::123456789012:role/n9e-query' autoComplete='off' allowClear disabled={!policy.allow_assume_role && !sigv4RoleArn} />
               </Form.Item>
             </Col>
             <Col span={12}>

@@ -111,3 +111,66 @@ it('restores saved cloud credentials and keeps OpenSearch TLS available on every
   expect(screen.getByLabelText('form.username')).toHaveValue('old-user');
   expect(screen.getByRole('switch')).toBeChecked();
 });
+
+it('reconciles SigV4 default credential source and service when the auth policy arrives asynchronously', async () => {
+  let resolvePolicy!: (value: unknown) => void;
+  jest.mocked(request).mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolvePolicy = resolve;
+    }),
+  );
+
+  render(<Editor />);
+  fireEvent.click(screen.getByLabelText('AWS SigV4'));
+  expect(screen.getByLabelText('form.cloud_auth.aws_default_chain')).toBeChecked();
+  fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'us-west-2' } });
+
+  await act(async () => {
+    resolvePolicy({
+      data: { allow_ambient_credentials: false, allow_assume_role: false, sigv4_allowed_services: ['es'] },
+    });
+  });
+
+  expect(screen.getByLabelText('Access Key')).toBeChecked();
+  expect(screen.getByLabelText('Access Key ID')).toBeInTheDocument();
+  expect(form.getFieldValue(['auth', 'sigv4', 'service_name'])).toBe('es');
+  expect(screen.getByLabelText('Region')).toHaveValue('us-west-2');
+});
+
+it('allows clearing a previously saved Assume Role ARN after AssumeRole is disabled by policy', async () => {
+  await act(async () => {
+    render(
+      <Editor
+        initialValues={{
+          auth: {
+            type: 'sigv4',
+            sigv4: {
+              region: 'us-east-1',
+              credential_type: 'keys',
+              access_key: 'AKID',
+              secret_key: 'secret',
+              role_arn: 'arn:aws:iam::123456789012:role/legacy',
+            },
+          },
+        }}
+      />,
+    );
+  });
+
+  const roleInput = screen.getByLabelText('Assume Role ARN');
+  expect(roleInput).toHaveValue('arn:aws:iam::123456789012:role/legacy');
+  expect(roleInput).not.toBeDisabled();
+
+  await act(async () => {
+    await expect(form.validateFields()).rejects.toMatchObject({
+      errorFields: [expect.objectContaining({ name: ['auth', 'sigv4', 'role_arn'] })],
+    });
+  });
+
+  fireEvent.change(roleInput, { target: { value: '' } });
+  expect(roleInput).toBeDisabled();
+
+  await act(async () => {
+    await expect(form.validateFields()).resolves.toMatchObject({ auth: { type: 'sigv4' } });
+  });
+});
