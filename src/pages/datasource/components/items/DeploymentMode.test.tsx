@@ -5,12 +5,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
+import DorisForm from '@/plugins/doris/Datasource/Form';
 import ElasticsearchForm from '../../Datasources/ElasticSearch/Form';
 import { getEdgeQueryStatus, getServerClusters } from '../../services';
 import {
   centerAddressValidation,
   getDeploymentMode,
   getElasticsearchUrls,
+  getPrometheusAddress,
   internalAddressValidation,
   normalizeDeploymentValues,
   type DeploymentDatasource,
@@ -61,7 +63,7 @@ function PromForm({ settings = {}, centerUrl = 'http://center', onFinish }: { se
         {mode === 'edge' && <EdgeQuerySwitch form={form} />}
         <HTTPAddress label='Center URL' validation={centerAddressValidation()} />
         {mode === 'edge' && (
-          <Form.Item name={['settings', 'internal_addr']} {...internalAddressValidation(['http', 'url'], 'Enter a reachable address')}>
+          <Form.Item name={['settings', 'internal_addr']} {...internalAddressValidation('Enter a reachable address')}>
             <Input aria-label='Internal address' />
           </Form.Item>
         )}
@@ -118,10 +120,10 @@ it('supports an edge address without exposing or submitting the professional for
   );
 });
 
-it('restores namespaced Prometheus addresses using the project form fields', async () => {
+it.each([{}, { internal_addr: '   ', write_addr: 42 }])('restores namespaced Prometheus addresses when the primary fields are unusable (%o)', async (settings) => {
   const user = userEvent.setup();
   const onFinish = jest.fn();
-  render(<PromForm settings={{ 'prometheus.internal_addr': 'http://old-edge', 'prometheus.write_addr': 'http://old-write' }} onFinish={onFinish} />);
+  render(<PromForm settings={{ ...settings, 'prometheus.internal_addr': ' http://old-edge ', 'prometheus.write_addr': 'http://old-write' }} onFinish={onFinish} />);
   expect(screen.getByRole('radio', { name: 'form.edge_mode' })).toBeChecked();
   expect(screen.getByLabelText('Internal address')).toHaveValue('http://old-edge');
   expect(screen.getByLabelText('Remote Write URL')).toHaveValue('http://old-write');
@@ -131,6 +133,10 @@ it('restores namespaced Prometheus addresses using the project form fields', asy
       expect.objectContaining({ settings: { deployment_mode: 'edge', use_edge: false, internal_addr: 'http://old-edge', write_addr: 'http://old-write' } }),
     ),
   );
+});
+
+it.each(['internal_addr', 'write_addr'] as const)('prefers a usable unprefixed Prometheus %s', (key) => {
+  expect(getPrometheusAddress({ [key]: ' http://current ', [`prometheus.${key}`]: 'http://older' }, key)).toBe('http://current');
 });
 
 it('validates the address for the active query route as the user changes forwarding and addresses', async () => {
@@ -167,20 +173,22 @@ it('validates the address for the active query route as the user changes forward
 
   await user.clear(internal);
   await user.type(center, 'http://shared:9090');
-  await waitFor(() => expect(screen.queryByText('Enter a reachable address')).not.toBeInTheDocument());
+  await user.click(save);
+  expect(await screen.findByText('Enter a reachable address')).toBeVisible();
+  expect(onFinish).toHaveBeenCalledTimes(1);
+  await user.click(toggle);
   await user.click(save);
   await waitFor(() =>
     expect(onFinish).toHaveBeenLastCalledWith(
       expect.objectContaining({
         http: expect.objectContaining({ url: 'http://shared:9090' }),
-        settings: expect.objectContaining({ use_edge: true, internal_addr: '' }),
+        settings: expect.objectContaining({ use_edge: false, internal_addr: '' }),
       }),
     ),
   );
 
   await user.clear(center);
   await user.type(internal, 'http://edge:9090');
-  await user.click(toggle);
   await user.click(save);
   await waitFor(() => expect(centerItem).toHaveClass('ant-form-item-has-error'));
   expect(onFinish).toHaveBeenCalledTimes(2);
@@ -190,6 +198,31 @@ it('uses the stored Elasticsearch nodes or restores a legacy single URL into the
   expect(getElasticsearchUrls({ urls: ['http://es1', 'http://es2'], url: 'http://old' })).toEqual(['http://es1', 'http://es2']);
   expect(getElasticsearchUrls({ urls: [], url: 'http://old' })).toEqual(['http://old']);
   expect(getElasticsearchUrls()).toEqual([]);
+});
+
+it('requires the internal Doris FE address for forwarding and the center address for direct queries', async () => {
+  const user = userEvent.setup();
+  const onFinish = jest.fn();
+  render(
+    <MemoryRouter>
+      <DorisForm data={{ name: 'test-doris', cluster_name: 'edge-cluster', settings: { use_edge: true, 'doris.addr': 'center:9030' } }} onFinish={onFinish} />
+    </MemoryRouter>,
+  );
+  const save = screen.getByRole('button', { name: 'save_btn' });
+  const center = screen.getByLabelText('form.doris_center_addr');
+  const internal = screen.getByLabelText('form.doris_internal_addr');
+  await user.click(save);
+  expect(await screen.findByText('form.edge_address_required')).toBeVisible();
+  expect(onFinish).not.toHaveBeenCalled();
+  await user.clear(center);
+  await user.type(internal, 'edge:9030');
+  await user.click(save);
+  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
+  expect(onFinish.mock.calls[0][0].settings).toMatchObject({ 'doris.addr': '', 'doris.internal_addr': 'edge:9030', use_edge: true });
+  await user.click(screen.getByRole('switch', { name: 'form.edge_query' }));
+  await user.click(save);
+  await waitFor(() => expect(center.closest('.ant-form-item')).toHaveClass('ant-form-item-has-error'));
+  expect(onFinish).toHaveBeenCalledTimes(1);
 });
 
 function renderElasticsearch(http: { url?: string; urls?: string[] }, settings: Record<string, unknown>) {
@@ -219,7 +252,7 @@ it('edits the two Elasticsearch node lists independently and preserves them acro
   const addedItem = internal()[1].closest<HTMLElement>('.ant-form-item')!;
   addedItem.scrollIntoView = jest.fn();
   await user.click(save);
-  await waitFor(() => expect(addedItem).toHaveTextContent('form.url_required_msg'));
+  await waitFor(() => expect(addedItem).toHaveTextContent('form.edge_address_required'));
   expect(onFinish).not.toHaveBeenCalled();
   await user.type(internal()[1], 'http://edge-c');
   await user.click(toggle);
@@ -256,20 +289,18 @@ it('validates both Elasticsearch routes and omits blank rows and the retired leg
   await user.click(save);
   expect(await screen.findByText('form.edge_address_required')).toBeVisible();
   await user.type(center, 'http://shared');
-  await waitFor(() => expect(screen.queryByText('form.edge_address_required')).not.toBeInTheDocument());
   await user.click(save);
-  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
-  expect(onFinish.mock.calls[0][0].http.urls).toEqual(['http://shared']);
-  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('internal_urls');
+  expect(await screen.findByText('form.edge_address_required')).toBeVisible();
+  expect(onFinish).not.toHaveBeenCalled();
 
   await user.clear(center);
   await user.type(internal, 'http://private');
   await user.click(save);
-  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2));
-  expect(onFinish.mock.calls[1][0]).toMatchObject({ http: { urls: [] }, settings: { internal_urls: ['http://private'], use_edge: true } });
-  expect(onFinish.mock.calls[1][0].http).not.toHaveProperty('url');
+  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
+  expect(onFinish.mock.calls[0][0]).toMatchObject({ http: { urls: [] }, settings: { internal_urls: ['http://private'], use_edge: true } });
+  expect(onFinish.mock.calls[0][0].http).not.toHaveProperty('url');
   await user.click(toggle);
   await user.click(save);
   await waitFor(() => expect(centerItem).toHaveTextContent('form.url_required_msg'));
-  expect(onFinish).toHaveBeenCalledTimes(2);
+  expect(onFinish).toHaveBeenCalledTimes(1);
 });

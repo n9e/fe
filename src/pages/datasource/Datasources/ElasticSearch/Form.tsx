@@ -41,8 +41,8 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
       <DeploymentModeSection form={form} type='elasticsearch' />
       <HTTP>
         {mode === 'edge' && <EdgeQuerySwitch form={form} help={t('form.es_edge_query_tip')} />}
-        <UrlList />
-        {mode === 'edge' && <UrlList internal />}
+        <UrlList required={!queryViaEdge} />
+        {mode === 'edge' && <UrlList internal required={queryViaEdge} />}
       </HTTP>
       <FormSection title={t('form.auth')}>
         <BasicAuth />

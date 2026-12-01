@@ -45,7 +45,7 @@ export default function Doris(props: Props) {
             <Form.Item
               label={t('form.doris_internal_addr')}
               name={['settings', 'doris.internal_addr']}
-              {...internalAddressValidation(['settings', 'doris.addr'], t('form.edge_address_required'), [urlNoSpacesRule()])}
+              {...internalAddressValidation(t('form.edge_address_required'), [urlNoSpacesRule()])}
             >
               <TrimInput placeholder='10.0.0.10:9030' />
             </Form.Item>

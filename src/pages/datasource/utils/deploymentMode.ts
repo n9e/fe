@@ -31,14 +31,12 @@ export function centerAddressValidation(message?: string): Pick<FormItemProps, '
   };
 }
 
-export function internalAddressValidation(centerField: string[], message: string, rules: FormItemProps['rules'] = []): Pick<FormItemProps, 'dependencies' | 'rules'> {
+export function internalAddressValidation(message: string, rules: FormItemProps['rules'] = []): Pick<FormItemProps, 'dependencies' | 'rules'> {
   return {
-    dependencies: [...forwardingFields, centerField],
+    dependencies: forwardingFields,
     rules: [
       (form) => {
-        const center = form.getFieldValue(centerField);
-        const hasCenter = Array.isArray(center) ? configuredUrls(center).length > 0 : typeof center === 'string' && center.trim().length > 0;
-        const required = hasEdgeForwarding(form) && !hasCenter;
+        const required = hasEdgeForwarding(form);
         return { required, whitespace: required, message };
       },
       ...rules,
@@ -60,8 +58,10 @@ export function getElasticsearchUrls(http?: { url?: string; urls?: string[] }) {
 }
 
 export function getPrometheusAddress(settings: Record<string, unknown> | undefined, key: 'internal_addr' | 'write_addr') {
-  const address = settings?.[key] ?? settings?.[`prometheus.${key}`];
-  return typeof address === 'string' ? address : undefined;
+  for (const address of [settings?.[key], settings?.[`prometheus.${key}`]]) {
+    if (typeof address === 'string' && address.trim()) return address.trim();
+  }
+  return undefined;
 }
 
 export function getDeploymentMode(type: DeploymentDatasource, settings?: Record<string, unknown>): DeploymentMode {

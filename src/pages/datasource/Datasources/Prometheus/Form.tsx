@@ -83,9 +83,9 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
           <AddressCard tone='internal'>
             <Form.Item
               label={t('form.prom.read_addr')}
-              tooltip={t('form.prom.read_addr_tip')}
+              tooltip={t(queryViaEdge ? 'form.edge_query_tip' : 'form.prom.read_addr_tip')}
               name={['settings', 'internal_addr']}
-              {...internalAddressValidation(['http', 'url'], t('form.edge_address_required'))}
+              {...internalAddressValidation(t('form.edge_address_required'))}
             >
               <Input />
             </Form.Item>
