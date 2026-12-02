@@ -1,8 +1,9 @@
+import TimePointPicker from '@/components/TimeRangePicker/TimePointPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import moment from 'moment';
 import _ from 'lodash';
-import { Input, DatePicker, Space, Button, message, Popover, Table as AntdTable } from 'antd';
+import { Input, Space, Button, message, Popover, Table as AntdTable } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { json2csv } from 'json-2-csv';
@@ -16,6 +17,7 @@ import { getPromData } from './services';
 import type { QueryRequest } from '@/components/AiQueryDock/usePendingQuery';
 import { QueryStats } from './components/QueryStatsView';
 import { formatPrometheusValue } from './value';
+import { RESULT_LIMIT } from './constants';
 
 interface IProps {
   url: string;
@@ -41,8 +43,6 @@ interface IProps {
   onQueryContextChange?: () => void;
 }
 type ResultType = 'matrix' | 'vector' | 'scalar' | 'string' | 'streams';
-
-const LIMIT = 1000;
 
 function getListItemLabel(resultType, record) {
   const { metric } = record;
@@ -145,6 +145,7 @@ export default function Table(props: IProps) {
     resultType: 'matrix',
     result: [],
   });
+  const [evaluationTime, setEvaluationTime] = useState(() => timestamp ?? moment().unix());
   const [unit, setUnit] = useState(defaultUnit || 'sishort');
   const [internalSeriesFilterText, setInternalSeriesFilterText] = useState('');
   const [seriesFilterVisible, setSeriesFilterVisible] = useState(false);
@@ -159,8 +160,9 @@ export default function Table(props: IProps) {
   const controls = (
     <Space>
       <InputGroupWithFormItem label={t('promGraphCpt:time')}>
-        <DatePicker
-          value={timestamp ? moment.unix(timestamp) : undefined}
+        <TimePointPicker
+          value={moment.unix(timestamp ?? evaluationTime)}
+          allowClear={timestamp !== undefined}
           onChange={(val) => {
             setTimestamp(val ? val.unix() : undefined);
           }}
@@ -219,14 +221,17 @@ export default function Table(props: IProps) {
       queryRequest?.signal.addEventListener('abort', abort, { once: true });
       onQueryRequest?.();
       const queryStart = Date.now();
+      // Keep the displayed instant and query parameters aligned without pinning subsequent queries.
+      const queryTime = timestamp ?? Math.floor(queryStart / 1000);
+      setEvaluationTime(queryTime);
       setLoading(true);
       getPromData(
         `${url}/${datasourceValue}/api/v1/query`,
         {
-          time: timestamp || moment().unix(),
+          time: queryTime,
           query: instantInterpolateString({
             query: promql,
-            time: timestamp ? moment.unix(timestamp) : undefined,
+            time: moment.unix(queryTime),
           }),
         },
         controller.signal,
@@ -241,23 +246,23 @@ export default function Table(props: IProps) {
           let tooLong = false;
           let maxLength = 0;
           if (result) {
-            if (result.length > LIMIT) {
+            if (result.length > RESULT_LIMIT) {
               tooLong = true;
               maxLength = result.length;
-              result = result.slice(0, LIMIT);
+              result = result.slice(0, RESULT_LIMIT);
             }
             result.forEach((item) => {
-              if (item.values && item.values.length > LIMIT) {
+              if (item.values && item.values.length > RESULT_LIMIT) {
                 tooLong = true;
                 if (item.values.length > maxLength) {
                   maxLength = item.values.length;
                 }
-                item.values = item.values.slice(0, LIMIT);
+                item.values = item.values.slice(0, RESULT_LIMIT);
               }
             });
           }
           if (tooLong) {
-            setErrorContent(`Warning：Fetched ${maxLength} metrics, only displaying first ${LIMIT}`);
+            setErrorContent(`Warning：Fetched ${maxLength} metrics, only displaying first ${RESULT_LIMIT}`);
           } else {
             setErrorContent('');
           }
@@ -337,6 +342,7 @@ export default function Table(props: IProps) {
     {
       title: t('value'),
       dataIndex: 'value',
+      fixed: 'right' as const,
       className: 'prom-graph-table-value',
       render: (_text, record) => <div>{getListItemValue(data.resultType, record, unit)}</div>,
     },

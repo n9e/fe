@@ -154,6 +154,8 @@ export default function Content() {
       !location.pathname.includes('/settings/infrastructure/add') &&
       !location.pathname.includes('/settings/source/') &&
       !location.pathname.startsWith('/nightingale-ai') &&
+      // The duty console framed here checks its own permissions.
+      !location.pathname.startsWith('/duty-embed/') &&
       !location.pathname.includes('/403')
     ) {
       if (profile?.roles.indexOf('Admin') === -1) {
@@ -207,7 +209,7 @@ export default function Content() {
         }
       >
         <Switch>
-          <Route path='/demo' component={Demo} />
+          {import.meta.env.DEV && <Route path='/demo' component={Demo} />}
           {import.meta.env.DEV && <Route path='/log-viewer-test' component={LogViewerTestPage} />}
           <Route path='/overview' component={Overview} />
           <Route path='/login' component={Login} exact />

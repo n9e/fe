@@ -15,42 +15,54 @@
  *
  */
 import React from 'react';
-import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import Timeseries from './Timeseries';
+
+import { isPanelVisualizationType } from '../../Renderer/registry/panelTypes';
+import type { PanelVisualizationType } from '../../Renderer/registry/types';
+import type { ITarget, IType } from '../../types';
+import AiButton from './AiButton';
+import BarChart from './BarChart';
+import BarGauge from './BarGauge';
+import Gauge from './Gauge';
+import Heatmap from './Heatmap';
+import Hexbin from './Hexbin';
+import Iframe from './Iframe';
+import Pie from './Pie';
 import Stat from './Stat';
 import Table from './Table';
 import TableNG from './TableNG';
-import Pie from './Pie';
-import Hexbin from './Hexbin';
-import BarGauge from './BarGauge';
 import Text from './Text';
-import Gauge from './Gauge';
-import Iframe from './Iframe';
-import Heatmap from './Heatmap';
-import BarChart from './BarChart';
-import type { ITarget, IType } from '../../types';
+import Timeseries from './Timeseries';
 
 interface OptionsProps {
   type: IType;
   targets: ITarget[];
 }
 
-export default function index({ type, targets }: OptionsProps) {
+// 随编辑器一起加载，打开和切换图表配置时无需请求独立的选项面板入口。
+const panelOptions: Record<PanelVisualizationType, React.ComponentType<Pick<OptionsProps, 'targets'>>> = {
+  timeseries: Timeseries,
+  barchart: BarChart,
+  stat: Stat,
+  tableNG: TableNG,
+  table: Table,
+  pie: Pie,
+  hexbin: Hexbin,
+  barGauge: BarGauge,
+  text: Text,
+  gauge: Gauge,
+  heatmap: Heatmap,
+  iframe: Iframe,
+  aiButton: AiButton,
+};
+
+export default function Options({ type, targets }: OptionsProps) {
   const { t } = useTranslation('dashboard');
-  const OptionsCptMap: Partial<Record<IType, React.ReactNode>> = {
-    timeseries: <Timeseries targets={targets} />,
-    stat: <Stat targets={targets} />,
-    table: <Table targets={targets} />,
-    tableNG: <TableNG targets={targets} />,
-    pie: <Pie />,
-    hexbin: <Hexbin />,
-    barGauge: <BarGauge />,
-    text: <Text />,
-    iframe: <Iframe />,
-    gauge: <Gauge />,
-    heatmap: <Heatmap />,
-    barchart: <BarChart />,
-  };
-  return (OptionsCptMap[type] ?? <div>{`${t('detail.invalidPanelType')} ${type}`}</div>) as React.ReactElement;
+
+  if (!isPanelVisualizationType(type)) {
+    return <div>{`${t('detail.invalidPanelType')} ${type}`}</div>;
+  }
+
+  const PanelOptions = panelOptions[type];
+  return <PanelOptions targets={targets} />;
 }

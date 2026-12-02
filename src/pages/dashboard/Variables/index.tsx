@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import { EditOutlined } from '@ant-design/icons';
 
-import { IVariable } from './types';
+import type { IVariable, VariableRenameHandler } from './types';
 import { useGlobalState } from '../globalState';
 import EditModal from './EditModal';
 import Main from './Main';
@@ -18,12 +18,18 @@ interface Props {
   queryParams: Record<string, VariableQueryParam>;
   editable: boolean;
   onChange: (newVariables: IVariable[]) => void;
+  /** Applies an atomic config rewrite when a variable name changes. */
+  onRename?: VariableRenameHandler;
+  /** Returns the number of saved dashboard references for rename and deletion prompts. */
+  getReferenceCount?: (name: string) => number;
   onInitialized?: () => void;
+  /** 嵌入实例的变量不向页面 URL 或普通仪表盘缓存同步。 */
+  persistState?: boolean;
 }
 
 export default function index(props: Props) {
   const { t } = useTranslation('dashboard');
-  const { queryParams, editable, onChange, onInitialized } = props;
+  const { queryParams, editable, onChange, onRename, getReferenceCount, onInitialized } = props;
   const [variablesWithOptions] = useGlobalState('variablesWithOptions');
   const [editing, setEditing] = useState<boolean>(false);
   const hasCalledInitializedRef = React.useRef<boolean>(false);
@@ -91,8 +97,14 @@ export default function index(props: Props) {
 
   return (
     <div className='n9e-dashboard-variables-container'>
-      <Main variableValueFixed={Boolean(queryParams.__variable_value_fixed)} disabledVariableNames={disabledVariableNames} loading={false} renderBtns={renderBtns} />
-      <EditModal visible={editing} setVisible={setEditing} onChange={onChange} />
+      <Main
+        persistState={props.persistState}
+        variableValueFixed={Boolean(queryParams.__variable_value_fixed)}
+        disabledVariableNames={disabledVariableNames}
+        loading={false}
+        renderBtns={renderBtns}
+      />
+      <EditModal visible={editing} setVisible={setEditing} onChange={onChange} onRename={onRename} getReferenceCount={getReferenceCount} />
     </div>
   );
 }

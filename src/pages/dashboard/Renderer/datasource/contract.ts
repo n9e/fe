@@ -6,6 +6,8 @@ import { parseRange } from '@/components/TimeRangePicker/utils';
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
 import flatten from '@/utils/flatten';
 import replaceTemplateVariables, { getBuiltInVariables, replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
+import { getMissingVariableReferences } from '@/pages/dashboard/Variables/utils/variableDependencies';
+import { interpolateIndexPattern } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 
 import { getDashboardQueryStep } from './queryStep';
 import { normalizeInterval } from './elasticsearch/utils';
@@ -14,7 +16,6 @@ import type { DashboardQueryRequest, DashboardQueryResponse, DatasourceQuery, Ex
 import { getTargetRefId, inferTargetResultType, isExpressionTarget } from './target';
 import { DASHBOARD_TARGET_META_FIELDS, getDashboardDatasourceDefinition } from './registry';
 
-import { getGlobalState } from '@/pages/dashboard/globalState';
 import { getDashboardVariablePlugin } from '@/pages/dashboard/Variables/plugins';
 
 export { inferTargetResultType, isExpressionTarget } from './target';
@@ -30,21 +31,18 @@ function getEsIntervalUnit(value: unknown): EsIntervalUnit {
   return ES_INTERVAL_UNITS.includes(value as EsIntervalUnit) ? (value as EsIntervalUnit) : 'min';
 }
 
-function interpolateQueryValue(value: unknown, range: IRawTimeRange, step: number | undefined, scopedVars: import('@/pages/dashboard/types').ScopedVariables | undefined): unknown {
+/** Recursively interpolates a datasource payload with the runtime variables supplied for this panel query. */
+function interpolateQueryValue(value: unknown, replace: (text: string) => string): unknown {
   if (typeof value === 'string') {
-    return replaceTemplateVariables(value, {
-      range,
-      step,
-      scopedVars,
-    });
+    return replace(value);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => interpolateQueryValue(item, range, step, scopedVars));
+    return value.map((item) => interpolateQueryValue(item, replace));
   }
   if (value && typeof value === 'object') {
     return Object.keys(value).reduce<Record<string, unknown>>((result, key) => {
       if (!FORBIDDEN_REQUEST_FIELDS.has(key)) {
-        result[key] = interpolateQueryValue((value as Record<string, unknown>)[key], range, step, scopedVars);
+        result[key] = interpolateQueryValue((value as Record<string, unknown>)[key], replace);
       }
       return result;
     }, {});
@@ -52,13 +50,25 @@ function interpolateQueryValue(value: unknown, range: IRawTimeRange, step: numbe
   return value;
 }
 
+function interpolateExpression(expression: string, range: IRawTimeRange, step: number) {
+  const variables = new Map(getBuiltInVariables(range, { step }).map(({ name, value }) => [name, String(value ?? '')]));
+  // 只替换完整的内置变量名，保留 $A 等查询引用，避免与同名仪表盘变量冲突。
+  return expression.replace(/\$\{(__\w+)\}|\$(__\w+)|\[\[(__\w+)\]\]/g, (placeholder, bracedName, bareName, bracketName) => {
+    const name = bracedName ?? bareName ?? bracketName;
+    return variables.get(name) ?? placeholder;
+  });
+}
+
+function getRawDatasourceQueryPayload(target: ITarget, cate: string): JsonObject {
+  const payload = getDashboardDatasourceDefinition(cate)?.serializeTarget(target) ?? {
+    ...(target.query && typeof target.query === 'object' ? _.cloneDeep(target.query) : {}),
+    ..._.omit(target, DASHBOARD_TARGET_META_FIELDS),
+  };
+  return _.omit(payload, Array.from(FORBIDDEN_REQUEST_FIELDS));
+}
+
 function getDatasourceQueryPayload(target: ITarget, cate: string, options: BuildDashboardQueryRequestOptions & { effectiveRange: IRawTimeRange }, value?: unknown) {
-  const payload =
-    getDashboardDatasourceDefinition(cate)?.serializeTarget(target) ??
-    ({
-      ...(target.query && typeof target.query === 'object' ? _.cloneDeep(target.query) : {}),
-      ..._.omit(target, DASHBOARD_TARGET_META_FIELDS),
-    } as JsonObject);
+  const payload = getRawDatasourceQueryPayload(target, cate);
 
   const step = getDashboardQueryStep({
     time: options.effectiveRange,
@@ -71,11 +81,12 @@ function getDatasourceQueryPayload(target: ITarget, cate: string, options: Build
     payload.instant = !!target.instant;
     payload.step = step;
   }
-  if (_.includes(['elasticsearch', 'opensearch'], cate) && value !== undefined) {
+  const isElasticsearch = cate === 'elasticsearch' || cate === 'opensearch';
+  if (isElasticsearch && value !== undefined) {
     payload.value = value as JsonValue;
     delete payload.values;
   }
-  if (_.includes(['elasticsearch', 'opensearch'], cate)) {
+  if (isElasticsearch) {
     const interval = typeof payload.interval === 'number' ? payload.interval : null;
     const unit = getEsIntervalUnit(payload.interval_unit);
     payload.interval = normalizeInterval(parseRange(options.effectiveRange), interval, unit) ?? 60;
@@ -85,13 +96,23 @@ function getDatasourceQueryPayload(target: ITarget, cate: string, options: Build
   const plugin = getDashboardVariablePlugin(cate);
   if (plugin) {
     return plugin.transformQuery(payload, {
-      variables: [...getGlobalState('variablesWithOptions'), ...getBuiltInVariables(options.effectiveRange, { step })],
+      variables: [...(options.variables ?? []), ...getBuiltInVariables(options.effectiveRange, { step })],
       range: options.effectiveRange,
       step,
       scopedVars: options.scopedVars,
     });
   }
-  return interpolateQueryValue(payload, options.effectiveRange, step, options.scopedVars);
+  const replace = (text: string) =>
+    replaceTemplateVariables(text, { range: options.effectiveRange, step, scopedVars: options.scopedVars, variables: options.variables, enableDorisSqlLike: cate === 'doris' });
+  if (isElasticsearch && typeof payload.index_pattern === 'string') {
+    const { index_pattern, ...fields } = payload;
+    const selection = interpolateIndexPattern(index_pattern, replace);
+    if (!selection) return undefined;
+    return { ...(interpolateQueryValue(fields, replace) as JsonObject), index_pattern: selection };
+  }
+  const query = interpolateQueryValue(payload, replace) as JsonObject;
+  if (isElasticsearch && query.syntax !== 'sql' && !(query.index_type === 'index_pattern' ? query.index_pattern : query.index)) return undefined;
+  return query;
 }
 
 export interface BuildDashboardQueryRequestOptions {
@@ -102,6 +123,8 @@ export interface BuildDashboardQueryRequestOptions {
   panelWidth?: number;
   maxDataPoints?: number;
   scopedVars?: import('@/pages/dashboard/types').ScopedVariables;
+  /** Variables read from the owning runtime instance instead of the legacy module store. */
+  variables?: import('@/pages/dashboard/Variables/types').IVariable[];
   legacyDatasource?: {
     cate?: string;
     id?: number | string;
@@ -115,6 +138,12 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
     ...options,
     effectiveRange,
   };
+
+  const availableVariableNames = new Set([
+    ...(options.variables ?? []).map((variable) => variable.name),
+    ...getBuiltInVariables(effectiveRange).map((variable) => variable.name),
+    ...Object.keys(options.scopedVars ?? {}),
+  ]);
 
   const reservedRefIds = new Set(options.targets.map((target, index) => target.refId || getTargetRefId(index)));
   const getValueRefId = (refId: string, valueIndex: number) => {
@@ -134,15 +163,27 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
       if (!expression.trim()) {
         return [];
       }
-      return [{ kind: 'expression', ref_id: refId, expression }];
+      const step = getDashboardQueryStep({
+        time: effectiveRange,
+        maxDataPoints: options.maxDataPoints,
+        panelWidth: options.panelWidth,
+        minStep: target.step,
+      });
+      return [{ kind: 'expression', ref_id: refId, expression: interpolateExpression(expression, effectiveRange, step) }];
     }
 
     const datasource = target.datasource ?? {
       cate: options.legacyDatasource?.cate ?? 'prometheus',
       id: options.legacyDatasource?.id,
     };
+    const missingVariables = getMissingVariableReferences([datasource.id, getRawDatasourceQueryPayload(target, datasource.cate)], availableVariableNames);
+    if (missingVariables.length > 0) {
+      throw new Error(`Query ${refId} references missing variable(s): ${missingVariables.join(', ')}`);
+    }
     const resolvedDatasourceId = replaceDatasourceVariables(datasource.id as number | string, {
       datasourceList: options.datasourceList,
+      variables: options.variables,
+      scopedVars: options.scopedVars,
     });
     if (typeof resolvedDatasourceId !== 'number') {
       skippedQueryRefIds.add(refId);

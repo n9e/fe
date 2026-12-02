@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useContext } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { AlignedData, Options } from 'uplot';
 import uPlot from 'uplot';
@@ -9,6 +9,7 @@ import querystring from 'query-string';
 import { useTranslation } from 'react-i18next';
 
 import UPlotChart, { tooltipPlugin, paddingSide, axisBuilder, seriesBuider, cursorBuider, scalesBuilder, getStackedDataAndBands, uplotsMap } from '@/components/UPlotChart';
+import { TooltipPinningContext } from '@/components/UPlotChart/TooltipPinningContext';
 import { IRawTimeRange } from '@/components/TimeRangePicker';
 import { hexPalette } from '@/pages/dashboard/config';
 
@@ -17,8 +18,8 @@ import valueFormatter from '../../utils/valueFormatter';
 import { getMappedTextObj } from '../../utils/getCalculatedValuesBySeries';
 import type { CalculatedSeries } from '../../utils/getCalculatedValuesBySeries';
 import secondYAxisBuilder from './utils/secondYAxisBuilder';
-import { defaultOptionsValues } from '../../../Editor/config';
-import { useGlobalState } from '../../../globalState';
+import { defaultOptionsValues } from '../../registry/defaults';
+import { DashboardRuntimeProvider, useDashboardRuntimeStore, useGlobalState } from '../../../globalState';
 import useStableValue from '../../../hooks/useStableValue';
 import type { DashboardAnnotation, IStandardOptions } from '@/pages/dashboard/types';
 
@@ -59,6 +60,7 @@ export default function index(props: Props) {
   const { t } = useTranslation('dashboard');
   const history = useHistory();
   const location = useLocation();
+  const pinningEnabled = useContext(TooltipPinningContext);
   const {
     frames,
     baseSeries,
@@ -103,6 +105,7 @@ export default function index(props: Props) {
   const stableOverrides = useStableValue(overrides);
   const stableQueryOptionsTime = useStableValue(queryOptionsTime);
   const [dashboardMeta] = useGlobalState('dashboardMeta');
+  const runtimeStore = useDashboardRuntimeStore();
   const uplotRef = useRef<uPlot>();
   // 保存 x 和 y 轴初始缩放范围
   const xScaleInitMinMaxRef = useRef<[number, number]>();
@@ -132,11 +135,9 @@ export default function index(props: Props) {
     return frames;
   }, [frames, custom.scaleDistribution?.type]);
 
-  const uOptions: Options = useMemo(() => {
+  const baseUOptions: Omit<Options, 'width' | 'height'> = useMemo(() => {
     const yRange = getScalesYRange({ panel });
     return {
-      width,
-      height,
       padding: [paddingSide, paddingSide, paddingSide, paddingSide],
       legend: { show: false },
       plugins: [
@@ -144,7 +145,7 @@ export default function index(props: Props) {
           id,
           mode: options.tooltip?.mode ?? 'single',
           sort: options.tooltip?.sort ?? 'none',
-          pinningEnabled: true,
+          pinningEnabled,
           zIndex: isPreview ? 1999 : 999, // 预览模式下 z-index 需要超过编辑面板的 z-index(1000)
           graphTooltip: dashboardMeta.graphTooltip === 'sharedCrosshair' || dashboardMeta.graphTooltip === 'sharedTooltip' ? dashboardMeta.graphTooltip : 'default',
           timeZone: timezone,
@@ -155,18 +156,20 @@ export default function index(props: Props) {
               rootRefs.current.set(domNode, root);
             }
             root.render(
-              <AddAnnotationButton
-                panelID={id}
-                timeZone={timezone}
-                closeOverlay={closeOverlay}
-                uplotRef={uplotRef}
-                setAnnotationSettingUp={setAnnotationSettingUp}
-                onOk={() => {
-                  if (setAnnotationsRefreshFlag) {
-                    setAnnotationsRefreshFlag(_.uniqueId('annotationsRefreshFlag_'));
-                  }
-                }}
-              />,
+              <DashboardRuntimeProvider store={runtimeStore}>
+                <AddAnnotationButton
+                  panelID={id}
+                  timeZone={timezone}
+                  closeOverlay={closeOverlay}
+                  uplotRef={uplotRef}
+                  setAnnotationSettingUp={setAnnotationSettingUp}
+                  onOk={() => {
+                    if (setAnnotationsRefreshFlag) {
+                      setAnnotationsRefreshFlag(_.uniqueId('annotationsRefreshFlag_'));
+                    }
+                  }}
+                />
+              </DashboardRuntimeProvider>,
             );
           },
           pointNameformatter: (val, point) => {
@@ -340,9 +343,8 @@ export default function index(props: Props) {
       },
     };
   }, [
-    width,
-    height,
     colors,
+    pinningEnabled,
     dashboardMeta.graphTooltip,
     dashboardMeta.graphZoom,
     stableCustom,
@@ -354,7 +356,17 @@ export default function index(props: Props) {
     stableAnnotations,
     stableOverrides,
     timezone,
+    runtimeStore,
+    darkMode,
   ]);
+  const uOptions: Options = useMemo(
+    () => ({
+      ...baseUOptions,
+      width,
+      height,
+    }),
+    [baseUOptions, width, height],
+  );
   let data = processedFrames;
   const barGeometryVersion = _.map(baseSeries, (item) => _.get(item, ['n9e_internal', 'bucketInterval'], '')).join(',');
 
@@ -397,8 +409,11 @@ export default function index(props: Props) {
           }}
           onDelete={(id) => {
             uplotsMap.delete(id);
-            rootRefs.current.forEach((r) => r.unmount());
+            const roots = Array.from(rootRefs.current.values());
             rootRefs.current.clear();
+            queueMicrotask(() => {
+              roots.forEach((root) => root.unmount());
+            });
           }}
         />
         {!hideResetBtn && (

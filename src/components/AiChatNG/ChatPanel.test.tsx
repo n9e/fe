@@ -1,4 +1,9 @@
 /** @jest-environment jsdom */
+let mockCanAccess = true;
+jest.mock('@/components/AiChat/hooks/useFlashAiAccess', () => ({ useCanAccessFlashAiChat: () => mockCanAccess }));
+beforeEach(() => {
+  mockCanAccess = true;
+});
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -245,6 +250,34 @@ describe('ChatPanel turn cancellation and completion', () => {
     expect(scope.executePageAction).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
     expect(services.cancelMessage).toHaveBeenCalledWith({ chat_id: 'chat-1', seq_id: 2 });
+    expect(scope.cancel).toHaveBeenCalledTimes(1);
+  });
+  it('finishes the turn scope exactly once when chat creation fails', async () => {
+    const services = jest.requireMock('./services');
+    services.createChat.mockRejectedValueOnce(new Error('boom'));
+    const scope = { executePageAction: jest.fn(), cancel: jest.fn(), finish: jest.fn() };
+    render(<ChatPanel active queryPageFrom={{ url: '/metric/explorer' }} prepareTurn={() => scope} />);
+    send();
+    await waitFor(() => expect(scope.finish).toHaveBeenCalled());
+    expect(scope.finish).toHaveBeenCalledTimes(1);
+    expect(scope.cancel).not.toHaveBeenCalled();
+    expect(services.sendMessage).not.toHaveBeenCalled();
+  });
+  it('ends the turn scope exactly once when the panel closes during chat creation', async () => {
+    const services = jest.requireMock('./services');
+    const creating = pending<any>();
+    services.createChat.mockReturnValueOnce(creating.promise);
+    const scope = { executePageAction: jest.fn(), cancel: jest.fn(), finish: jest.fn() };
+    const prepareTurn = () => scope;
+    const { rerender } = render(<ChatPanel active queryPageFrom={{ url: '/metric/explorer' }} prepareTurn={prepareTurn} />);
+    send();
+    await waitFor(() => expect(services.createChat).toHaveBeenCalled());
+    rerender(<ChatPanel active={false} queryPageFrom={{ url: '/metric/explorer' }} prepareTurn={prepareTurn} />);
+    await act(async () => {
+      creating.resolve({ chat_id: 'chat-1', title: '', last_update: 0 });
+    });
+    expect(services.sendMessage).not.toHaveBeenCalled();
+    expect(scope.cancel.mock.calls.length + scope.finish.mock.calls.length).toBe(1);
   });
   it('keeps stop available until the page action has completed', async () => {
     const action = pending<any>();
@@ -531,5 +564,60 @@ describe('ChatPanel initial skill reference', () => {
     await send('show memory usage', 1);
     expect(services.sendMessage.mock.calls[0][0].query.content).toBe('show memory usage');
     expect(services.sendMessage.mock.calls[0][0].query.references).toBeUndefined();
+  });
+});
+
+it('does not mount a chat or fetch history without FlashAI access', () => {
+  mockCanAccess = false;
+  const services = jest.requireMock('./services');
+  services.getMessageHistory.mockClear();
+  services.createChat.mockClear();
+  render(<ChatPanel chatId='chat-1' initialMessage='do not send' queryPageFrom={{ url: '/metric/explorer' }} />);
+  expect(screen.queryByPlaceholderText('input.placeholder')).toBeNull();
+  expect(services.getMessageHistory).not.toHaveBeenCalled();
+  expect(services.createChat).not.toHaveBeenCalled();
+});
+
+describe('仪表盘按钮启动', () => {
+  it('prefills each launch and replaces the previous draft without sending', async () => {
+    const services = jest.requireMock('./services');
+    services.sendMessage.mockClear();
+    const { rerender } = render(<ChatPanel queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 1, content: 'first', autoExecute: false }} />);
+    expect(screen.getByRole('textbox')).toHaveValue('first');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'draft' } });
+    rerender(<ChatPanel queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 2, content: 'second', autoExecute: false }} />);
+    expect(screen.getByRole('textbox')).toHaveValue('second');
+    expect(services.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not send an empty launch', async () => {
+    const services = jest.requireMock('./services');
+    services.sendMessage.mockClear();
+    render(<ChatPanel queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 1, content: '', autoExecute: true }} />);
+    expect(services.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('sends an automatic launch to the existing chat', async () => {
+    const services = jest.requireMock('./services');
+    services.sendMessage.mockClear();
+    services.sendMessage.mockResolvedValue({ chat_id: 'chat-existing', seq_id: 10 });
+    render(<ChatPanel chatId='chat-existing' queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 1, content: 'check cpu', autoExecute: true }} />);
+    await waitFor(() =>
+      expect(services.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ chat_id: 'chat-existing', query: expect.objectContaining({ content: 'check cpu' }) })),
+    );
+  });
+
+  it('queues repeated automatic launches for the same conversation', async () => {
+    const services = jest.requireMock('./services');
+    services.sendMessage.mockReset();
+    let seq = 0;
+    services.sendMessage.mockImplementation(() => Promise.resolve({ chat_id: 'chat-existing', seq_id: ++seq }));
+    services.getMessageHistory.mockResolvedValue([]);
+    getMessageDetail.mockImplementation((locator) => Promise.resolve({ ...inProgress, ...locator, is_finish: true, response: [] }));
+    const { rerender } = render(<ChatPanel chatId='chat-existing' queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 1, content: 'first', autoExecute: true }} />);
+    await waitFor(() => expect(services.sendMessage).toHaveBeenCalledTimes(1));
+    rerender(<ChatPanel chatId='chat-existing' queryPageFrom={{ url: '/dashboards' }} buttonLaunch={{ id: 2, content: 'second', autoExecute: true }} />);
+    await waitFor(() => expect(services.sendMessage).toHaveBeenCalledTimes(2));
+    expect(services.sendMessage.mock.calls.map(([request]: any[]) => request.query.content)).toEqual(['first', 'second']);
   });
 });

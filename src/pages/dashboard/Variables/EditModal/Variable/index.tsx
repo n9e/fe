@@ -60,6 +60,7 @@ function EditItem(props: IProps) {
   const footerExtraRef = useRef<HTMLDivElement>(null);
 
   useDeepCompareEffect(() => {
+    form.resetFields();
     form.setFieldsValue(data);
   }, [data]);
 
@@ -135,7 +136,10 @@ function EditItem(props: IProps) {
             type='primary'
             onClick={() => {
               form.validateFields().then((res) => {
-                onOk(res);
+                // 保存时会合并旧变量。切换 ES 查询类型或数据源后，清除表单中已经卸载的查询字段。
+                const queryDefaults =
+                  data.datasource?.cate === 'elasticsearch' || res.datasource?.cate === 'elasticsearch' ? { definition: '', query: undefined, config: undefined } : {};
+                onOk({ ...queryDefaults, ...res, allOption: Boolean(res.multi && res.allOption) });
               });
             }}
             disabled={varType === 'hostIdent' && anonymousAccess}

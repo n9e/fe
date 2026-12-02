@@ -35,6 +35,8 @@ import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/Busine
 import RefreshIcon from '@/components/RefreshIcon';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
 import { CommonStateContext } from '@/App';
+import { IS_PLUS } from '@/utils/constant';
+import { openAuditHistory } from '@/utils/auditLink';
 import usePagination from '@/components/usePagination';
 import { getPageFromSearch, setPageInSearch, removePageFromSearch } from '@/utils/urlPage';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
@@ -42,6 +44,7 @@ import DocumentDrawer from '@/components/DocumentDrawer';
 import UsageDocs from '@/components/UsageDocs';
 import EmptyGuide from '@/components/EmptyGuide';
 import DeleteMutesModal from './components/DeleteMutesModal';
+import { LAST_DAY_OF_MONTH, sortDaysOfMonth } from './components/periodic';
 
 import './locale';
 import './index.less';
@@ -65,7 +68,8 @@ const Shield: React.FC = () => {
   const { t, i18n } = useTranslation('alertMutes');
   const history = useHistory();
   const location = useLocation();
-  const { datasourceList, groupedDatasourceList, datasourceCateOptions, businessGroup, busiGroups, darkMode } = useContext(CommonStateContext);
+  const { datasourceList, groupedDatasourceList, datasourceCateOptions, businessGroup, busiGroups, darkMode, perms } = useContext(CommonStateContext);
+  const canViewAudits = IS_PLUS && (perms?.includes('/system/audits') ?? false);
   const [gids, setGids] = useState<string | undefined>(getDefaultGids(N9E_GIDS_LOCALKEY, businessGroup));
   let defaultFilter = {} as Filter;
   try {
@@ -227,11 +231,20 @@ const Shield: React.FC = () => {
                       <div>
                         {item.enable_stime} ~ {item.enable_etime}
                       </div>
-                      <Space>
-                        {_.map(_.split(item.enable_days_of_week, ' '), (item) => {
-                          return t(`common:time.weekdays.${item}`);
-                        })}
-                      </Space>
+                      {item.cycle === 'month' ? (
+                        <div>
+                          {t('mute_type.cycle_month')}{' '}
+                          {_.map(sortDaysOfMonth(item.enable_days_of_month), (day) =>
+                            day === LAST_DAY_OF_MONTH ? t('mute_type.last_day') : t('mute_type.day_of_month', { day }),
+                          ).join(', ')}
+                        </div>
+                      ) : (
+                        <Space>
+                          {_.map(_.split(item.enable_days_of_week, ' '), (item) => {
+                            return t(`common:time.weekdays.${item}`);
+                          })}
+                        </Space>
+                      )}
                     </Space>
                   </div>
                 );
@@ -520,6 +533,9 @@ const Shield: React.FC = () => {
                   },
                 },
               ],
+              menu: canViewAudits
+                ? [{ key: 'audit', icon: 'view' as const, text: t('common:btn.view_operation_history'), collapsed: true, onClick: () => openAuditHistory('alert_mute', record.id) }]
+                : [],
             })}
             actionColumn={{ title: t('common:table.operations'), width: 80 }}
           />

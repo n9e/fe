@@ -18,7 +18,7 @@ export interface AlertRuleTrigger {
   recover_config?: {
     judge_type?: number;
   };
-  severityName?: string;
+  severity?: number;
 }
 
 export interface BuilderTriggerDescriptions {
@@ -40,7 +40,12 @@ function triggerCard(page: Page, triggerIndex: number) {
 async function ensureTriggerCount(page: Page, count: number, aiTap: AiTap) {
   const ruleSection = page.locator('[data-section-key="rule"]');
   for (let index = 1; index < count; index += 1) {
-    if ((await triggerCard(page, index).isVisible().catch(() => false))) continue;
+    if (
+      await triggerCard(page, index)
+        .isVisible()
+        .catch(() => false)
+    )
+      continue;
     const addButton = ruleSection.getByRole('button', { name: /阈值判断|Threshold/ }).last();
     if (await addButton.isVisible().catch(() => false)) {
       await addButton.click();
@@ -95,7 +100,13 @@ export async function fillBuilderTrigger(
   if (expression.comparisonOperator) {
     const comparisonSelect = card.getByRole('combobox').nth(1);
     const comparisonRoot = comparisonSelect.locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " ant-select ")][1]');
-    if (!(await comparisonRoot.locator('.ant-select-selection-item').filter({ hasText: expression.comparisonOperator }).isVisible().catch(() => false))) {
+    if (
+      !(await comparisonRoot
+        .locator('.ant-select-selection-item')
+        .filter({ hasText: expression.comparisonOperator })
+        .isVisible()
+        .catch(() => false))
+    ) {
       await selectAntSelectOption(page, comparisonSelect, expression.comparisonOperator);
     }
   }
@@ -105,12 +116,10 @@ export async function fillBuilderTrigger(
   }
   await card.getByRole('spinbutton').first().fill(String(expression.value));
 
-  if (trigger.severityName) {
-    const severity = card.getByRole('radio', { name: trigger.severityName });
-    if (!(await severity.isChecked().catch(() => false))) {
-      await card.getByText(trigger.severityName, { exact: true }).click();
-      await expect(severity, `trigger ${triggerIndex} severity ${trigger.severityName}`).toBeChecked();
-    }
+  if (typeof trigger.severity === 'number') {
+    const severity = card.locator(`[id$="_severity"] input[type="radio"][value="${trigger.severity}"]`);
+    await severity.check();
+    await expect(severity, `trigger ${triggerIndex} severity ${trigger.severity}`).toBeChecked();
   }
 }
 

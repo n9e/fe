@@ -1,3 +1,4 @@
+import { useCanAccessFiremap } from '@/components/FiremapAccess';
 import React, { useContext, useEffect, useState } from 'react';
 import { useHistory } from 'react-router';
 import moment from 'moment';
@@ -38,6 +39,7 @@ export default function DetailNG(props: Props) {
   const commonState = useContext(CommonStateContext);
   const { busiGroups, datasourceList } = commonState;
   const { data: eventDetail, showGraph, token } = props;
+  const canAccessFiremap = useCanAccessFiremap();
 
   const history = useHistory();
 
@@ -84,6 +86,7 @@ export default function DetailNG(props: Props) {
         const { spaceId, businessId, alertRuleId } = parseIdsFromTags(eventDetail.tags || []);
 
         if (eventDetail?.rule_prod === 'firemap') {
+          if (!canAccessFiremap) return content;
           return (
             <Link to={`/firemap?spaceId=${spaceId}&alertRuleId=${alertRuleId}`} target='_blank'>
               {content}
@@ -172,6 +175,7 @@ export default function DetailNG(props: Props) {
             key: 'rule_config',
             render(val) {
               const detail_url = _.get(val, 'detail_url');
+              if (eventDetail?.rule_prod === 'firemap' && !canAccessFiremap) return detail_url;
               return (
                 <a href={detail_url} target='_blank'>
                   {detail_url}
@@ -179,6 +183,41 @@ export default function DetailNG(props: Props) {
               );
             },
           },
+          ...(eventDetail?.rule_prod === 'firemap'
+            ? [
+                {
+                  label: t('detail.condition_edit_url'),
+                  key: 'rule_config',
+                  render(val) {
+                    let conditionEditUrl = _.get(val, 'condition_edit_url');
+                    if (!conditionEditUrl) {
+                      const detailUrl = _.get(val, 'detail_url');
+                      if (typeof detailUrl === 'string' && detailUrl) {
+                        try {
+                          const url = new URL(detailUrl, window.location.origin);
+                          const cardId = url.searchParams.get('cardId');
+                          if (cardId && Number.isSafeInteger(Number(cardId)) && Number(cardId) > 0) {
+                            url.searchParams.delete('time');
+                            url.searchParams.delete('cardId');
+                            url.searchParams.set('editCardId', cardId);
+                            conditionEditUrl = url.toString();
+                          }
+                        } catch {
+                          return null;
+                        }
+                      }
+                    }
+                    if (!conditionEditUrl) return null;
+                    if (!canAccessFiremap) return conditionEditUrl;
+                    return (
+                      <a href={conditionEditUrl} target='_blank' rel='noopener noreferrer'>
+                        {conditionEditUrl}
+                      </a>
+                    );
+                  },
+                },
+              ]
+            : []),
         ]),
     { label: t('detail.rule_note'), key: 'rule_note' },
     ...(!_.includes(['firemap', 'northstar'], eventDetail?.rule_prod)

@@ -20,12 +20,14 @@ import { CloseOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { useTranslation } from 'react-i18next';
-import { useDeepCompareEffect } from 'ahooks';
+import { useDeepCompareLayoutEffect } from 'ahooks';
 
 import { DatasourceCateEnum, SIZE } from '@/utils/constant';
 import TimeRangePicker, { IRawTimeRange } from '@/components/TimeRangePicker';
 
-import { visualizations, defaultValues, defaultCustomValuesMap, defaultOptionsValuesMap } from './config';
+import { defaultValues } from './config';
+import { defaultCustomValuesMap, defaultOptionsValuesMap } from '../Renderer/registry/defaults';
+import { NO_QUERY_PANEL_TYPES, visualizations } from '../Renderer/registry/panelTypes';
 import FormCpt, { EditorFormHandle } from './Form';
 import { IPanel } from '../types';
 import { normalizeInitialValues } from './util';
@@ -96,13 +98,15 @@ function index(props: IProps) {
   const handleAddChart = async () => {
     if (formRef.current && formRef.current.getFormInstance) {
       const formInstance = formRef.current.getFormInstance();
-      formInstance.validateFields().then(async (values: IPanel) => {
-        values.targets = formInstance.getFieldValue('targets') ?? values.targets;
-        // TODO: 渲染 hexbin 图时，colorRange 需要从 string 转换为 array
-        if (values.type === 'hexbin' && typeof values.custom.colorRange === 'string') {
-          _.set(values, 'custom.colorRange', _.split(values.custom.colorRange, ','));
-        }
-        const formData = normalizeDashboardPanelForPersist(values);
+      formInstance.validateFields().then((values: IPanel) => {
+        // 整组选项没有已注册的控件时，从表单存储补齐缺失的顶层配置。
+        const custom: IPanel['custom'] = values.custom ?? formInstance.getFieldValue('custom') ?? {};
+        const formData = normalizeDashboardPanelForPersist({
+          ...values,
+          targets: formInstance.getFieldValue('targets') ?? values.targets,
+          custom: values.type === 'hexbin' && typeof custom.colorRange === 'string' ? { ...custom, colorRange: custom.colorRange.split(',') } : custom,
+          options: values.options ?? formInstance.getFieldValue('options') ?? {},
+        });
         if (!formData.id) {
           formData.id = uuidv4();
         }
@@ -112,9 +116,11 @@ function index(props: IProps) {
     }
   };
 
-  useDeepCompareEffect(() => {
+  // 每次关闭或重新打开都恢复面板配置，即使两次传入的 initialValues 内容相同。
+  useDeepCompareLayoutEffect(() => {
     const initialValuesCopy = _.cloneDeep(props.initialValues);
     initialValuesCopy.type = initialValuesCopy.type || defaultValues.type;
+    setRange(time);
     // TODO: 渲染 hexbin 配置时，colorRange 需要从 array 转换为 string
     if (initialValuesCopy.type === 'hexbin' && initialValuesCopy?.custom?.colorRange) {
       if (_.isArray(initialValuesCopy.custom.colorRange)) {
@@ -126,7 +132,7 @@ function index(props: IProps) {
     } else {
       setInitialValues(initialValuesCopy);
     }
-  }, [props.initialValues]);
+  }, [props.initialValues, visible]);
 
   return (
     <Modal
@@ -219,7 +225,7 @@ function index(props: IProps) {
         backgroundColor: 'var(--fc-fill-1)',
       }}
     >
-      {(initialValues?.targets?.length || _.includes(['text', 'iframe'], initialValues.type)) && (
+      {(initialValues?.targets?.length || _.includes(NO_QUERY_PANEL_TYPES, initialValues.type)) && (
         <FormCpt
           ref={formRef}
           initialValues={normalizeInitialValues(initialValues)}

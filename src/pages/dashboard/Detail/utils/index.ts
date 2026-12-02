@@ -131,7 +131,7 @@ export const dashboardTimezoneCacheKey = 'dashboard-timezone-value';
 message.config({
   maxCount: 1,
 });
-export const getDefaultTimeRange = (id: string | number, query: DashboardLocationQuery, dashboardDefaultRangeIndex?: number) => {
+export const getDefaultTimeRange = (id: string | number, query: DashboardLocationQuery, dashboardDefaultRangeIndex?: number, persistState = true) => {
   const defaultRange =
     dashboardDefaultRangeIndex !== undefined && String(dashboardDefaultRangeIndex) !== ''
       ? rangeOptions[dashboardDefaultRangeIndex]
@@ -140,22 +140,23 @@ export const getDefaultTimeRange = (id: string | number, query: DashboardLocatio
           end: 'now',
         };
   if (query.__from && query.__to) {
-    if (isValid(query.__from as string) && isValid(query.__to as string)) {
-      return {
-        start: query.__from,
-        end: query.__to,
-      };
-    }
-    if (moment(_.toNumber(query.__from)).isValid() && moment(_.toNumber(query.__to)).isValid()) {
-      return {
-        start: moment(_.toNumber(query.__from)),
-        end: moment(_.toNumber(query.__to)),
-      };
-    }
+    // A manually edited bound becomes a timestamp while the other can remain "now".
+    // Parse each side independently so mixed ranges survive URL updates and reloads.
+    const parseBound = (raw: DashboardLocationQuery[string]) => {
+      const value = getQueryValue(raw);
+      if (!value?.trim()) return undefined;
+      if (isValid(value)) return value;
+      const timestamp = Number(value);
+      const parsed = moment(timestamp);
+      return Number.isFinite(timestamp) && parsed.isValid() ? parsed : undefined;
+    };
+    const start = parseBound(query.__from);
+    const end = parseBound(query.__to);
+    if (start !== undefined && end !== undefined) return { start, end };
     message.error(i18next.t('dashboard:detail.invalidTimeRange'));
-    return getDefaultValue(`${dashboardTimeCacheKey}_${id}`, defaultRange);
+    return persistState ? getDefaultValue(`${dashboardTimeCacheKey}_${id}`, defaultRange) : defaultRange;
   }
-  return getDefaultValue(`${dashboardTimeCacheKey}_${id}`, defaultRange);
+  return persistState ? getDefaultValue(`${dashboardTimeCacheKey}_${id}`, defaultRange) : defaultRange;
 };
 
 export const getDefaultIntervalSeconds = (query: DashboardLocationQuery) => {
@@ -168,11 +169,11 @@ export const getDefaultIntervalSeconds = (query: DashboardLocationQuery) => {
   return undefined;
 };
 
-export const getDefaultTimezone = (id: string | number, query: DashboardLocationQuery) => {
+export const getDefaultTimezone = (id: string | number, query: DashboardLocationQuery, persistState = true) => {
   if (query.__timezone) {
     return query.__timezone;
   }
-  const timezone = window.localStorage.getItem(`${dashboardTimezoneCacheKey}_${id}`);
+  const timezone = persistState ? window.localStorage.getItem(`${dashboardTimezoneCacheKey}_${id}`) : undefined;
   if (timezone) {
     return timezone;
   }

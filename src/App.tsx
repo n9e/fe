@@ -99,6 +99,7 @@ interface SiteInfo {
 
 export interface ICommonState {
   hideUsageDocs?: boolean;
+  homeMode?: ContentMode;
   emptyMode?: ContentMode;
   datasourceCateOptions: Cate[];
   groupedDatasourceList: {
@@ -148,7 +149,6 @@ export interface ICommonState {
   setDarkMode: (mode: boolean) => void;
   dashboardDefaultRangeIndex?: string;
   esIndexMode: string;
-  dashboardSaveMode: 'auto' | 'manual';
   perms?: string[];
   screenTemplates?: string[];
   tablePaginationPosition?: string; // 表格分页位置
@@ -253,7 +253,6 @@ function App() {
       setCommonState((state) => ({ ...state, darkMode: mode }));
     },
     esIndexMode: 'all',
-    dashboardSaveMode: 'manual',
     screenTemplates: [],
     installTs: 0,
     logsDefaultRange: { start: 'now-1h', end: 'now' },
@@ -290,7 +289,7 @@ function App() {
         setAlertSeverityNames(alertSeverityNames);
         document.title = siteInfo?.page_title || 'Nightingale';
         if (iconLink) {
-          iconLink.href = siteInfo?.favicon_url || '/image/favicon.ico';
+          iconLink.href = siteInfo?.favicon_url || `${import.meta.env.BASE_URL}image/favicon.ico`;
         }
         if (siteInfo?.font_family) {
           document.body.style.fontFamily = siteInfo.font_family;

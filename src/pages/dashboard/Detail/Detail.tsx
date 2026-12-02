@@ -14,12 +14,12 @@
  * limitations under the License.
  *
  */
-import React, { useState, useRef, useEffect, useContext } from 'react';
+import React, { useState, useRef, useEffect, useContext, useCallback } from 'react';
 import _ from 'lodash';
 import moment from 'moment';
 import semver from 'semver';
 import { useTranslation } from 'react-i18next';
-import { useDeepCompareEffect, useInterval, useKeyPress } from 'ahooks';
+import { useDeepCompareEffect, useInterval, useKeyPress, useLatest } from 'ahooks';
 import { v4 as uuidv4 } from 'uuid';
 import { useParams, useHistory, useLocation } from 'react-router-dom';
 import { useBeforeunload } from 'react-beforeunload';
@@ -28,7 +28,7 @@ import { Alert, Modal, Button, Affix, message, notification, Spin } from 'antd';
 
 import { useParamsAiAction } from '@/components/AiChat/utils/useHook';
 import PageLayout from '@/components/pageLayout';
-import { IRawTimeRange, parseRange } from '@/components/TimeRangePicker';
+import { IRawTimeRange, parseRange, TimeRangePickerWithRefresh } from '@/components/TimeRangePicker';
 import { Dashboard } from '@/store/dashboardInterface';
 import { getDashboard, updateDashboard, updateDashboardConfigs, getDashboardPure, getAnnotations } from '@/services/dashboardV2';
 import { getPayloadByUUID } from '@/pages/builtInComponents/services';
@@ -39,16 +39,19 @@ import RouterPrompt from '@/components/RouterPrompt';
 import { adjustURL } from '@/pages/embeddedDashboards/utils';
 import initializeVariablesValue from '@/pages/dashboard/Variables/utils/initializeVariablesValue';
 import replaceTemplateVariables, { replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
+import { countVariableReferences } from '@/pages/dashboard/Variables/utils/variableReferences';
 
 import Variables, { IVariable } from '../Variables';
 import { ILink, IDashboardConfig, DashboardAnnotation, IPanel, ITarget, JsonObject, JsonValue, ScopedVariables } from '../types';
 import Panels from '../Panels';
 import Title from './Title';
 import { JSONParse } from '../utils';
+import { getErrorMessage } from '../utils/json';
+import { prepareVariableRename } from './utils/variableRename';
 import Editor from '../Editor';
 import { validateDashboardConfig } from '../utils/validateDashboardConfig';
-import { sortPanelsByGridLayout, panelsMergeToConfigs, updatePanelsInsertNewPanelToGlobal, ajustPanels, processRepeats } from '../Panels/utils';
-import { useGlobalState, DashboardMeta } from '../globalState';
+import { mergePanelsToConfig, sortPanelsByGridLayout, updatePanelsInsertNewPanelToGlobal, ajustPanels, processRepeats } from '../Panels/utils';
+import { DashboardMeta, DashboardRuntimeProvider, useGlobalState } from '../globalState';
 import {
   scrollToLastPanel,
   getDefaultTimeRange,
@@ -61,6 +64,7 @@ import {
 } from './utils';
 import dashboardMigrator from './utils/dashboardMigrator';
 import { resolveSharedPanelDatasource } from './utils/resolveSharedPanelDatasource';
+import { getEmbeddedVariables } from './utils/embeddedVariables';
 import adjustInitialValues from '../Renderer/utils/adjustInitialValues';
 import './style.less';
 
@@ -68,7 +72,14 @@ interface URLParam {
   id: string;
 }
 
+export type EmbeddedDashboardOptions = ({ dashboardId: string; builtinUUID?: never } | { dashboardId?: never; builtinUUID: number }) & {
+  search?: string;
+  fixedVariables?: Record<string, string>;
+};
+
 interface IProps {
+  /** 独立只读实例：显式指定仪表盘来源，不读取或改写宿主页面路由及普通仪表盘缓存。 */
+  embedded?: EmbeddedDashboardOptions;
   isPreview?: boolean;
   isBuiltin?: boolean;
   gobackPath?: string;
@@ -76,6 +87,12 @@ interface IProps {
   /** 在详情页右上角操作区最左侧插入调用方专属操作。 */
   headerLeadingActions?: React.ReactNode;
   onLoaded?: (dashboard: Dashboard['configs']) => boolean;
+  /** 为嵌入实例补充初始变量值，显式 URL 参数优先。 */
+  getInitialVariableValues?: (variables: IVariable[]) => Record<string, string>;
+  /** 向调用方通知当前实例的变量值和选项，不参与变量持久化。 */
+  onVariablesChange?: (variables: IVariable[]) => void;
+  /** 通知调用方初始时间及后续变化，不改变当前实例的时间管理。 */
+  onRangeChange?: (range: IRawTimeRange) => void;
   hideGoBack?: boolean;
   hideGoList?: boolean;
 }
@@ -100,15 +117,7 @@ interface RouterPromptHandle {
 
 const fetchDashboard = ({ id, builtinParams }: FetchDashboardParams) => {
   if (builtinParams) {
-    return getPayloadByUUID(builtinParams).then((res) => {
-      let { content } = res;
-      try {
-        content = JSON.parse(content);
-        return content;
-      } catch (e) {
-        console.error(e);
-      }
-    });
+    return getPayloadByUUID(builtinParams).then((res) => JSON.parse(res.content));
   }
   return getDashboard(id);
 };
@@ -117,18 +126,19 @@ const builtinParamsToID = (params: Record<string, string | (string | null)[] | n
   return Array.isArray(value) ? `${value[0] ?? ''}` : `${value ?? ''}`;
 };
 
-const replaceTargetQueryVariables = (value: JsonValue, range: IRawTimeRange, scopedVars?: ScopedVariables): JsonValue => {
+/** 递归替换面板目标中的变量，变量列表由所属仪表盘实例显式提供。 */
+const replaceTargetQueryVariables = (value: JsonValue, range: IRawTimeRange, variables: IVariable[], scopedVars?: ScopedVariables): JsonValue => {
   if (typeof value === 'string') {
-    return replaceTemplateVariables(value, { range, scopedVars });
+    return replaceTemplateVariables(value, { range, scopedVars, variables });
   }
   if (Array.isArray(value)) {
-    return value.map((item) => replaceTargetQueryVariables(item, range, scopedVars));
+    return value.map((item) => replaceTargetQueryVariables(item, range, variables, scopedVars));
   }
   if (value && typeof value === 'object') {
     return Object.keys(value).reduce<Record<string, JsonValue>>((result, key) => {
       const nestedValue = value[key];
       if (nestedValue !== undefined) {
-        result[key] = replaceTargetQueryVariables(nestedValue, range, scopedVars);
+        result[key] = replaceTargetQueryVariables(nestedValue, range, variables, scopedVars);
       }
       return result;
     }, {});
@@ -136,38 +146,68 @@ const replaceTargetQueryVariables = (value: JsonValue, range: IRawTimeRange, sco
   return value;
 };
 
+function EmbeddedLayout({ children }: React.PropsWithChildren<{ customArea?: React.ReactNode }>) {
+  return <>{children}</>;
+}
+
+/** 为详情、分享和嵌入入口创建独立运行时实例，防止同页仪表盘共享变量状态。 */
 export default function DetailV2(props: IProps) {
-  const { isPreview = false, isBuiltin = false, gobackPath, builtinParams, headerLeadingActions, hideGoBack, hideGoList } = props;
+  return (
+    <DashboardRuntimeProvider key={props.embedded ? JSON.stringify(props.embedded) : 'page'}>
+      <DetailContent {...props} />
+    </DashboardRuntimeProvider>
+  );
+}
+
+/** 渲染单个仪表盘详情，并协调配置、变量和面板的页面内状态。 */
+function DetailContent(props: IProps) {
+  const { embedded, gobackPath, headerLeadingActions, hideGoBack, hideGoList } = props;
+  const isPreview = !!embedded || !!props.isPreview;
+  const isBuiltin = !!embedded?.builtinUUID || !!props.isBuiltin;
+  const builtinParams = embedded?.builtinUUID ?? props.builtinParams;
+  const Layout = embedded ? EmbeddedLayout : PageLayout;
+  const Header = embedded ? React.Fragment : Affix;
   const { t } = useTranslation('dashboard');
   const history = useHistory();
   const location = useLocation();
-  const { dashboardDefaultRangeIndex, dashboardSaveMode, perms, groupedDatasourceList, darkMode, datasourceList } = useContext(CommonStateContext);
+  const { dashboardDefaultRangeIndex, perms, groupedDatasourceList, darkMode, datasourceList } = useContext(CommonStateContext);
   const isAuthorized = _.includes(perms, '/dashboards/put') && !isPreview;
   const [dashboardMeta, setDashboardMeta] = useGlobalState('dashboardMeta');
   const [variablesWithOptions, setVariablesWithOptions] = useGlobalState('variablesWithOptions');
+  useEffect(() => {
+    props.onVariablesChange?.(variablesWithOptions);
+  }, [variablesWithOptions, props.onVariablesChange]);
   const [, setGlobalRange] = useGlobalState('range');
   const [, setParamsAiAction] = useParamsAiAction();
-  let { id } = useParams<URLParam>();
-  const query = queryString.parse(location.search) as Record<string, string | string[] | null | undefined>;
-  const fullscreenDisplayOptions = getFullscreenDisplayOptions(query);
+  const routeParams = useParams<URLParam>();
+  const query = queryString.parse(embedded ? embedded.search || '' : location.search) as Record<string, string | string[] | null | undefined>;
+  const id = embedded
+    ? embedded.dashboardId ?? String(embedded.builtinUUID)
+    : isBuiltin
+    ? builtinParamsToID(query as Record<string, string | (string | null)[] | null>)
+    : routeParams.id;
+  const fullscreenDisplayOptions = getFullscreenDisplayOptions(embedded ? {} : query);
   // 点击按钮准备进入全屏时 viewMode 尚未变成 fullscreen，此时 fullscreenDisplayOptions.disableExit 恒为 false，
   // 提示是否展示必须读原始 URL 参数，不能复用 disableExit
   const fullscreenExitDisabled = isFullscreenExitDisabled(query);
   const effectiveIsPreview = isPreview || fullscreenDisplayOptions.readonly;
   const effectiveIsAuthorized = isAuthorized && !fullscreenDisplayOptions.readonly;
-  if (isBuiltin) {
-    id = builtinParamsToID(query as Record<string, string | (string | null)[] | null>);
-  }
   const [dashboard, setDashboard] = useState<Dashboard>({} as Dashboard);
   const [dashboardLinks, setDashboardLinks] = useState<ILink[]>();
   const [panels, setPanels] = useState<IPanel[]>([]);
   const [annotations, setAnnotations] = useState<DashboardAnnotation[]>([]);
   const [annotationsRefreshFlag, setAnnotationsRefreshFlag] = useState<string>(_.uniqueId('annotationsRefreshFlag_'));
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string>();
+  const loadRequestRef = useRef(0);
+  const initialVariableValuesRef = useLatest(props.getInitialVariableValues);
   const [range, setRange] = useState<IRawTimeRange>(
-    getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined),
+    getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
   );
-  const [timezone, setTimezone] = useState<string>(getDefaultTimezone(id as string, query as Record<string, string | string[] | null | undefined>) as string);
+  useEffect(() => {
+    props.onRangeChange?.(range);
+  }, [range, props.onRangeChange]);
+  const [timezone, setTimezone] = useState<string>(getDefaultTimezone(id as string, query as Record<string, string | string[] | null | undefined>, !embedded) as string);
   const [intervalSeconds, setIntervalSeconds] = useState<number | undefined>(getDefaultIntervalSeconds(query as Record<string, string | string[] | null | undefined>));
   const [editable, setEditable] = useState(true);
   const [editorData, setEditorData] = useState({
@@ -179,27 +219,33 @@ export default function DetailV2(props: IProps) {
   const [migrationModalOpen, setMigrationModalOpen] = useState(false);
   const [allowedLeave, setAllowedLeave] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [variablesInitialized, setVariablesInitialized] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const editModalVariablecontainerRef = useRef<HTMLDivElement>(null);
-  let updateAtRef = useRef<number>();
+  const updateAtRef = useRef<number>();
+  const configRevisionRef = useRef(0);
   const routerPromptRef = useRef<RouterPromptHandle>(null);
   const refresh = async (cbk?: () => void) => {
-    // 自动保存模式下不显示 loading
-    if (dashboardSaveMode === 'manual') {
-      setLoading(true);
-    }
-    fetchDashboard({
+    const requestId = ++loadRequestRef.current;
+    setLoading(true);
+    setLoadError(undefined);
+    return fetchDashboard({
       id,
       builtinParams,
     })
       .then((res) => {
+        if (requestId !== loadRequestRef.current) return;
+        if (!res) throw new Error(t('load_failed'));
         const dashboardId = res.id;
         updateAtRef.current = res.update_at;
         let configs = _.isString(res.configs) ? JSONParse(res.configs) : res.configs;
         // 仪表盘迁移
         configs = dashboardMigrator(configs);
+        if (embedded?.fixedVariables) {
+          configs = { ...configs, var: getEmbeddedVariables(configs.var || [], embedded.fixedVariables) };
+        }
         if (props.onLoaded && !props.onLoaded(configs)) {
           return;
         }
@@ -238,8 +284,11 @@ export default function DetailV2(props: IProps) {
           const currentVariables = _.map(variableConfig.var, (item) => {
             return _.omit(item, 'options'); // 兼容性代码，去除掉已保存的 options
           }) as IVariable[];
-          const normalizedVariables = initializeVariablesValue(currentVariables, query, {
+          const getInitialVariableValues = initialVariableValuesRef.current;
+          const initialValues = embedded && getInitialVariableValues ? { ...getInitialVariableValues(currentVariables), ...query } : query;
+          const normalizedVariables = initializeVariablesValue(currentVariables, initialValues, {
             dashboardId,
+            persistState: !embedded,
           });
           setVariablesWithOptions(normalizedVariables as unknown as IVariable<JsonObject>[]);
           // 暂时不处理 panels，等待变量初始化完成
@@ -250,21 +299,23 @@ export default function DetailV2(props: IProps) {
           }
         }
       })
+      .catch((error: unknown) => {
+        if (requestId === loadRequestRef.current) setLoadError(getErrorMessage(error) || t('load_failed'));
+      })
       .finally(() => {
-        setLoading(false);
+        if (requestId === loadRequestRef.current) setLoading(false);
       });
   };
-  const handleUpdateDashboardConfigs = (id: number | string, updateData: DashboardUpdatePayload) => {
-    if (dashboardSaveMode === 'manual') {
-      let configs = {} as IDashboardConfig;
-      try {
-        configs = JSON.parse(updateData.configs);
-      } catch (e) {
-        console.error(e);
-      }
+  /**
+   * Applies a complete dashboard config to the page-local save candidate.
+   * This is deliberately side-effect free with respect to the server; only
+   * saveDashboard persists the dashboard after an explicit user action.
+   */
+  const updateLocalDashboardConfigs = useCallback(
+    (configs: IDashboardConfig, shouldConfirmLeave = true, updateData: Omit<DashboardUpdatePayload, 'configs'> = {}) => {
+      configRevisionRef.current += 1;
       setHasUnsavedChanges(true);
-      // 如果是手动保存模式，并且没有编辑权限则不触发 RouterPrompt 提示
-      if (isAuthorized) {
+      if (shouldConfirmLeave && isAuthorized) {
         setAllowedLeave(false);
       }
       if (configs.graphTooltip || configs.graphZoom) {
@@ -274,37 +325,80 @@ export default function DetailV2(props: IProps) {
           graphZoom: configs.graphZoom,
         });
       }
-      setDashboard({
-        ...dashboard,
-        name: updateData.name ?? dashboard.name,
-        ident: updateData.ident ?? dashboard.ident,
-        tags: updateData.tags ?? dashboard.tags,
-        note: updateData.note ?? dashboard.note,
+      setDashboard((current) => ({
+        ...current,
+        name: updateData.name ?? current.name,
+        ident: updateData.ident ?? current.ident,
+        tags: updateData.tags ?? current.tags,
+        note: updateData.note ?? current.note,
         configs,
-      });
-    } else {
-      updateDashboardConfigs(id, updateData).then((res) => {
-        updateAtRef.current = res.update_at;
-        refresh();
-      });
+      }));
+    },
+    [dashboardMeta, isAuthorized, setDashboardMeta],
+  );
+
+  /** Converts legacy string payloads from shared title controls into local config updates. */
+  const handleUpdateDashboardConfigs = useCallback(
+    (_id: number | string, updateData: DashboardUpdatePayload, shouldConfirmLeave = true) => {
+      try {
+        updateLocalDashboardConfigs(JSON.parse(updateData.configs) as IDashboardConfig, shouldConfirmLeave, updateData);
+      } catch (error) {
+        message.error(getErrorMessage(error));
+      }
+    },
+    [updateLocalDashboardConfigs],
+  );
+
+  /** Persists the dashboard only after Save and preserves edits made while the request is in flight. */
+  const saveDashboard = useCallback(async () => {
+    if (!dashboard.id || !editable || saving) return;
+    const revisionAtSubmit = configRevisionRef.current;
+    const snapshot = dashboard;
+    setSaving(true);
+    try {
+      const [, configResponse] = await Promise.all([
+        updateDashboard(snapshot.id, {
+          name: snapshot.name,
+          ident: snapshot.ident,
+          tags: snapshot.tags,
+          note: snapshot.note,
+        }),
+        updateDashboardConfigs(snapshot.id, {
+          configs: JSON.stringify(snapshot.configs),
+        }),
+      ]);
+      updateAtRef.current = (configResponse as { update_at?: number }).update_at;
+      message.success(t('detail.saved'));
+      if (configRevisionRef.current === revisionAtSubmit) {
+        setHasUnsavedChanges(false);
+        setAllowedLeave(true);
+      }
+    } catch (error) {
+      message.error(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
-  };
+  }, [dashboard, editable, saving, t]);
   const handleVariableChange = (newValue: IVariable[]) => {
     const dashboardConfigs: IDashboardConfig = _.cloneDeep(dashboard.configs);
     dashboardConfigs.var = _.map(newValue, (item) => {
       return _.omit(item, ['value', 'options']); // 兼容性代码，去除掉 value, options
     });
-    // TODO: 手动模式需要在这里更新变量配置，自动模式会在获取大盘配置时更新
-    // if (dashboardSaveMode === 'manual') {
-    //   setVariablesWithOptions(newValue);
-    // }
     // 触发 dashboard configs 的更新
-    handleUpdateDashboardConfigs(dashboard.id, {
-      ...dashboard,
-      configs: JSON.stringify(dashboardConfigs),
-    });
+    updateLocalDashboardConfigs(dashboardConfigs);
     // 变量配置变更后，不需要手动调用 processRepeats
     // 因为 variablesWithOptions 的变化会自动触发 useEffect 重新处理 panels
+  };
+
+  /** Renames a variable and all saved dashboard references in the same page-local config update. */
+  const handleVariableRename = (oldName: string, newName: string, newVariables: IVariable[]): IVariable[] => {
+    const { configs, changes, panels: renamedPanels, variablesWithOptions: renamedVariables } = prepareVariableRename(dashboard.configs, oldName, newName, newVariables);
+    updateLocalDashboardConfigs(configs);
+    if (renamedPanels) setPanels(renamedPanels);
+    if (changes.length > 0) {
+      message.info(t('var.references_renamed', { total: changes.length }));
+    }
+    return renamedVariables;
   };
 
   // 监听变量初始化完成和变量值变化，重新处理 repeat panels
@@ -313,7 +407,7 @@ export default function DetailV2(props: IProps) {
     if (!variablesInitialized || !dashboard.configs?.panels) return;
 
     // 重新处理 panels（使用原始配置，而不是已处理的 panels）
-    const processedPanels = processRepeats(panels, variablesWithOptions);
+    const processedPanels = processRepeats(panels, variablesWithOptions, { preserveRowState: false });
     setPanels(processedPanels);
   }, [
     variablesInitialized,
@@ -326,7 +420,7 @@ export default function DetailV2(props: IProps) {
   }, [range, setGlobalRange]);
 
   useEffect(() => {
-    if (query.viewMode !== 'fullscreen') return;
+    if (embedded || query.viewMode !== 'fullscreen') return;
 
     const aiChatBtn = document.querySelector<HTMLElement>('.ai-chat-btn-box');
     if (!aiChatBtn) return;
@@ -348,28 +442,33 @@ export default function DetailV2(props: IProps) {
 
     // 组件卸载时清空全局状态
     return () => {
+      loadRequestRef.current += 1;
       setDashboardMeta({} as DashboardMeta);
       setVariablesWithOptions([]);
     };
   }, [id]);
 
-  useInterval(() => {
-    // 2024-12-27 当手动保存模式时，只有仪表盘配置被更改后（!allowedLeave）才会触发 "持续查询" 的检测
-    if (import.meta.env.PROD && dashboard.id && (dashboardSaveMode === 'manual' ? !allowedLeave : true)) {
-      getDashboardPure(_.toString(dashboard.id)).then((res) => {
-        if (updateAtRef.current && res.update_at > updateAtRef.current) {
-          if (editable) setEditable(false);
-        } else {
-          setEditable(true);
-        }
-      });
-    }
-  }, 2000);
+  useInterval(
+    () => {
+      // 2024-12-27 当手动保存模式时，只有仪表盘配置被更改后（!allowedLeave）才会触发 "持续查询" 的检测
+      if (import.meta.env.PROD && dashboard.id && !allowedLeave) {
+        getDashboardPure(_.toString(dashboard.id)).then((res) => {
+          if (updateAtRef.current && res.update_at > updateAtRef.current) {
+            if (editable) setEditable(false);
+          } else {
+            setEditable(true);
+          }
+        });
+      }
+    },
+    embedded ? undefined : 2000,
+  );
 
   useBeforeunload(!allowedLeave && import.meta.env.PROD ? () => t('detail.prompt.message') : undefined);
 
   useEffect(() => {
-    if (dashboard.id) {
+    let stale = false;
+    if (dashboard.id && !isBuiltin) {
       // 获取 annotations 数据
       const parsedRange = parseRange(range);
       getAnnotations({
@@ -377,13 +476,19 @@ export default function DetailV2(props: IProps) {
         from: moment(parsedRange.start).unix(),
         to: moment(parsedRange.end).unix(),
         limit: 100,
-      }).then((res) => {
-        setAnnotations(res);
-      });
+      })
+        .then((res) => {
+          if (!stale) setAnnotations(res);
+        })
+        .catch(() => {});
     }
-  }, [dashboard.id, range, annotationsRefreshFlag]);
+    return () => {
+      stale = true;
+    };
+  }, [dashboard.id, range, annotationsRefreshFlag, isBuiltin]);
 
   useDeepCompareEffect(() => {
+    if (embedded) return;
     // 更新全局状态
     const obj: Record<string, string[]> = {};
     _.forEach(variablesWithOptions, (item) => {
@@ -432,22 +537,34 @@ export default function DetailV2(props: IProps) {
   };
 
   useKeyPress('esc', () => {
-    if (fullscreenDisplayOptions.isFullscreen && !fullscreenDisplayOptions.disableExit) {
+    if (!embedded && fullscreenDisplayOptions.isFullscreen && !fullscreenDisplayOptions.disableExit) {
       toggleFullscreen();
       notification.close('dashboard_fullscreen');
     }
   });
 
+  if (loadError) {
+    return (
+      <Layout customArea={<div />}>
+        <div>
+          <Alert
+            type='error'
+            showIcon
+            message={t('load_failed')}
+            description={loadError === t('load_failed') ? undefined : loadError}
+            action={<Button onClick={() => void refresh()}>{t('common:btn.reload')}</Button>}
+          />
+        </div>
+      </Layout>
+    );
+  }
+
   return (
-    <PageLayout customArea={<div />}>
-      <div className='dashboard-detail-container'>
+    <Layout customArea={<div />}>
+      <div className={`dashboard-detail-container${embedded ? ' dashboard-detail-embedded' : ''}`}>
         <Spin spinning={loading} tip='Loading...' className='dashboard-detail-loading' />
         <div className='dashboard-detail-content scroll-container' ref={containerRef}>
-          <Affix
-            target={() => {
-              return containerRef.current;
-            }}
-          >
+          <Header {...(embedded ? {} : { target: () => containerRef.current })}>
             <div
               className='dashboard-detail-content-header-container'
               style={{
@@ -456,18 +573,35 @@ export default function DetailV2(props: IProps) {
                 paddingTop: showVariablesOnly ? 16 : undefined,
               }}
             >
-              {(!fullscreenDisplayOptions.isFullscreen || fullscreenDisplayOptions.showHeader) && (
+              {embedded && (
+                <div className='flex flex-wrap items-center justify-between gap-3 p-3'>
+                  <span className='font-medium'>{dashboard.name}</span>
+                  <TimeRangePickerWithRefresh
+                    value={range}
+                    onChange={setRange}
+                    dateFormat='YYYY-MM-DD HH:mm:ss'
+                    intervalSeconds={intervalSeconds}
+                    onIntervalSecondsChange={(value) => setIntervalSeconds(value > 0 ? value : undefined)}
+                    showTimezone
+                    timezone={timezone}
+                    onTimezoneChange={setTimezone}
+                  />
+                </div>
+              )}
+              {!embedded && (!fullscreenDisplayOptions.isFullscreen || fullscreenDisplayOptions.showHeader) && (
                 <Title
                   isPreview={effectiveIsPreview}
                   isBuiltin={isBuiltin}
                   headerLeadingActions={headerLeadingActions}
                   isAuthorized={effectiveIsAuthorized}
                   editable={editable && !fullscreenDisplayOptions.readonly}
-                  updateAtRef={updateAtRef}
                   allowedLeave={allowedLeave}
                   hasUnsavedChanges={hasUnsavedChanges}
-                  setAllowedLeave={setAllowedLeave}
-                  setHasUnsavedChanges={setHasUnsavedChanges}
+                  saving={saving}
+                  onSave={() => {
+                    /** Routes the header button through the single explicit dashboard save path. */
+                    void saveDashboard();
+                  }}
                   gobackPath={gobackPath}
                   dashboard={dashboard}
                   dashboardLinks={dashboardLinks}
@@ -480,7 +614,7 @@ export default function DetailV2(props: IProps) {
                   timezone={timezone}
                   setTimezone={(newTimezone) => {
                     setTimezone(newTimezone);
-                    window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
+                    if (!embedded) window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
                   }}
                   intervalSeconds={intervalSeconds}
                   setIntervalSeconds={setIntervalSeconds}
@@ -496,23 +630,17 @@ export default function DetailV2(props: IProps) {
                         } as IPanel,
                         'row',
                       );
-                      setPanels(newPanels);
-                      handleUpdateDashboardConfigs(dashboard.id, {
-                        ...dashboard,
-                        configs: panelsMergeToConfigs(dashboard.configs, newPanels),
-                      });
+                      setPanels(processRepeats(newPanels, variablesWithOptions));
+                      updateLocalDashboardConfigs(mergePanelsToConfig(dashboard.configs, newPanels));
                     } else {
                       setEditorData(adjustInitialValues(type, groupedDatasourceList, panels, variablesWithOptions));
                     }
                   }}
                   onImportPanel={(panelConfig) => {
                     const newPanels = updatePanelsInsertNewPanelToGlobal(panels, { ...panelConfig, id: uuidv4() }, 'chart', false);
-                    setPanels(newPanels);
+                    setPanels(processRepeats(newPanels, variablesWithOptions));
                     scrollToLastPanel(newPanels);
-                    handleUpdateDashboardConfigs(dashboard.id, {
-                      ...dashboard,
-                      configs: panelsMergeToConfigs(dashboard.configs, newPanels),
-                    });
+                    updateLocalDashboardConfigs(mergePanelsToConfig(dashboard.configs, newPanels));
                   }}
                   routerPromptRef={routerPromptRef as unknown as React.MutableRefObject<{ showPrompt: () => void }>}
                   hideGoBack={hideGoBack}
@@ -531,9 +659,12 @@ export default function DetailV2(props: IProps) {
               {dashboard.configs?.mode !== 'iframe' && (
                 <div style={{ display: showVariables ? 'block' : 'none' }}>
                   <Variables
+                    persistState={!embedded}
                     editable={editable && effectiveIsAuthorized}
                     queryParams={query}
                     onChange={handleVariableChange}
+                    onRename={handleVariableRename}
+                    getReferenceCount={(name) => countVariableReferences(dashboard.configs, name)}
                     onInitialized={() => {
                       setVariablesInitialized(true);
                     }}
@@ -541,26 +672,23 @@ export default function DetailV2(props: IProps) {
                 </div>
               )}
             </div>
-          </Affix>
+          </Header>
           {dashboard.configs?.mode !== 'iframe' ? (
             <>
               <Panels
                 dashboardId={id}
                 isPreview={effectiveIsPreview}
-                editable={editable && !fullscreenDisplayOptions.readonly}
+                editable={editable && !embedded && !fullscreenDisplayOptions.readonly}
                 panels={panels}
                 setPanels={setPanels}
                 dashboard={dashboard}
-                setDashboard={setDashboard}
                 annotations={annotations}
-                setAllowedLeave={setAllowedLeave}
-                setHasUnsavedChanges={setHasUnsavedChanges}
                 range={range}
                 setRange={setRange}
                 timezone={timezone}
                 setTimezone={(newTimezone) => {
                   setTimezone(newTimezone);
-                  window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
+                  if (!embedded) window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
                 }}
                 onShareClick={(panel) => {
                   const resolvedTargets: ITarget[] = _.map(panel.targets, (target): ITarget => {
@@ -570,6 +698,8 @@ export default function DetailV2(props: IProps) {
                     const datasourceId = target.datasource
                       ? replaceDatasourceVariables(target.datasource.id, {
                           datasourceList,
+                          variables: variablesWithOptions,
+                          scopedVars: panel.scopedVars,
                         })
                       : undefined;
                     return {
@@ -586,13 +716,14 @@ export default function DetailV2(props: IProps) {
                         ? replaceTemplateVariables(target.expr, {
                             range,
                             scopedVars: panel.scopedVars,
+                            variables: variablesWithOptions,
                           })
                         : target.expr,
-                      query: target.query ? (replaceTargetQueryVariables(target.query, range, panel.scopedVars) as JsonObject) : target.query,
-                      queries: target.queries ? (replaceTargetQueryVariables(target.queries, range, panel.scopedVars) as JsonObject[]) : target.queries,
+                      query: target.query ? (replaceTargetQueryVariables(target.query, range, variablesWithOptions, panel.scopedVars) as JsonObject) : target.query,
+                      queries: target.queries ? (replaceTargetQueryVariables(target.queries, range, variablesWithOptions, panel.scopedVars) as JsonObject[]) : target.queries,
                     };
                   });
-                  const sharedDatasource = resolveSharedPanelDatasource(panel, resolvedTargets, datasourceList);
+                  const sharedDatasource = resolveSharedPanelDatasource(panel, resolvedTargets, datasourceList, variablesWithOptions);
                   const serielData = {
                     dataProps: {
                       ...panel,
@@ -614,10 +745,7 @@ export default function DetailV2(props: IProps) {
                     window.open(basePrefix + '/chart/' + ids);
                   });
                 }}
-                onUpdated={(res) => {
-                  updateAtRef.current = (res as { update_at: number }).update_at;
-                  refresh();
-                }}
+                onConfigChange={updateLocalDashboardConfigs}
                 setAnnotationsRefreshFlag={setAnnotationsRefreshFlag}
                 editModalVariablecontainerRef={editModalVariablecontainerRef}
               />
@@ -627,8 +755,9 @@ export default function DetailV2(props: IProps) {
               className='embedded-dashboards-iframe'
               src={adjustURL(dashboard.configs?.iframe_url!, darkMode, {
                 range,
-                refreshIntervalSeconds: intervalSeconds,
-                refreshLocalKey: `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
+                refreshIntervalSeconds: embedded ? intervalSeconds ?? 0 : intervalSeconds,
+                refreshLocalKey: embedded ? undefined : `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
+                windowSearch: embedded ? embedded.search || '' : undefined,
               })}
               width='100%'
               height='100%'
@@ -650,7 +779,7 @@ export default function DetailV2(props: IProps) {
         timezone={timezone}
         setTimezone={(newTimezone) => {
           setTimezone(newTimezone);
-          window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
+          if (!embedded) window.localStorage.setItem(`${dashboardTimezoneCacheKey}_${id}`, newTimezone);
         }}
         initialValues={editorData.initialValues}
         onOK={(values, mode) => {
@@ -661,10 +790,7 @@ export default function DetailV2(props: IProps) {
           if (mode === 'add') {
             scrollToLastPanel(newPanels);
           }
-          handleUpdateDashboardConfigs(dashboard.id, {
-            ...dashboard,
-            configs: panelsMergeToConfigs(dashboard.configs, newPanels),
-          });
+          updateLocalDashboardConfigs(mergePanelsToConfig(dashboard.configs, newPanels));
         }}
         editModalVariablecontainerRef={editModalVariablecontainerRef}
       />
@@ -681,12 +807,9 @@ export default function DetailV2(props: IProps) {
             danger
             onClick={() => {
               setMigrationVisible(false);
-              handleUpdateDashboardConfigs(dashboard.id, {
-                ...dashboard,
-                configs: JSON.stringify({
-                  ...dashboard.configs,
-                  version: '3.0.0',
-                }),
+              updateLocalDashboardConfigs({
+                ...dashboard.configs,
+                version: '3.0.0',
               });
             }}
           >
@@ -755,20 +878,7 @@ export default function DetailV2(props: IProps) {
             type='primary'
             onClick={() => {
               routerPromptRef.current?.hidePrompt();
-              updateDashboard(dashboard.id, {
-                name: dashboard.name,
-                ident: dashboard.ident,
-                tags: dashboard.tags,
-                note: dashboard.note,
-              });
-              updateDashboardConfigs(dashboard.id, {
-                configs: JSON.stringify(dashboard.configs),
-              }).then((res) => {
-                updateAtRef.current = res.update_at;
-                message.success(t('detail.saved'));
-                setHasUnsavedChanges(false);
-                setAllowedLeave(true);
-              });
+              void saveDashboard();
             }}
           >
             {t('detail.prompt.okText')}
@@ -779,6 +889,6 @@ export default function DetailV2(props: IProps) {
           return location.pathname === prompt.pathname;
         }}
       />
-    </PageLayout>
+    </Layout>
   );
 }

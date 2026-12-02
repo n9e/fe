@@ -1,5 +1,8 @@
 const zh_HK = {
+  metadata_load_failed: '載入索引欄位失敗，日誌查詢未執行，請重試。',
+  metadata_retry: '重試',
   query: {
+    type: '查詢類型',
     range: '查詢區間',
     sql_required: 'SQL 不能為空',
     mode: '檢索方式',

@@ -3,7 +3,10 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import PromQLInputNG from '@/components/PromQLInputNG';
 import PromGraph from './index';
+import Table from './Table';
+import moment from 'moment';
 import { getPromData } from './services';
+import { parseRange } from '@/components/TimeRangePicker';
 
 jest.mock('./services', () => ({ getPromData: jest.fn() }));
 jest.mock('@/utils/constant', () => ({ N9E_PATHNAME: 'n9e' }));
@@ -18,13 +21,17 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({ datasourceList: [] }) }));
 jest.mock('@/pages/dashboard/Components/UnitPicker', () => () => null);
 jest.mock('@/pages/alertRules/List/utils', () => ({ downloadFile: jest.fn() }));
-jest.mock('@/pages/dashboard/Renderer/Renderer/Timeseries', () => (props: any) => <div data-testid='graph-data'>{JSON.stringify(props.series)}</div>);
+jest.mock('./components/TimeSeries', () => (props: any) => (
+  <div data-testid='graph-data' data-time={JSON.stringify(props.time)}>
+    {JSON.stringify(props.series)}
+  </div>
+));
 jest.mock('@/pages/dashboard/Renderer/datasource/utils', () => ({ completeBreakpoints: (_step: number, values: any) => values }));
 jest.mock('./components/GraphStandardOptions', () => () => null);
 jest.mock('@/components/TimeRangePicker', () => ({
   __esModule: true,
   default: (props: any) => <button onClick={() => props.onChange({ start: 'now-2h', end: 'now' })}>change range</button>,
-  parseRange: () => ({ start: new Date(0), end: new Date(100000) }),
+  parseRange: jest.fn(() => ({ start: new Date(0), end: new Date(100000) })),
 }));
 jest.mock('@/components/PromQLInput/BuiltinMetrics', () => () => null);
 jest.mock('./components/MetricsExplorer', () => () => null);
@@ -68,6 +75,7 @@ let requests: Array<{ resolve: (value: any) => void; reject: (error: Error) => v
 beforeEach(() => {
   requests = [];
   mockEditorSetValue.mockClear();
+  (parseRange as jest.Mock).mockReturnValue({ start: new Date(0), end: new Date(100000) });
   (getPromData as jest.Mock).mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
 });
 
@@ -130,6 +138,33 @@ it('places vertical scrolling in the table body', async () => {
   render(<PromGraph datasourceValue={1} promQL='up' defaultType='table' />);
   await act(async () => requests[0].resolve(response('up')));
   expect(document.querySelector('[data-scroll-y="400"]')).toBeTruthy();
+});
+
+it('uses the exact request bounds for graph results and advances relative bounds on refresh', async () => {
+  const controlRef: any = { current: null };
+  (parseRange as jest.Mock).mockReturnValue({ start: new Date(0), end: new Date(3600000) });
+  render(<PromGraph datasourceValue={1} promQL='up' defaultType='graph' controlRef={controlRef} />);
+  await act(async () => requests[0].resolve(response('initial')));
+  expect(JSON.parse(screen.getByTestId('graph-data').getAttribute('data-time')!)).toEqual({
+    start: new Date(0).toISOString(),
+    end: new Date(3600000).toISOString(),
+  });
+
+  (parseRange as jest.Mock).mockReturnValue({ start: new Date(600000), end: new Date(4200000) });
+  let run: Promise<any>;
+  act(() => {
+    run = controlRef.current.run();
+  });
+  const query = (getPromData as jest.Mock).mock.calls[1][1];
+  expect(query).toMatchObject({ start: 600, end: 4200 });
+  // 即使网络请求返回前时间继续前进，图表也必须使用这次请求的起止时间。
+  (parseRange as jest.Mock).mockReturnValue({ start: new Date(900000), end: new Date(4500000) });
+  await act(async () => requests[1].resolve(response('refreshed')));
+  await run!;
+  expect(JSON.parse(screen.getByTestId('graph-data').getAttribute('data-time')!)).toEqual({
+    start: new Date(query.start * 1000).toISOString(),
+    end: new Date(query.end * 1000).toISOString(),
+  });
 });
 
 it('rejects failed queries instead of reporting success', async () => {
@@ -280,4 +315,41 @@ it('clears failed query feedback when undo restores an empty draft', async () =>
   act(() => controlRef.current.restore(snapshot));
   expect(screen.queryByText(/invalid expression/)).toBeNull();
   expect(screen.getByLabelText('query draft')).toHaveValue('');
+});
+
+it('displays the actual instant query time, advances with new queries, and preserves explicit historical times', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(new Date('2026-10-26T04:00:00Z').getTime());
+  const setTimestamp = jest.fn();
+  const props = { url: '/api', datasourceValue: 1, promql: 'up', loading: false, setLoading: jest.fn(), setErrorContent: jest.fn(), setTimestamp };
+  try {
+    const { rerender } = render(<Table {...props} refreshFlag='first' />);
+    const input = screen.getByPlaceholderText('promGraphCpt:evaluation_time');
+    const firstTime = Date.now() / 1000;
+    expect(input).toHaveValue(moment.unix(firstTime).format('YYYY-MM-DD HH:mm:ss'));
+    expect((getPromData as jest.Mock).mock.calls[0][1].time).toBe(firstTime);
+    await act(async () => requests[0].resolve(response('up')));
+    clock.mockReturnValue(Date.now() + 60000);
+    rerender(<Table {...props} refreshFlag='second' />);
+    expect((getPromData as jest.Mock).mock.calls[1][1].time).toBe(firstTime + 60);
+    expect(input).toHaveValue(moment.unix(firstTime + 60).format('YYYY-MM-DD HH:mm:ss'));
+    expect(setTimestamp).not.toHaveBeenCalled();
+    await act(async () => requests[1].resolve(response('up')));
+    const historicalTime = firstTime - 86400;
+    rerender(<Table {...props} timestamp={historicalTime} refreshFlag='third' />);
+    expect((getPromData as jest.Mock).mock.calls[2][1].time).toBe(historicalTime);
+    expect(input).toHaveValue(moment.unix(historicalTime).format('YYYY-MM-DD HH:mm:ss'));
+    await act(async () => requests[2].resolve(response('up')));
+    clock.mockReturnValue(Date.now() + 60000);
+    rerender(<Table {...props} timestamp={historicalTime} refreshFlag='fourth' />);
+    expect((getPromData as jest.Mock).mock.calls[3][1].time).toBe(historicalTime);
+    await act(async () => requests[3].resolve(response('up')));
+    fireEvent.mouseUp(document.querySelector('.ant-picker-clear')!);
+    expect(setTimestamp).toHaveBeenCalledWith(undefined);
+    rerender(<Table {...props} refreshFlag='fourth' />);
+    expect((getPromData as jest.Mock).mock.calls[4][1].time).toBe(firstTime + 120);
+    expect(input).toHaveValue(moment.unix(firstTime + 120).format('YYYY-MM-DD HH:mm:ss'));
+    await act(async () => requests[4].resolve(response('up')));
+  } finally {
+    clock.mockRestore();
+  }
 });
