@@ -291,8 +291,9 @@ request.interceptors.response.use(
           };
         });
     } else if (status === 598) {
-      if (location.pathname !== '/system/license-management') {
-        location.href = `${basePrefix}/system/license-management`;
+      const licensePath = `${basePrefix}/system/license-management`;
+      if (location.pathname.replace(/\/+$/, '') !== licensePath) {
+        location.href = licensePath;
       } else {
         return response
           .clone()
