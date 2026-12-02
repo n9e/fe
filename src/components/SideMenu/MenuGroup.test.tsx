@@ -130,9 +130,9 @@ describe('side menu icon colors', () => {
     isBgBlack: false,
   };
 
-  it('lets inactive dark-mode icons inherit the row color instead of the highlight color', () => {
-    expect(getSideMenuIconColorClass(baseColorOptions)).toBe('');
-    expect(getSideMenuIconColorClass({ ...baseColorOptions, isActive: true })).toBe('text-[#fff]');
+  it('uses the label color for inactive dark-mode icons and the theme link color for active icons', () => {
+    expect(getSideMenuIconColorClass({ ...baseColorOptions, isDarkMode: true })).toBe('text-[#e6e6e8] group-hover:text-[#fff]');
+    expect(getSideMenuIconColorClass({ ...baseColorOptions, isDarkMode: true, isActive: true })).toBe('text-link');
   });
 
   it('preserves the existing colors for light, blue, and custom side menu themes', () => {
@@ -141,7 +141,7 @@ describe('side menu icon colors', () => {
     expect(getSideMenuIconColorClass(baseColorOptions)).toBe('');
   });
 
-  it.each([true, false])('keeps collapsed=%s top-level icons free of the highlight color', (collapsed) => {
+  it.each([true, false])('applies the dark-mode rule to collapsed=%s top-level icon variants', (collapsed) => {
     localStorage.removeItem('n9e-dark-mode');
     const list: IMenuItem[] = [
       {
@@ -165,15 +165,14 @@ describe('side menu icon colors', () => {
           selectedKeys={[]}
           sideMenuBgColor='var(--fc-menu-dark-bg)'
           isCustomBg
+          isDarkMode
           quickMenuRef={{ current: { open: () => {} } }}
         />
       </MemoryRouter>,
     );
 
     for (const type of ['house', 'icon-ic_search_light', 'flashai', 'dashboard-group']) {
-      const iconWrapper = container.querySelector(`[data-icon-type='${type}']`)?.parentElement;
-      expect(iconWrapper).not.toHaveClass('text-link');
-      expect(iconWrapper?.className).not.toMatch(/text-\[/);
+      expect(container.querySelector(`[data-icon-type='${type}']`)?.parentElement).toHaveClass('text-[#e6e6e8]');
     }
   });
 
@@ -181,7 +180,7 @@ describe('side menu icon colors', () => {
     ['/landing', 'house'],
     ['/flashai', 'flashai'],
     ['/dashboards', 'dashboard-group'],
-  ])('uses white for the active %s icon', (selectedKey, iconType) => {
+  ])('uses the theme link color for the active %s icon', (selectedKey, iconType) => {
     localStorage.removeItem('n9e-dark-mode');
     const list: IMenuItem[] = [
       {
@@ -205,11 +204,12 @@ describe('side menu icon colors', () => {
           selectedKeys={[selectedKey]}
           sideMenuBgColor='var(--fc-menu-dark-bg)'
           isCustomBg
+          isDarkMode
           quickMenuRef={{ current: { open: () => {} } }}
         />
       </MemoryRouter>,
     );
 
-    expect(container.querySelector(`[data-icon-type='${iconType}']`)?.parentElement).toHaveClass('text-[#fff]');
+    expect(container.querySelector(`[data-icon-type='${iconType}']`)?.parentElement).toHaveClass('text-link');
   });
 });
