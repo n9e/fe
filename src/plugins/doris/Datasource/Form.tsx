@@ -35,11 +35,13 @@ export default function Doris(props: Props) {
       <DeploymentModeSection form={form} type='doris' />
       <FormSection title='FE node'>
         {mode === 'edge' && <EdgeQuerySwitch form={form} />}
-        <AddressCard>
-          <Form.Item label={t('form.doris_center_addr')} name={['settings', 'doris.addr']} {...centerAddressValidation()}>
-            <TrimInput placeholder={'localhost:9030'} />
-          </Form.Item>
-        </AddressCard>
+        {!queryViaEdge && (
+          <AddressCard>
+            <Form.Item label={t('form.doris_center_addr')} name={['settings', 'doris.addr']} {...centerAddressValidation()}>
+              <TrimInput placeholder='localhost:9030' />
+            </Form.Item>
+          </AddressCard>
+        )}
         {mode === 'edge' && (
           <AddressCard tone='internal'>
             <Form.Item
@@ -169,7 +171,7 @@ export default function Doris(props: Props) {
           </Col>
         </Row>
       </FormSection>
-      <Cluster form={form} clusterRef={clusterRef} requireValidCluster={queryViaEdge} />
+      <Cluster form={form} clusterRef={clusterRef} edgeMode={mode === 'edge'} requireValidCluster={queryViaEdge} />
       <Description />
       <Footer id={data?.id} submitLoading={submitLoading} disableTestAndSave={queryViaEdge} />
     </DatasourceForm>

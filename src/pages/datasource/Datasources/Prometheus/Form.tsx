@@ -5,7 +5,7 @@ import _ from 'lodash';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { DatasourceForm, FormSection, AddressCard } from '@/pages/datasource/components/FormLayout';
-import { IS_PLUS } from '@/utils/constant';
+import { IS_PLUS, IS_PRO } from '@/utils/constant';
 import { CommonStateContext } from '@/App';
 import Markdown from '@/components/Markdown';
 import DeploymentModeSection, { useDeploymentMode } from '@/pages/datasource/components/items/DeploymentMode';
@@ -67,23 +67,25 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
       <DeploymentModeSection form={form} type='prometheus' />
       <HTTP>
         {mode === 'edge' && <EdgeQuerySwitch form={form} />}
-        <HTTPAddress label={t('form.center_url')} validation={centerAddressValidation()}>
-          <div className='datasource-address-help'>
-            <div>{t('form.prom.url_tip')}</div>
-            <div>{'1. Prometheus:  http://localhost:9090/'}</div>
-            <div>{'2. Thanos:  http://localhost:19192/'}</div>
-            <div>{'3. VictoriaMetrics Cluster Version:  http://{vmselect}:8481/select/0/prometheus/'}</div>
-            <div>{'4. VictoriaMetrics Single-Node Version: http://{vmselect}:8428/'}</div>
-            <div>{'5. M3:  http://localhost:7201/'}</div>
-            <div>{'6. SLS:  https://{project}.{sls-enpoint}/prometheus/{project}/{metricstore}/'}</div>
-            <div>{'7. Mimir:  http://mimir:9009/prometheus'}</div>
-          </div>
-        </HTTPAddress>
-        {mode === 'edge' && (
+        {!queryViaEdge && (
+          <HTTPAddress label={t('form.center_url')} validation={centerAddressValidation()}>
+            <div className='datasource-address-help'>
+              <div>{t('form.prom.url_tip')}</div>
+              <div>{'1. Prometheus:  http://localhost:9090/'}</div>
+              <div>{'2. Thanos:  http://localhost:19192/'}</div>
+              <div>{'3. VictoriaMetrics Cluster Version:  http://{vmselect}:8481/select/0/prometheus/'}</div>
+              <div>{'4. VictoriaMetrics Single-Node Version: http://{vmselect}:8428/'}</div>
+              <div>{'5. M3:  http://localhost:7201/'}</div>
+              <div>{'6. SLS:  https://{project}.{sls-enpoint}/prometheus/{project}/{metricstore}/'}</div>
+              <div>{'7. Mimir:  http://mimir:9009/prometheus'}</div>
+            </div>
+          </HTTPAddress>
+        )}
+        {(!IS_PRO || mode === 'edge') && (
           <AddressCard tone='internal'>
             <Form.Item
               label={t('form.prom.read_addr')}
-              tooltip={t(queryViaEdge ? 'form.edge_query_tip' : 'form.prom.read_addr_tip')}
+              tooltip={t(queryViaEdge ? 'form.edge_address_required' : 'form.prom.read_addr_tip')}
               name={['settings', 'internal_addr']}
               {...internalAddressValidation(t('form.edge_address_required'))}
             >
@@ -149,7 +151,7 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
           </Checkbox>
         </Form.Item>
       </FormSection>
-      <Cluster form={form} clusterRef={clusterRef} requireValidCluster={queryViaEdge} />
+      <Cluster form={form} clusterRef={clusterRef} edgeMode={mode === 'edge'} requireValidCluster={queryViaEdge} />
       <Description />
       <Footer id={data?.id} submitLoading={submitLoading} disableTestAndSave={queryViaEdge} />
       <Drawer

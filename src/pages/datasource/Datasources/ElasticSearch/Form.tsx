@@ -41,7 +41,7 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
       <DeploymentModeSection form={form} type='elasticsearch' />
       <HTTP>
         {mode === 'edge' && <EdgeQuerySwitch form={form} help={t('form.es_edge_query_tip')} />}
-        <UrlList required={!queryViaEdge} />
+        {!queryViaEdge && <UrlList required />}
         {mode === 'edge' && <UrlList internal required={queryViaEdge} />}
       </HTTP>
       <FormSection title={t('form.auth')}>
@@ -93,7 +93,7 @@ export default function FormCpt({ data, onFinish, submitLoading }: any) {
           </Form.Item>
         </Space>
       </FormSection>
-      <Cluster form={form} clusterRef={clusterRef} requireValidCluster={queryViaEdge} />
+      <Cluster form={form} clusterRef={clusterRef} edgeMode={mode === 'edge'} requireValidCluster={queryViaEdge} />
       <Description />
       <Footer id={data?.id} submitLoading={submitLoading} disableTestAndSave={queryViaEdge} />
     </DatasourceForm>

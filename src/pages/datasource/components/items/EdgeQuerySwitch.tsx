@@ -124,19 +124,19 @@ export function EdgeClusterStatusBadge({ clusterName }: { clusterName?: string }
 
   let tag: React.ReactNode;
   if (!activeStatus && loadFailed) {
-    tag = <Tag color='default'>{t('form.edge_status_unavailable')}</Tag>;
+    tag = <Tag color='default'>{t('form.edge_status_unavailable', { clusterName })}</Tag>;
   } else if (activeStatus?.status === 'disabled' || activeStatus?.feature_enabled === false) {
     tag = <Tag color='default'>{t('form.edge_status_disabled')}</Tag>;
   } else if (activeStatus?.status === 'connected') {
-    tag = <Tag color='success'>{t('form.edge_status_connected', { count: activeStatus.ws_online_count })}</Tag>;
+    tag = <Tag color='success'>{t('form.edge_status_connected', { clusterName, count: activeStatus.ws_online_count })}</Tag>;
   } else if (activeStatus?.status === 'standby') {
-    tag = <Tag color='processing'>{t('form.edge_status_standby')}</Tag>;
+    tag = <Tag color='processing'>{t('form.edge_status_standby', { clusterName })}</Tag>;
   } else {
-    tag = <Tag color='warning'>{t('form.edge_status_offline')}</Tag>;
+    tag = <Tag color='warning'>{t('form.edge_status_offline', { clusterName })}</Tag>;
   }
 
   return (
-    <span className='inline-flex min-w-0 max-w-full items-center gap-1'>
+    <span className='datasource-edge-status inline-flex min-w-0 max-w-full items-center gap-1'>
       {tag}
       <ReloadOutlined spin={loading} className='shrink-0 cursor-pointer text-xs' onClick={() => setRefreshTick((v) => v + 1)} />
     </span>

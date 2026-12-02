@@ -206,13 +206,6 @@
     border-color: var(--fc-orange-7);
     background: var(--fc-orange-2);
   }
-  .datasource-edge-query .ant-tag {
-    min-width: 0;
-    max-width: 100%;
-    margin-right: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
   .datasource-address-help {
     padding: 8px 12px;
     border-radius: var(--fc-border-radius-base);
@@ -315,6 +308,15 @@
       padding: 8px;
     }
   }
+}
+
+.datasource-edge-status .ant-tag,
+.datasource-editor .datasource-edge-query .ant-tag {
+  min-width: 0;
+  max-width: 100%;
+  margin-right: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .datasource-form-tooltip.ant-tooltip {

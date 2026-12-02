@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
+import DocumentDrawer from '@/components/DocumentDrawer';
 import DorisForm from '@/plugins/doris/Datasource/Form';
 import ElasticsearchForm from '../../Datasources/ElasticSearch/Form';
 import { getEdgeQueryStatus, getServerClusters } from '../../services';
@@ -22,17 +23,25 @@ import EdgeQuerySwitch from './EdgeQuerySwitch';
 import HTTP, { HTTPAddress } from './HTTP';
 
 let mockIsPro = true;
+let mockIsEnt = true;
 jest.mock('@/utils/constant', () => ({
   get IS_PRO() {
     return mockIsPro;
   },
+  get IS_ENT() {
+    return mockIsEnt;
+  },
 }));
+jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({ darkMode: false }) }));
 jest.mock('../../services', () => ({ getEdgeQueryStatus: jest.fn(), getServerClusters: jest.fn() }));
 jest.mock('../../Form', () => ({ useGlobalState: () => ['save', jest.fn()] }));
+jest.mock('@/components/DocumentDrawer', () => jest.fn());
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 beforeEach(() => {
   mockIsPro = true;
+  mockIsEnt = true;
+  jest.mocked(DocumentDrawer).mockReset();
   jest.mocked(getEdgeQueryStatus).mockReset().mockResolvedValue({ featureEnabled: true, clusters: {} });
   jest.mocked(getServerClusters).mockResolvedValue(['edge-cluster']);
 });
@@ -42,13 +51,15 @@ it.each<[DeploymentDatasource, Record<string, unknown>, string]>([
   ['prometheus', { write_addr: 'https://write' }, 'default'],
   ['prometheus', { internal_addr: 'http://edge' }, 'edge'],
   ['elasticsearch', { use_edge: true }, 'edge'],
-  ['elasticsearch', { deployment_mode: 'edge', use_edge: false }, 'edge'],
+  ['elasticsearch', { deployment_mode: 'default', use_edge: true }, 'edge'],
+  ['elasticsearch', { deployment_mode: 'edge', use_edge: false }, 'default'],
   ['elasticsearch', { internal_urls: ['http://es-edge'] }, 'edge'],
-  ['elasticsearch', { internal_urls: [] }, 'default'],
-  ['elasticsearch', { deployment_mode: 'default', internal_urls: ['http://es-edge'] }, 'default'],
+  ['elasticsearch', { internal_urls: ['', '  '] }, 'default'],
+  ['elasticsearch', { deployment_mode: 'default', internal_urls: ['http://es-edge'] }, 'edge'],
   ['doris', { 'doris.addr': 'center:9030' }, 'default'],
   ['doris', { 'doris.internal_addr': 'edge:9030' }, 'edge'],
-  ['doris', { deployment_mode: 'default', 'doris.internal_addr': 'old:9030' }, 'default'],
+  ['doris', { deployment_mode: 'default', 'doris.internal_addr': 'old:9030' }, 'edge'],
+  ['doris', { deployment_mode: 'edge', 'doris.internal_addr': '  ' }, 'default'],
 ])('restores the deployment mode for %s with %o', (type, settings, expected) => {
   expect(getDeploymentMode(type, settings)).toBe(expected);
 });
@@ -61,8 +72,8 @@ function PromForm({ settings = {}, centerUrl = 'http://center', onFinish }: { se
       <DeploymentModeSection form={form} type='prometheus' />
       <HTTP>
         {mode === 'edge' && <EdgeQuerySwitch form={form} />}
-        <HTTPAddress label='Center URL' validation={centerAddressValidation()} />
-        {mode === 'edge' && (
+        {!queryViaEdge && <HTTPAddress label='Center URL' validation={centerAddressValidation()} />}
+        {(!mockIsPro || mode === 'edge') && (
           <Form.Item name={['settings', 'internal_addr']} {...internalAddressValidation('Enter a reachable address')}>
             <Input aria-label='Internal address' />
           </Form.Item>
@@ -82,7 +93,7 @@ function PromForm({ settings = {}, centerUrl = 'http://center', onFinish }: { se
 it('clears forwarding and the submitted internal address on return to default, while preserving Remote Write', async () => {
   const user = userEvent.setup();
   const onFinish = jest.fn();
-  render(<PromForm settings={{ use_edge: true, internal_addr: 'http://edge', write_addr: 'http://write' }} onFinish={onFinish} />);
+  render(<PromForm settings={{ deployment_mode: 'default', use_edge: true, internal_addr: 'http://edge', write_addr: 'http://write' }} onFinish={onFinish} />);
 
   expect(screen.getByRole('radio', { name: 'form.edge_mode' })).toBeChecked();
   expect(await screen.findByRole('switch')).toBeChecked();
@@ -90,34 +101,35 @@ it('clears forwarding and the submitted internal address on return to default, w
   await user.click(screen.getByRole('radio', { name: 'form.default_mode' }));
   expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Internal address')).not.toBeInTheDocument();
+  const center = screen.getByLabelText('Center URL');
+  expect(center).toHaveValue('');
+  await user.type(center, 'http://center');
   await user.click(screen.getByRole('button', { name: 'Test' }));
-  await waitFor(() =>
-    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { deployment_mode: 'default', use_edge: false, internal_addr: '', write_addr: 'http://write' } })),
-  );
+  await waitFor(() => expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { use_edge: false, internal_addr: '', write_addr: 'http://write' } })));
 
   await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
   expect(screen.getByRole('switch')).not.toBeChecked();
   expect(screen.getByLabelText('Internal address')).toHaveValue('http://edge');
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() =>
-    expect(onFinish).toHaveBeenLastCalledWith(
-      expect.objectContaining({ settings: { deployment_mode: 'edge', use_edge: false, internal_addr: 'http://edge', write_addr: 'http://write' } }),
-    ),
+    expect(onFinish).toHaveBeenLastCalledWith(expect.objectContaining({ settings: { use_edge: false, internal_addr: 'http://edge', write_addr: 'http://write' } })),
   );
 });
 
-it('supports an edge address without exposing or submitting the professional forwarding option in the open-source edition', async () => {
+it('hides the deployment mode card and professional forwarding option in the open-source edition while preserving internal_addr', async () => {
   mockIsPro = false;
   const user = userEvent.setup();
   const onFinish = jest.fn();
-  render(<PromForm settings={{ internal_addr: 'http://edge', use_edge: true }} onFinish={onFinish} />);
-  expect(screen.getByRole('radio', { name: 'form.edge_mode' })).toBeChecked();
+  render(<PromForm settings={{ deployment_mode: 'edge', internal_addr: 'http://edge', use_edge: true }} onFinish={onFinish} />);
+  expect(screen.queryByRole('radio', { name: 'form.default_mode' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: 'form.edge_mode' })).not.toBeInTheDocument();
   expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Internal address')).toHaveValue('http://edge');
   expect(getEdgeQueryStatus).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Test' }));
-  await waitFor(() =>
-    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { deployment_mode: 'edge', internal_addr: 'http://edge', write_addr: undefined } })),
-  );
+  await waitFor(() => expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { internal_addr: 'http://edge', write_addr: undefined } })));
+  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('deployment_mode');
+  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('use_edge');
 });
 
 it.each([{}, { internal_addr: '   ', write_addr: 42 }])('restores namespaced Prometheus addresses when the primary fields are unusable (%o)', async (settings) => {
@@ -129,9 +141,7 @@ it.each([{}, { internal_addr: '   ', write_addr: 42 }])('restores namespaced Pro
   expect(screen.getByLabelText('Remote Write URL')).toHaveValue('http://old-write');
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() =>
-    expect(onFinish).toHaveBeenCalledWith(
-      expect.objectContaining({ settings: { deployment_mode: 'edge', use_edge: false, internal_addr: 'http://old-edge', write_addr: 'http://old-write' } }),
-    ),
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { use_edge: false, internal_addr: 'http://old-edge', write_addr: 'http://old-write' } })),
   );
 });
 
@@ -143,8 +153,9 @@ it('validates the address for the active query route as the user changes forward
   const user = userEvent.setup();
   const onFinish = jest.fn();
   render(<PromForm settings={{ deployment_mode: 'edge' }} centerUrl='' onFinish={onFinish} />);
+  expect(screen.getByRole('radio', { name: 'form.default_mode' })).toBeChecked();
+  await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
   const center = screen.getByLabelText('Center URL');
-  const centerItem = center.closest('.ant-form-item');
   const internal = screen.getByLabelText('Internal address');
   const toggle = screen.getByRole('switch');
   const save = screen.getByRole('button', { name: 'Save' });
@@ -153,11 +164,12 @@ it('validates the address for the active query route as the user changes forward
   expect(toggle.compareDocumentPosition(center) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
   await user.click(save);
-  await waitFor(() => expect(centerItem).toHaveClass('ant-form-item-has-error'));
+  await waitFor(() => expect(center.closest('.ant-form-item')).toHaveClass('ant-form-item-has-error'));
+  await user.type(center, 'http://old-center:9090');
   await user.click(toggle);
+  expect(screen.queryByLabelText('Center URL')).not.toBeInTheDocument();
   await user.click(save);
   expect(await screen.findByText('Enter a reachable address')).toBeVisible();
-  await waitFor(() => expect(centerItem).not.toHaveClass('ant-form-item-has-error'));
   expect(onFinish).not.toHaveBeenCalled();
 
   await user.type(internal, 'http://edge:9090');
@@ -170,13 +182,16 @@ it('validates the address for the active query route as the user changes forward
       }),
     ),
   );
+  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('deployment_mode');
 
   await user.clear(internal);
-  await user.type(center, 'http://shared:9090');
   await user.click(save);
   expect(await screen.findByText('Enter a reachable address')).toBeVisible();
   expect(onFinish).toHaveBeenCalledTimes(1);
   await user.click(toggle);
+  const restoredCenter = screen.getByLabelText('Center URL');
+  expect(restoredCenter).toHaveValue('');
+  await user.type(restoredCenter, 'http://shared:9090');
   await user.click(save);
   await waitFor(() =>
     expect(onFinish).toHaveBeenLastCalledWith(
@@ -187,10 +202,10 @@ it('validates the address for the active query route as the user changes forward
     ),
   );
 
-  await user.clear(center);
+  await user.clear(restoredCenter);
   await user.type(internal, 'http://edge:9090');
   await user.click(save);
-  await waitFor(() => expect(centerItem).toHaveClass('ant-form-item-has-error'));
+  await waitFor(() => expect(restoredCenter.closest('.ant-form-item')).toHaveClass('ant-form-item-has-error'));
   expect(onFinish).toHaveBeenCalledTimes(2);
 });
 
@@ -209,19 +224,24 @@ it('requires the internal Doris FE address for forwarding and the center address
     </MemoryRouter>,
   );
   const save = screen.getByRole('button', { name: 'save_btn' });
-  const center = screen.getByLabelText('form.doris_center_addr');
+  expect(screen.queryByLabelText('form.doris_center_addr')).not.toBeInTheDocument();
   const internal = screen.getByLabelText('form.doris_internal_addr');
+  internal.closest<HTMLElement>('.ant-form-item')!.scrollIntoView = jest.fn();
   await user.click(save);
   expect(await screen.findByText('form.edge_address_required')).toBeVisible();
   expect(onFinish).not.toHaveBeenCalled();
-  await user.clear(center);
   await user.type(internal, 'edge:9030');
   await user.click(save);
   await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
   expect(onFinish.mock.calls[0][0].settings).toMatchObject({ 'doris.addr': '', 'doris.internal_addr': 'edge:9030', use_edge: true });
+  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('deployment_mode');
   await user.click(screen.getByRole('switch', { name: 'form.edge_query' }));
+  const center = screen.getByLabelText('form.doris_center_addr');
+  const centerItem = center.closest<HTMLElement>('.ant-form-item')!;
+  centerItem.scrollIntoView = jest.fn();
+  expect(center).toHaveValue('');
   await user.click(save);
-  await waitFor(() => expect(center.closest('.ant-form-item')).toHaveClass('ant-form-item-has-error'));
+  await waitFor(() => expect(centerItem).toHaveClass('ant-form-item-has-error'));
   expect(onFinish).toHaveBeenCalledTimes(1);
 });
 
@@ -235,7 +255,7 @@ function renderElasticsearch(http: { url?: string; urls?: string[] }, settings: 
   return onFinish;
 }
 
-it('edits the two Elasticsearch node lists independently and preserves them across forwarding changes', async () => {
+it('clears all center Elasticsearch nodes when enabling forwarding and keeps the internal node list editable', async () => {
   const user = userEvent.setup();
   const onFinish = renderElasticsearch({ urls: ['http://center-a', 'http://center-b'] }, { internal_urls: ['http://edge-a', 'http://edge-b'] });
   const center = () => screen.getAllByRole('textbox', { name: 'form.center_url' });
@@ -247,6 +267,8 @@ it('edits the two Elasticsearch node lists independently and preserves them acro
   expect(center()[1]).toHaveValue('http://center-b');
   expect(internal()[1]).toHaveValue('http://edge-b');
   await user.click(toggle);
+  expect(screen.queryAllByRole('textbox', { name: 'form.center_url' })).toHaveLength(0);
+  expect(screen.queryByRole('button', { name: 'common:btn.add URL (form.center_url)' })).not.toBeInTheDocument();
   await user.click(screen.getAllByRole('button', { name: 'common:btn.delete URL (form.internal_url)' })[0]);
   await user.click(screen.getByRole('button', { name: 'common:btn.add URL (form.internal_url)' }));
   const addedItem = internal()[1].closest<HTMLElement>('.ant-form-item')!;
@@ -255,52 +277,119 @@ it('edits the two Elasticsearch node lists independently and preserves them acro
   await waitFor(() => expect(addedItem).toHaveTextContent('form.edge_address_required'));
   expect(onFinish).not.toHaveBeenCalled();
   await user.type(internal()[1], 'http://edge-c');
-  await user.click(toggle);
   await user.click(save);
   await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
   expect(onFinish.mock.calls[0][0]).toMatchObject({
-    http: { urls: ['http://center-a', 'http://center-b'] },
-    settings: { deployment_mode: 'edge', use_edge: false, internal_urls: ['http://edge-b', 'http://edge-c'] },
+    http: { url: '', urls: [] },
+    settings: { use_edge: true, internal_urls: ['http://edge-b', 'http://edge-c'] },
+  });
+  expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('deployment_mode');
+
+  await user.click(toggle);
+  expect(center()).toHaveLength(1);
+  expect(center()[0]).toHaveValue('');
+  await user.type(center()[0], 'http://new-center');
+  await user.click(save);
+  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2));
+  expect(onFinish.mock.calls[1][0]).toMatchObject({
+    http: { urls: ['http://new-center'] },
+    settings: { use_edge: false, internal_urls: ['http://edge-b', 'http://edge-c'] },
   });
 
   await user.click(screen.getByRole('radio', { name: 'form.default_mode' }));
   await user.click(save);
-  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2));
-  expect(onFinish.mock.calls[1][0].settings).not.toHaveProperty('internal_urls');
-  expect(onFinish.mock.calls[1][0].http.urls).toEqual(['http://center-a', 'http://center-b']);
+  await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(3));
+  expect(onFinish.mock.calls[2][0].settings).not.toHaveProperty('internal_urls');
+  expect(onFinish.mock.calls[2][0].http.urls).toEqual(['http://new-center']);
   await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
   expect(internal()[0]).toHaveValue('http://edge-b');
   expect(internal()[1]).toHaveValue('http://edge-c');
 });
 
-it('validates both Elasticsearch routes and omits blank rows and the retired legacy URL when saving', async () => {
+it('requires the Elasticsearch address for the active route and clears a legacy center URL on save', async () => {
   const user = userEvent.setup();
   const onFinish = renderElasticsearch({ url: 'http://legacy' }, { use_edge: true });
-  const center = screen.getByRole('textbox', { name: 'form.center_url' });
+  expect(screen.queryByRole('textbox', { name: 'form.center_url' })).not.toBeInTheDocument();
   const internal = screen.getByRole('textbox', { name: 'form.internal_url' });
   const save = screen.getByRole('button', { name: 'save_btn' });
   const toggle = screen.getByRole('switch', { name: 'form.edge_query' });
-  const centerItem = center.closest<HTMLElement>('.ant-form-item')!;
-  centerItem.scrollIntoView = jest.fn();
   internal.closest<HTMLElement>('.ant-form-item')!.scrollIntoView = jest.fn();
-  expect(center).toHaveValue('http://legacy');
   expect(internal).toHaveValue('');
-  await user.clear(center);
-  await user.click(save);
-  expect(await screen.findByText('form.edge_address_required')).toBeVisible();
-  await user.type(center, 'http://shared');
   await user.click(save);
   expect(await screen.findByText('form.edge_address_required')).toBeVisible();
   expect(onFinish).not.toHaveBeenCalled();
 
-  await user.clear(center);
   await user.type(internal, 'http://private');
   await user.click(save);
   await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
-  expect(onFinish.mock.calls[0][0]).toMatchObject({ http: { urls: [] }, settings: { internal_urls: ['http://private'], use_edge: true } });
-  expect(onFinish.mock.calls[0][0].http).not.toHaveProperty('url');
+  expect(onFinish.mock.calls[0][0]).toMatchObject({ http: { url: '', urls: [] }, settings: { internal_urls: ['http://private'], use_edge: true } });
   await user.click(toggle);
+  const center = screen.getByRole('textbox', { name: 'form.center_url' });
+  expect(center).toHaveValue('');
+  const centerItem = center.closest<HTMLElement>('.ant-form-item')!;
+  centerItem.scrollIntoView = jest.fn();
   await user.click(save);
   await waitFor(() => expect(centerItem).toHaveTextContent('form.url_required_msg'));
   expect(onFinish).toHaveBeenCalledTimes(1);
+});
+
+it('updates the cluster tooltip across default mode, edge mode, and query via Edge', async () => {
+  const user = userEvent.setup();
+  renderElasticsearch({ urls: ['http://center'] }, { deployment_mode: 'default' });
+  const clusterHelpIcon = screen.getByText('form.cluster').closest('.datasource-section-title')!.querySelector<HTMLElement>('[role="img"]')!;
+
+  await user.hover(clusterHelpIcon);
+  expect(await screen.findByText('form.cluster_tip')).toBeInTheDocument();
+  await user.unhover(clusterHelpIcon);
+
+  await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
+  await user.hover(clusterHelpIcon);
+  expect(await screen.findByText('form.edge_mode_cluster_tip')).toBeInTheDocument();
+  await user.unhover(clusterHelpIcon);
+
+  const toggle = await screen.findByRole('switch', { name: 'form.edge_query' });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await user.click(toggle);
+  await user.hover(clusterHelpIcon);
+  expect(await screen.findByText('form.edge_cluster_tip')).toBeInTheDocument();
+  await user.unhover(clusterHelpIcon);
+
+  await user.click(screen.getByRole('radio', { name: 'form.default_mode' }));
+  await user.hover(clusterHelpIcon);
+  expect(await screen.findByText('form.cluster_tip')).toBeInTheDocument();
+});
+
+it('shows the edge mode doc link on the right only in edge mode and opens DocumentDrawer on click', async () => {
+  const user = userEvent.setup();
+  renderElasticsearch({ urls: ['http://center'] }, { deployment_mode: 'default' });
+
+  expect(screen.queryByRole('button', { name: /form\.edge_mode_doc/ })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
+  const docButton = screen.getByRole('button', { name: /form\.edge_mode_doc/ });
+  expect(docButton).toBeVisible();
+  expect(docButton.closest('.datasource-section-body')).not.toBeNull();
+  expect(docButton.closest('.datasource-section-header')).toBeNull();
+  expect(docButton.closest('[role="radiogroup"]')).toBeNull();
+
+  await user.click(docButton);
+  expect(DocumentDrawer).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'form.edge_mode_doc',
+      type: 'iframe',
+      documentPath: '/docs/content/flashcat/infrastructure/datasource/how-to-integrate-datasource-in-edge-mode/',
+    }),
+  );
+
+  await user.click(screen.getByRole('radio', { name: 'form.default_mode' }));
+  expect(screen.queryByRole('button', { name: /form\.edge_mode_doc/ })).not.toBeInTheDocument();
+});
+
+it('hides the edge mode doc link in non-enterprise editions', async () => {
+  mockIsEnt = false;
+  const user = userEvent.setup();
+  renderElasticsearch({ urls: ['http://center'] }, { deployment_mode: 'default' });
+
+  await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
+  expect(screen.queryByRole('button', { name: /form\.edge_mode_doc/ })).not.toBeInTheDocument();
 });

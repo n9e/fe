@@ -82,21 +82,26 @@ const pt_BR = {
   prom_status_link: 'Status',
   prom_status_tip: 'Ver informações de execução e build deste Prometheus',
   prom_status_open: 'Abrir em nova janela',
+  engine_clusters: 'Clusters de mecanismos',
   form: {
     deployment_mode: 'Modo de implantação',
     default_mode: 'Modo padrão',
     edge_mode: 'Modo de borda',
-    default_mode_tip: 'A central e os mecanismos de alerta usam o mesmo endereço de consulta.',
-    edge_mode_tip: 'Configure um endereço de consulta interno para o mecanismo de alertas de borda.',
-    es_edge_mode_tip: 'Informe as URLs dos nós do Elasticsearch acessíveis ao mecanismo de alerta de borda.',
+    default_mode_tip: 'A central e o cluster de mecanismos associado usam o mesmo endereço de consulta.',
+    edge_mode_tip:
+      'Para fontes de dados implantadas em um data center de borda. Os mecanismos de alerta de borda usam o endereço interno para regras de alerta e gravação; se a central não puder conectar diretamente, ative “Consulta via borda” para que o “Cluster de mecanismos associado” selecionado encaminhe as consultas da central.',
+    es_edge_mode_tip:
+      'Para Elasticsearch implantado em um data center de borda. Configure uma ou mais URLs internas para os mecanismos de alerta de borda; se a central não puder conectar diretamente, ative “Consulta via borda” para que o “Cluster de mecanismos associado” selecionado encaminhe as consultas da central.',
+    edge_mode_doc: 'Guia do modo de borda',
     center_url: 'URL da central',
     internal_url: 'URL interna',
     doris_center_addr: 'Endereço FE MySQL da central',
     doris_internal_addr: 'Endereço interno do FE MySQL',
-    edge_address_required: 'Insira um endereço interno acessível pelo Edge',
+    edge_address_required: 'Informe um endereço interno acessível pelo “Cluster de mecanismos associado” selecionado',
     es_edge_query_tip:
-      'Ao habilitar esta opção, insira pelo menos uma URL interna do Elasticsearch acessível pelo Edge. A URL da central é opcional. Basta a URL de um nó ou de um balanceador de carga.',
-    edge_query_tip: 'Ao habilitar esta opção, o Edge executa as consultas no cluster selecionado. O endereço interno é obrigatório e o endereço da central é opcional.',
+      'Ao ativar esta opção, as consultas da central são executadas pelo “Cluster de mecanismos associado” abaixo. Informe pelo menos uma URL interna (nó ou balanceador de carga) e selecione um cluster que possa acessá-la em “Cluster de mecanismos associado”.',
+    edge_query_tip:
+      'Ao ativar esta opção, as consultas da central são executadas pelo “Cluster de mecanismos associado” abaixo. Informe o endereço interno e selecione um cluster que possa acessá-lo em “Cluster de mecanismos associado”.',
     advanced_settings: 'Configurações avançadas',
     other: 'Outros',
     name: 'Nome',
@@ -115,14 +120,19 @@ const pt_BR = {
     no: 'Não',
     headers: 'Cabeçalhos HTTP personalizados',
     description: 'Observação',
-    cluster: 'Cluster do motor de alertas associado',
-    cluster_tip:
-      'Em arquiteturas com vários data centers pode haver mais de um cluster do motor de alertas. As fontes de dados de um data center de borda devem ser associadas ao cluster daquele local. Com um único cluster, mantenha o padrão',
-    cluster_confirm: 'Esta fonte de dados não está associada a um cluster do motor de alertas e não poderá ser usada em alertas. Deseja associá-la agora?',
+    cluster: 'Cluster de mecanismos associado',
+    cluster_tip: 'Usado para alertas. Se esta fonte de dados não for usada para alertas, selecione no_assigned_engine.',
+    edge_mode_cluster_tip:
+      'Usado para alertas. Selecione o cluster de borda no mesmo data center que possa acessar o endereço interno. Se não for usado para alertas, selecione no_assigned_engine.',
+    edge_cluster_tip:
+      'Com a consulta via borda ativada, as consultas e os alertas são executados pelo cluster de borda selecionado. Escolha um cluster que possa acessar o endereço interno.',
+    cluster_confirm: 'Esta fonte de dados não tem um cluster de mecanismos associado. As regras de alerta que a usam não podem ser executadas. Deseja associar um cluster?',
     cluster_confirm_ok: 'Não associar',
     cluster_confirm_cancel: 'Associar',
-    cluster_not_found:
-      'O motor de alertas associado está desativado e os alertas desta fonte de dados não valem mais. Verifique a configuração do motor ou associe a fonte a outro',
+    cluster_not_found: 'O cluster de mecanismos associado não foi encontrado. Verifique a configuração do mecanismo ou selecione outro cluster.',
+    unassociated_clusters: 'Há fontes de dados sem um cluster de mecanismos associado',
+    edge_query: 'Consulta via borda',
+    edge_cluster_required: 'Selecione um cluster de mecanismos ao ativar consultas via borda',
     protocol: 'Protocolo',
     secure_connection: 'Conexão segura (SSL/TLS)',
     url_no_spaces_msg: 'A URL não pode conter espaços',
@@ -132,8 +142,7 @@ const pt_BR = {
     prom: {
       write_addr_tip: 'Endereço de gravação dos dados gerados pelas regras de registro; veja exemplos de configuração das bases de séries temporais mais comuns',
       read_addr: 'Endereço interno da base de séries temporais',
-      read_addr_tip:
-        'Usado normalmente quando o motor de alertas fica em um data center de borda. Se preenchido, o n9e-edge acessa a base por este endereço; se vazio, usa a URL acima',
+      read_addr_tip: 'O cluster de borda usa este endereço para as regras de alerta. Deixe em branco para usar a URL da central.',
       url_tip: 'Exemplos de configuração das bases de séries temporais mais comuns (compatíveis com a API de consulta do Prometheus):',
       help_content: 'Ainda não tem uma base de séries temporais? Siga o <a>manual de instalação</a>',
       prom_installation_title: 'Manual de instalação',

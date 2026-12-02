@@ -10,6 +10,7 @@ import Cluster from './Cluster';
 import EdgeQuerySwitch, { EdgeClusterStatusBadge } from './EdgeQuerySwitch';
 
 let mockIsPro = true;
+const mockTranslate = jest.fn((key: string) => key);
 
 jest.mock('@/utils/constant', () => ({
   get IS_PRO() {
@@ -17,18 +18,20 @@ jest.mock('@/utils/constant', () => ({
   },
 }));
 jest.mock('../../services', () => ({ getEdgeQueryStatus: jest.fn(), getServerClusters: jest.fn() }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
 
 const statusMock = jest.mocked(getEdgeQueryStatus);
 const clustersMock = jest.mocked(getServerClusters);
 
 function TestForm({
   initialUseEdge = false,
+  edgeMode = false,
   showCluster = false,
   onFinish,
   onFinishFailed,
 }: {
   initialUseEdge?: boolean;
+  edgeMode?: boolean;
   showCluster?: boolean;
   onFinish?: () => void;
   onFinishFailed?: () => void;
@@ -39,7 +42,7 @@ function TestForm({
   return (
     <Form form={form} initialValues={{ settings: { use_edge: initialUseEdge } }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
       <EdgeQuerySwitch form={form} />
-      {showCluster && <Cluster form={form} requireValidCluster={useEdge} />}
+      {showCluster && <Cluster form={form} edgeMode={edgeMode} requireValidCluster={useEdge} />}
       <button type='submit'>Save</button>
     </Form>
   );
@@ -62,6 +65,24 @@ it('hides Edge controls and skips status requests outside PRO', () => {
 
   expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   expect(statusMock).not.toHaveBeenCalled();
+});
+
+it('uses the selected cluster name and its connected instance count in the status label', async () => {
+  statusMock.mockImplementation(async (clusterName = '') => ({
+    featureEnabled: true,
+    clusters: {
+      [clusterName]: { cluster_name: clusterName, ws_online_count: 2, heartbeat_online_count: 2, status: 'connected' },
+    },
+  }));
+  const { rerender } = render(<EdgeClusterStatusBadge clusterName='edge-east' />);
+
+  await screen.findByText('form.edge_status_connected');
+  expect(mockTranslate).toHaveBeenLastCalledWith('form.edge_status_connected', { clusterName: 'edge-east', count: 2 });
+
+  rerender(<EdgeClusterStatusBadge clusterName='edge-west' />);
+
+  await screen.findByText('form.edge_status_connected');
+  expect(mockTranslate).toHaveBeenLastCalledWith('form.edge_status_connected', { clusterName: 'edge-west', count: 2 });
 });
 
 it('blocks enabling Edge query until the center confirms support', async () => {
@@ -179,6 +200,7 @@ it.each([false, true])('keeps the default cluster on entering Edge mode only if 
 
   const selectedCluster = { selector: '.ant-select-selection-item' };
   await screen.findByText('default', selectedCluster);
+  expect(mockTranslate).toHaveBeenCalledWith('form.cluster_tip');
   const toggle = screen.getByRole('switch');
   await waitFor(() => expect(toggle).toBeEnabled());
   if (explicitSelection) {
@@ -187,6 +209,7 @@ it.each([false, true])('keeps the default cluster on entering Edge mode only if 
   }
 
   await user.click(toggle);
+  expect(mockTranslate).toHaveBeenCalledWith('form.edge_cluster_tip');
   if (explicitSelection) {
     expect(screen.getByText('default', selectedCluster)).toBeInTheDocument();
   } else {
@@ -194,6 +217,29 @@ it.each([false, true])('keeps the default cluster on entering Edge mode only if 
     expect(await screen.findByText('form.edge_cluster_required')).toBeInTheDocument();
   }
 
+  mockTranslate.mockClear();
   await user.click(toggle);
   expect(screen.getByText('default', selectedCluster)).toBeInTheDocument();
+  expect(mockTranslate).toHaveBeenCalledWith('form.cluster_tip');
+});
+
+it('switches cluster tooltip across edge mode without forwarding and with forwarding', async () => {
+  statusMock.mockResolvedValue({ featureEnabled: true, clusters: {} });
+  clustersMock.mockResolvedValue(['default', 'edge']);
+  const user = userEvent.setup();
+  render(<TestForm showCluster edgeMode />);
+
+  await screen.findByText('default', { selector: '.ant-select-selection-item' });
+  expect(mockTranslate).toHaveBeenCalledWith('form.edge_mode_cluster_tip');
+  expect(mockTranslate).not.toHaveBeenCalledWith('form.cluster_tip');
+  const toggle = screen.getByRole('switch');
+  await waitFor(() => expect(toggle).toBeEnabled());
+
+  mockTranslate.mockClear();
+  await user.click(toggle);
+  expect(mockTranslate).toHaveBeenCalledWith('form.edge_cluster_tip');
+
+  mockTranslate.mockClear();
+  await user.click(toggle);
+  expect(mockTranslate).toHaveBeenCalledWith('form.edge_mode_cluster_tip');
 });

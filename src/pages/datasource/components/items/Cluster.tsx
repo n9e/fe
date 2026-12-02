@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { FormSection } from '../FormLayout';
 import { getServerClusters } from '../../services';
 
-export default function Cluster({ form, clusterRef, requireValidCluster }: { form: any; clusterRef?: any; requireValidCluster?: boolean }) {
+export default function Cluster({ form, clusterRef, edgeMode, requireValidCluster }: { form: any; clusterRef?: any; edgeMode?: boolean; requireValidCluster?: boolean }) {
   const { t } = useTranslation('datasourceManage');
   const [clusters, setClusters] = useState<string[]>([]);
   const clustersRef = useRef<string[]>([]);
@@ -24,7 +24,7 @@ export default function Cluster({ form, clusterRef, requireValidCluster }: { for
       .then((res) => {
         const availableClusters = res ?? [];
         updateClusters(availableClusters);
-        // 新增的时候，自动填充第一个集群；若当前已开启经 edge 查询，则保持未选状态由用户显式指定
+        // 新增时自动填充第一个集群。开启经 Edge 查询时由用户显式选择。
         const defaultCluster = availableClusters[0];
         if (defaultCluster !== undefined && form.getFieldValue('cluster_name') === undefined && !requireValidClusterRef.current) {
           autoFilledClusterRef.current = defaultCluster;
@@ -54,9 +54,10 @@ export default function Cluster({ form, clusterRef, requireValidCluster }: { for
   }, [form, requireValidCluster]);
 
   const options = requireValidCluster ? clusters : _.concat(clusters, 'no_assigned_engine');
+  const helpKey = requireValidCluster ? 'form.edge_cluster_tip' : edgeMode ? 'form.edge_mode_cluster_tip' : 'form.cluster_tip';
 
   return (
-    <FormSection title={<label htmlFor='cluster_name'>{t('form.cluster')}</label>} help={t('form.cluster_tip')} required={requireValidCluster}>
+    <FormSection title={<label htmlFor='cluster_name'>{t('form.cluster')}</label>} help={t(helpKey)} required={requireValidCluster}>
       <Form.Item
         name='cluster_name'
         required={requireValidCluster}

@@ -6,7 +6,7 @@ import urlNoSpacesRule from './urlNoSpacesRule';
 export type DeploymentMode = 'default' | 'edge';
 export type DeploymentDatasource = 'prometheus' | 'elasticsearch' | 'doris';
 
-const internalAddressKeys: Partial<Record<DeploymentDatasource, string>> = {
+const internalAddressKeys: Record<Exclude<DeploymentDatasource, 'elasticsearch'>, string> = {
   prometheus: 'internal_addr',
   doris: 'doris.internal_addr',
 };
@@ -24,11 +24,8 @@ function hasEdgeForwarding(form: Pick<FormInstance, 'getFieldValue'>) {
   return isQueryViaEdge(form.getFieldValue(['settings', 'deployment_mode']), form.getFieldValue(['settings', 'use_edge']));
 }
 
-export function centerAddressValidation(message?: string): Pick<FormItemProps, 'dependencies' | 'rules'> {
-  return {
-    dependencies: forwardingFields,
-    rules: [(form) => ({ required: !hasEdgeForwarding(form), whitespace: true, message }), urlNoSpacesRule()],
-  };
+export function centerAddressValidation(message?: string): Pick<FormItemProps, 'rules'> {
+  return { rules: [{ required: true, whitespace: true, message }, urlNoSpacesRule()] };
 }
 
 export function internalAddressValidation(message: string, rules: FormItemProps['rules'] = []): Pick<FormItemProps, 'dependencies' | 'rules'> {
@@ -65,25 +62,29 @@ export function getPrometheusAddress(settings: Record<string, unknown> | undefin
 }
 
 export function getDeploymentMode(type: DeploymentDatasource, settings?: Record<string, unknown>): DeploymentMode {
-  const mode = settings?.deployment_mode;
-  if (mode === 'default' || mode === 'edge') {
-    return mode;
+  if (settings?.use_edge === true) {
+    return 'edge';
   }
-  if (type === 'elasticsearch' && configuredUrls(settings?.internal_urls).length > 0) return 'edge';
-  // Older configurations only recorded the edge query flag or the engine's internal address.
-  const addressKey = internalAddressKeys[type];
-  const internalAddress = type === 'prometheus' ? getPrometheusAddress(settings, 'internal_addr') : addressKey && settings?.[addressKey];
-  return settings?.use_edge === true || internalAddress ? 'edge' : 'default';
+  if (type === 'elasticsearch') {
+    return configuredUrls(settings?.internal_urls).length > 0 ? 'edge' : 'default';
+  }
+  const internalAddress = type === 'prometheus' ? getPrometheusAddress(settings, 'internal_addr') : settings?.[internalAddressKeys.doris];
+  return typeof internalAddress === 'string' && internalAddress.trim() ? 'edge' : 'default';
 }
 
-export function normalizeDeploymentValues<T extends { settings: Record<string, unknown>; http?: { urls?: string[] } }>(type: DeploymentDatasource, values: T) {
-  const settings: Record<string, unknown> = { ...values.settings };
-  const edgeMode = settings.deployment_mode === 'edge';
-  if (IS_PRO) {
-    settings.use_edge = edgeMode && settings.use_edge === true;
-  } else {
+export function normalizeDeploymentValues<T extends { settings: Record<string, unknown>; http?: { url?: string; urls?: string[] } }>(type: DeploymentDatasource, values: T) {
+  const { deployment_mode: mode, ...settings } = values.settings ?? {};
+  if (!IS_PRO) {
     delete settings.use_edge;
+    if (type === 'elasticsearch') {
+      delete settings.internal_urls;
+      return { ...values, settings, http: { ...values.http, urls: configuredUrls(values.http?.urls) } };
+    }
+    return { ...values, settings };
   }
+  const edgeMode = mode === 'edge';
+  const queryViaEdge = isQueryViaEdge(mode, settings.use_edge);
+  settings.use_edge = queryViaEdge;
   if (type === 'elasticsearch') {
     const internalUrls = configuredUrls(settings.internal_urls);
     if (edgeMode && internalUrls.length) {
@@ -91,11 +92,17 @@ export function normalizeDeploymentValues<T extends { settings: Record<string, u
     } else {
       delete settings.internal_urls;
     }
-    return { ...values, settings, http: { ...values.http, urls: configuredUrls(values.http?.urls) } };
+    const http = queryViaEdge ? { ...values.http, url: '', urls: [] } : { ...values.http, urls: configuredUrls(values.http?.urls) };
+    return { ...values, settings, http };
   }
-  const addressKey = internalAddressKeys[type];
-  if (!edgeMode && addressKey) {
-    settings[addressKey] = '';
+  if (!edgeMode) {
+    settings[internalAddressKeys[type]] = '';
+  }
+  if (queryViaEdge && type === 'doris') {
+    settings['doris.addr'] = '';
+  }
+  if (queryViaEdge && type === 'prometheus') {
+    return { ...values, settings, http: { ...values.http, url: '' } };
   }
   return { ...values, settings };
 }

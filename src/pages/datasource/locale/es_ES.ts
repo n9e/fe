@@ -82,21 +82,26 @@ const es_ES = {
   prom_status_link: 'Estado',
   prom_status_tip: 'Ver el estado de ejecución y la compilación de este Prometheus',
   prom_status_open: 'Abrir en una ventana nueva',
+  engine_clusters: 'Clústeres de motores',
   form: {
     deployment_mode: 'Modo de despliegue',
     default_mode: 'Modo predeterminado',
     edge_mode: 'Modo edge',
-    default_mode_tip: 'El centro y los motores de alertas usan la misma dirección de consulta.',
-    edge_mode_tip: 'Configura una dirección interna de consulta para el motor de alertas del edge.',
-    es_edge_mode_tip: 'Introduce las URL de los nodos de Elasticsearch accesibles desde el motor de alertas edge.',
+    default_mode_tip: 'El centro y el clúster de motores asociado usan la misma dirección de consulta.',
+    edge_mode_tip:
+      'Para orígenes de datos desplegados en un centro de datos perimetral. Los motores de alertas perimetrales usan la dirección interna para ejecutar reglas de alerta y registro; si el centro no puede conectarse directamente, activa «Consultar desde el perímetro» para que el «Clúster de motores asociado» seleccionado ejecute las consultas del centro.',
+    es_edge_mode_tip:
+      'Para Elasticsearch desplegado en un centro de datos perimetral. Configura una o varias URL internas para los motores de alertas perimetrales; si el centro no puede conectarse directamente, activa «Consultar desde el perímetro» para que el «Clúster de motores asociado» seleccionado ejecute las consultas del centro.',
+    edge_mode_doc: 'Guía del modo perimetral',
     center_url: 'URL del centro',
     internal_url: 'URL interna',
     doris_center_addr: 'Dirección FE MySQL del centro',
     doris_internal_addr: 'Dirección interna de FE MySQL',
-    edge_address_required: 'Introduce una dirección interna accesible desde Edge',
+    edge_address_required: 'Introduce una dirección interna accesible desde el «Clúster de motores asociado» seleccionado',
     es_edge_query_tip:
-      'Al activar esta opción, introduce al menos una URL interna de Elasticsearch accesible desde Edge. La URL del centro es opcional. Basta con la URL de un nodo o de un balanceador de carga.',
-    edge_query_tip: 'Al activar esta opción, Edge ejecuta las consultas en el clúster seleccionado. La dirección interna es obligatoria y la dirección del centro es opcional.',
+      'Al activar esta opción, las consultas del centro se ejecutan mediante el «Clúster de motores asociado» de abajo. Introduce al menos una URL interna (nodo o balanceador de carga) y selecciona un clúster que pueda acceder a ella en «Clúster de motores asociado».',
+    edge_query_tip:
+      'Al activar esta opción, las consultas del centro se ejecutan mediante el «Clúster de motores asociado» de abajo. Introduce la dirección interna y selecciona un clúster que pueda acceder a ella en «Clúster de motores asociado».',
     advanced_settings: 'Ajustes avanzados',
     other: 'Otros',
     name: 'Nombre',
@@ -115,14 +120,19 @@ const es_ES = {
     no: 'No',
     headers: 'Cabeceras HTTP personalizadas',
     description: 'Observación',
-    cluster: 'Clúster del motor de alertas asociado',
-    cluster_tip:
-      'En arquitecturas con varios centros de datos puede haber más de un clúster del motor de alertas. Los orígenes de datos de un centro de borde deben asociarse al clúster de ese lugar. Con un solo clúster, deja el valor predeterminado',
-    cluster_confirm: 'Este origen de datos no está asociado a ningún clúster del motor de alertas, así que no podrá usarse para alertar. ¿Quieres asociarlo ahora?',
+    cluster: 'Clúster de motores asociado',
+    cluster_tip: 'Se usa para alertas. Si este origen de datos no se utiliza para alertas, selecciona no_assigned_engine.',
+    edge_mode_cluster_tip:
+      'Se usa para alertas. Selecciona el clúster perimetral del mismo centro de datos que pueda acceder a la dirección interna. Si no se usa para alertas, selecciona no_assigned_engine.',
+    edge_cluster_tip:
+      'Con las consultas desde el perímetro activadas, tanto las consultas como las alertas se ejecutan mediante el clúster perimetral seleccionado. Selecciona un clúster que pueda acceder a la dirección interna.',
+    cluster_confirm: 'Este origen de datos no tiene un clúster de motores asociado. Las reglas de alerta que lo usan no pueden ejecutarse. ¿Quieres asociar un clúster?',
     cluster_confirm_ok: 'No asociar',
     cluster_confirm_cancel: 'Asociar',
-    cluster_not_found:
-      'El motor de alertas asociado está desactivado y las alertas de este origen de datos ya no se aplican. Revisa la configuración del motor o asocia el origen a otro',
+    cluster_not_found: 'No se encuentra el clúster de motores asociado. Comprueba la configuración del motor o selecciona otro clúster.',
+    unassociated_clusters: 'Hay orígenes de datos sin un clúster de motores asociado',
+    edge_query: 'Consultar desde el perímetro',
+    edge_cluster_required: 'Selecciona un clúster de motores al activar las consultas desde el perímetro',
     protocol: 'Protocolo',
     secure_connection: 'Conexión segura (SSL/TLS)',
     url_no_spaces_msg: 'La URL no puede contener espacios',
@@ -133,8 +143,7 @@ const es_ES = {
       write_addr_tip:
         'Dirección de escritura de los datos que generan las reglas de registro; abajo hay ejemplos de configuración de las bases de series temporales más habituales',
       read_addr: 'Dirección interna de la base de series temporales',
-      read_addr_tip:
-        'Se usa normalmente cuando el motor de alertas está en un centro de datos de borde. Si se rellena, n9e-edge accede a la base por esta dirección; si se deja vacío, usa la URL de arriba',
+      read_addr_tip: 'El clúster perimetral usa esta dirección para las reglas de alerta. Déjala vacía para usar la URL del centro.',
       url_tip: 'Ejemplos de configuración de las bases de series temporales más habituales (compatibles con la API de consulta de Prometheus):',
       help_content: '¿Aún no tienes una base de series temporales? Sigue el <a>manual de instalación</a>',
       prom_installation_title: 'Manual de instalación',

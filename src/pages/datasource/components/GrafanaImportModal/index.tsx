@@ -52,7 +52,7 @@ export default function GrafanaImportModal(props: Props) {
   const [searchVal, setSearchVal] = useState<string>('');
   const debouncedSearchValue = useDebounce(searchVal, { wait: 300 });
   const [clusters, setClusters] = useState<string[]>([]);
-  // 整批导入统一设置的「关联告警引擎集群」。undefined = 尚未初始化（打开弹窗时自动选中第一个集群），
+  // 整批导入统一设置的「关联引擎集群」。undefined = 尚未初始化（打开弹窗时自动选中第一个集群），
   // 空串 = 用户主动清空，此时不往 settings 里写这个键。
   const [clusterName, setClusterName] = useState<string | undefined>(undefined);
   // 显式钉死每页 10 条：usePagination 的默认值在企业版（IS_ENT）下是 15，不指定两个版本会不一致。
@@ -147,7 +147,7 @@ export default function GrafanaImportModal(props: Props) {
 
     setImporting(true);
     try {
-      // 关联告警引擎写进 settings 的 {plugin_type}.cluster_name —— 这是单条表单的存储位置
+      // 关联引擎集群写进 settings 的 {plugin_type}.cluster_name，与单条表单一致。
       // （components/itemsNG/Cluster.tsx），后端 import handler 会据此派生 cluster_name 列。
       // 只写 settings 不写列：两条落库路径行为一致，之后用户打开编辑表单也能看到已选的集群。
       // 不做类型白名单，所有导入项统一写；用户清空则不写这个键。
@@ -217,8 +217,7 @@ export default function GrafanaImportModal(props: Props) {
     { title: t('import_grafana.col_grafana_name'), dataIndex: 'grafana_name' },
     {
       title: t('import_grafana.col_type'),
-      render: (_val: unknown, r: PreviewItem) =>
-        r.datasource ? getCateDisplayLabel(getCateByValue(r.datasource.plugin_type), i18n.language) || r.datasource.plugin_type : '-',
+      render: (_val: unknown, r: PreviewItem) => (r.datasource ? getCateDisplayLabel(getCateByValue(r.datasource.plugin_type), i18n.language) || r.datasource.plugin_type : '-'),
     },
     {
       title: t('import_grafana.col_supported'),
@@ -259,14 +258,12 @@ export default function GrafanaImportModal(props: Props) {
   const renderResult = () => {
     if (!results) return null;
     // 预览中「不支持」的项前端不会提交(勾选框禁用)，这里按跳过计入并给出原因，保证汇总口径完整。
-    const unsupported = items
-      .filter((it) => !it.supported)
-      .map((it): ImportResult => ({ name: it.grafana_name, status: 'skipped', reason: it.reason || 'unsupported type' }));
+    const unsupported = items.filter((it) => !it.supported).map((it): ImportResult => ({ name: it.grafana_name, status: 'skipped', reason: it.reason || 'unsupported type' }));
     const all = [...results, ...unsupported];
     const count = (s: ImportResult['status']) => all.filter((r) => r.status === s).length;
-    const summary = `${t('import_grafana.result_imported')} ${count('imported')} / ${t('import_grafana.result_pending_auth')} ${count(
-      'pending_auth',
-    )} / ${t('import_grafana.result_skipped')} ${count('skipped')} / ${t('import_grafana.result_failed')} ${count('failed')}`;
+    const summary = `${t('import_grafana.result_imported')} ${count('imported')} / ${t('import_grafana.result_pending_auth')} ${count('pending_auth')} / ${t(
+      'import_grafana.result_skipped',
+    )} ${count('skipped')} / ${t('import_grafana.result_failed')} ${count('failed')}`;
     // pending_auth 也逐条列名：这些源已入库但停用，用户必须知道是哪几个才能去补密钥。
     // 关掉弹窗后列表页不再区分「导入待补密钥」与「手动停用」，所以结果区必须自足。
     const detailed = all.filter((r) => r.status === 'pending_auth' || r.status === 'skipped' || r.status === 'failed');
@@ -391,8 +388,6 @@ export default function GrafanaImportModal(props: Props) {
                 value={searchVal}
                 onChange={(e) => setSearchVal(e.target.value)}
               />
-              {/* 整批统一设置。多机房部署下导入的数据源要归属到对应机房的告警引擎集群；
-                  只有一个集群时保持默认即可（沿用单条表单的 form.cluster_tip 文案）。 */}
               <Space size={4}>
                 <span style={{ color: 'var(--fc-text-3)' }}>{t('form.cluster')}</span>
                 <Tooltip title={t('form.cluster_tip')}>
