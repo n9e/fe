@@ -13,8 +13,8 @@ export function RsaEncry(data: any, publicKey: string) {
   return cryptRespKeyStr;
 }
 
-const passwordEnvelope = 'rsa-oaep-aes-gcm:';
-const passwordEnvelopeVersion = 2;
+const passwordEnvelope = 'rsa-oaep-aes-gcm-v3:';
+const passwordEnvelopeVersion = 3;
 
 interface PasswordRSAConfig {
   RSAPublicKey: string;
@@ -36,7 +36,8 @@ export function rsaEncryptPassword(password: string, config: PasswordRSAConfig):
     const legacy = new JSEncrypt();
     legacy.setPublicKey(atob(config.RSAPublicKey));
     // JSEncrypt's legacy padding encodes each UTF-16 code unit separately.
-    // Keep that format whenever it fits, including during mixed-version rolls.
+    // Earlier previews advertised v2 without a challenge. A short password
+    // can still use legacy login while those backends are being replaced.
     const modulus = legacy.getKey() as unknown as { n?: { bitLength(): number } };
     const legacyLimit = Math.ceil((modulus.n?.bitLength() ?? 0) / 8) - 11;
     let legacyLength = 0;
