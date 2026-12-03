@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 
 import ContactDrawer from '@/components/Contacts';
+import PasswordPolicyHint from '@/pages/siteSettings/PasswordPolicyHint';
 import { CommonStateContext } from '@/App';
 
 const { Option } = Select;
@@ -98,18 +99,15 @@ const UserForm = React.forwardRef<any, UserAndPasswordFormProps>((props, ref) =>
           <Form.Item
             name='password'
             label={t('account:password.name')}
+            extra={<PasswordPolicyHint />}
             rules={[
               {
                 required: true,
               },
-              {
-                pattern: /^(?![a-z]+$)(?![A-Z]+$)(?![0-9]+$)(?![#?!@$%^&*-]+$).{6,20}$/,
-                message: t('account:password.ruleMsg'),
-              },
             ]}
             hasFeedback
           >
-            <Input.Password />
+            <Input.Password autoComplete='new-password' />
           </Form.Item>
 
           <Form.Item
@@ -132,7 +130,7 @@ const UserForm = React.forwardRef<any, UserAndPasswordFormProps>((props, ref) =>
               }),
             ]}
           >
-            <Input.Password />
+            <Input.Password autoComplete='new-password' />
           </Form.Item>
         </>
       )}

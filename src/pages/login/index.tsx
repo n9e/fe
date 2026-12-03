@@ -34,7 +34,7 @@ import {
   authLogin,
   getRSAConfig,
 } from '@/services/login';
-import { RsaEncry } from '@/utils/rsa';
+import { rsaEncryptPassword } from '@/utils/rsa';
 import { CommonStateContext } from '@/App';
 import { AccessTokenKey } from '@/utils/constant';
 
@@ -167,18 +167,21 @@ export default function Login() {
   }, [ssoRedirecting]);
 
   const handleSubmit = () => {
-    form.validateFields().then(() => {
-      login();
-    });
+    form
+      .validateFields()
+      .then(() => login())
+      .catch(() => undefined);
   };
 
   const login = async () => {
     let { username, password, verifyvalue } = form.getFieldsValue();
     const rsaConf = await getRSAConfig();
-    const {
-      dat: { OpenRSA, RSAPublicKey },
-    } = rsaConf;
-    const authPassWord = OpenRSA ? RsaEncry(password, RSAPublicKey) : password;
+    const rsa = rsaConf.dat;
+    const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(password, rsa) : password;
+    if (!authPassWord) {
+      message.error(t('siteInfo:passwordPolicy.encryptionFailed'));
+      return;
+    }
     authLogin(username, authPassWord, captchaidRef.current!, verifyvalue)
       .then((res) => {
         const { dat, err } = res;
@@ -225,7 +228,7 @@ export default function Login() {
                 },
               ]}
             >
-              <Input placeholder={t('username_required')} prefix={<UserOutlined />} />
+              <Input placeholder={t('username_required')} autoComplete='username' prefix={<UserOutlined />} />
             </Form.Item>
             <Form.Item
               label={t('password')}
@@ -237,7 +240,7 @@ export default function Login() {
                 },
               ]}
             >
-              <Input type='password' placeholder={t('password_required')} onPressEnter={handleSubmit} prefix={<LockOutlined />} />
+              <Input type='password' autoComplete='current-password' placeholder={t('password_required')} onPressEnter={handleSubmit} prefix={<LockOutlined />} />
             </Form.Item>
 
             <div className='text-[14px]'>

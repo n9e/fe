@@ -16,38 +16,36 @@
  */
 import React from 'react';
 import { Form, Input, Button, message } from 'antd';
-import { UpdatePwd } from '@/services/login';
+import { getRSAConfig, UpdatePwd } from '@/services/login';
 import { useTranslation } from 'react-i18next';
-import { getRSAConfig } from '@/services/login';
-import { RsaEncry } from '@/utils/rsa';
+import { rsaEncryptPassword } from '@/utils/rsa';
+import PasswordPolicyHint from '@/pages/siteSettings/PasswordPolicyHint';
+import { refreshPasswordPolicyHints } from '@/pages/siteSettings/passwordPolicy';
 
 export default function ChangePassword() {
   const { t } = useTranslation('account');
   const [form] = Form.useForm();
 
-  const handleSubmit = async () => {
+  const modifyPassword = async ({ oldpass, newpass }: { oldpass: string; newpass: string }) => {
     try {
-      await form.validateFields();
-      modifyPassword();
-    } catch (e) {
-      console.log(e);
+      const res = await getRSAConfig();
+      const rsa = res.dat || {};
+      const authOldpass = rsa.OpenRSA ? rsaEncryptPassword(oldpass, rsa) : oldpass;
+      const authNewpass = rsa.OpenRSA ? rsaEncryptPassword(newpass, rsa) : newpass;
+      if (!authOldpass || !authNewpass) {
+        message.error(t('siteInfo:passwordPolicy.encryptionFailed'));
+        return;
+      }
+      await UpdatePwd(authOldpass, authNewpass);
+      form.resetFields();
+      message.success(t('password.changeSuccess'));
+    } catch {
+      refreshPasswordPolicyHints();
     }
   };
 
-  const modifyPassword = () => {
-    const { oldpass, newpass } = form.getFieldsValue();
-    getRSAConfig().then((res) => {
-      const { OpenRSA, RSAPublicKey } = res.dat || {};
-      const authOldpass = OpenRSA ? RsaEncry(oldpass, RSAPublicKey) : oldpass;
-      const authNewpass = OpenRSA ? RsaEncry(newpass, RSAPublicKey) : newpass;
-      UpdatePwd(authOldpass, authNewpass).then(() => {
-        message.success(t('password.changeSuccess'));
-      });
-    });
-  };
-
   return (
-    <Form form={form} layout='vertical' requiredMark={true}>
+    <Form form={form} layout='vertical' requiredMark={true} onFinish={modifyPassword}>
       <Form.Item
         label={<span>{t('password.old')}:</span>}
         required
@@ -59,12 +57,13 @@ export default function ChangePassword() {
           },
         ]}
       >
-        <Input placeholder={t('password.oldMsg')} type='password' />
+        <Input placeholder={t('password.oldMsg')} type='password' autoComplete='current-password' />
       </Form.Item>
       <Form.Item
         label={<span>{t('password.new')}:</span>}
         required
         name='newpass'
+        extra={<PasswordPolicyHint />}
         hasFeedback
         validateTrigger='onChange'
         rules={[
@@ -72,24 +71,15 @@ export default function ChangePassword() {
             required: true,
             message: t('password.newMsg'),
           },
-          {
-            pattern: /^(?![a-z]+$)(?![A-Z]+$)(?![0-9]+$)(?![#?!@$%^&*-]+$).{6,20}$/,
-            message: t('password.ruleMsg'),
-          },
         ]}
       >
-        <Input
-          placeholder={t('password.newMsg')}
-          type='password'
-          onChange={() => {
-            form.validateFields(['newpassagain']);
-          }}
-        />
+        <Input placeholder={t('password.newMsg')} type='password' autoComplete='new-password' />
       </Form.Item>
       <Form.Item
         label={<span>{t('password.confirm')}: </span>}
         required
         name='newpassagain'
+        dependencies={['newpass']}
         hasFeedback
         validateTrigger='onChange'
         rules={[
@@ -107,11 +97,11 @@ export default function ChangePassword() {
           }),
         ]}
       >
-        <Input placeholder={t('password.confirmMsg')} type='password' />
+        <Input placeholder={t('password.confirmMsg')} type='password' autoComplete='new-password' />
       </Form.Item>
 
       <Form.Item>
-        <Button type='primary' onClick={handleSubmit}>
+        <Button type='primary' htmlType='submit'>
           {t('save')}
         </Button>
       </Form.Item>

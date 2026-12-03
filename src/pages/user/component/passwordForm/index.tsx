@@ -14,11 +14,13 @@
  * limitations under the License.
  *
  */
-import React, { useImperativeHandle, ReactNode } from 'react';
+import React, { useImperativeHandle } from 'react';
 import { Form, Input } from 'antd';
 import { UserAndPasswordFormProps } from '@/store/manageInterface';
 import { useTranslation } from 'react-i18next';
-const PasswordForm = React.forwardRef<any, UserAndPasswordFormProps>((props, ref) => {
+import PasswordPolicyHint from '@/pages/siteSettings/PasswordPolicyHint';
+
+const PasswordForm = React.forwardRef<any, UserAndPasswordFormProps>((_, ref) => {
   const { t } = useTranslation();
   const [form] = Form.useForm();
   useImperativeHandle(ref, () => ({
@@ -29,18 +31,15 @@ const PasswordForm = React.forwardRef<any, UserAndPasswordFormProps>((props, ref
       <Form.Item
         name='password'
         label={t('account:password.name')}
+        extra={<PasswordPolicyHint />}
         rules={[
           {
             required: true,
           },
-          {
-            pattern: /^(?![a-z]+$)(?![A-Z]+$)(?![0-9]+$)(?![#?!@$%^&*-]+$).{6,20}$/,
-            message: t('account:password.ruleMsg'),
-          },
         ]}
         hasFeedback
       >
-        <Input.Password />
+        <Input.Password autoComplete='new-password' />
       </Form.Item>
 
       <Form.Item
@@ -63,7 +62,7 @@ const PasswordForm = React.forwardRef<any, UserAndPasswordFormProps>((props, ref
           }),
         ]}
       >
-        <Input.Password />
+        <Input.Password autoComplete='new-password' />
       </Form.Item>
     </Form>
   );

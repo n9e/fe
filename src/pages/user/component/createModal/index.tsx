@@ -36,7 +36,8 @@ import {
 import { ModalProps, User, Team, UserType, ActionType, Contacts } from '@/store/manageInterface';
 import { useTranslation } from 'react-i18next';
 import { getRSAConfig } from '@/services/login';
-import { RsaEncry } from '@/utils/rsa';
+import { rsaEncryptPassword } from '@/utils/rsa';
+import { refreshPasswordPolicyHints } from '@/pages/siteSettings/passwordPolicy';
 
 const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
   const { t } = useTranslation('user');
@@ -58,17 +59,16 @@ const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
       let params = { ...values, contacts: _.mapValues(_.keyBy(values.contacts, 'key'), 'value'), confirm: undefined };
 
       if (action === ActionType.CreateUser) {
-        getRSAConfig().then((res) => {
-          const { OpenRSA, RSAPublicKey } = res.dat || {};
-          const authPassWord = OpenRSA ? RsaEncry(values.password, RSAPublicKey) : values.password;
-          createUser({
-            ...params,
-            password: authPassWord,
-          }).then((_) => {
-            message.success(t('common:success.add'));
-            onClose(true);
-          });
-        });
+        const res = await getRSAConfig();
+        const rsa = res.dat || {};
+        const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(values.password, rsa) : values.password;
+        if (!authPassWord) {
+          message.error(t('siteInfo:passwordPolicy.encryptionFailed'));
+          return;
+        }
+        await createUser({ ...params, password: authPassWord });
+        message.success(t('common:success.add'));
+        onClose(true);
       }
 
       if (action === ActionType.EditUser && userId) {
@@ -106,20 +106,16 @@ const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
     if (isPasswordForm && userId) {
       let form = passwordRef.current.form;
       const values = await form.validateFields();
-      let params = { ...values };
-      getRSAConfig().then((res) => {
-        const { OpenRSA, RSAPublicKey } = res.dat || {};
-        const authPassWord = OpenRSA ? RsaEncry(values.password, RSAPublicKey) : values.password;
-        const authConfirm = OpenRSA ? RsaEncry(values.confirm, RSAPublicKey) : values.confirm;
-        changeUserPassword(userId, {
-          ...params,
-          password: authPassWord,
-          confirm: authConfirm,
-        }).then((_) => {
-          message.success(t('account:password.resetSuccess'));
-          onClose();
-        });
-      });
+      const res = await getRSAConfig();
+      const rsa = res.dat || {};
+      const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(values.password, rsa) : values.password;
+      if (!authPassWord) {
+        message.error(t('siteInfo:passwordPolicy.encryptionFailed'));
+        return;
+      }
+      await changeUserPassword(userId, { password: authPassWord });
+      message.success(t('account:password.resetSuccess'));
+      onClose();
     }
 
     if (isAddUser && teamId) {
@@ -220,7 +216,15 @@ const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
         <Button key='back' onClick={onClose}>
           {t('common:btn.cancel')}
         </Button>,
-        <Button key='submit' type='primary' onClick={() => onOk()}>
+        <Button
+          key='submit'
+          type='primary'
+          onClick={() =>
+            onOk().catch(() => {
+              if (action === ActionType.CreateUser || action === ActionType.Reset) refreshPasswordPolicyHints();
+            })
+          }
+        >
           {t('common:btn.ok')}
         </Button>,
         action === ActionType.CreateTeam && (

@@ -284,7 +284,7 @@ export default function Content() {
 
           <Route exact path='/roles' component={Permissions} />
 
-          {import.meta.env.VITE_IS_ENT !== 'true' && <Route exact path='/system/site-settings' component={SiteSettings} />}
+          <Route exact path='/system/site-settings' component={SiteSettings} />
 
           {!IS_ENT && <Route exact path='/landing' component={Landing} />}
 
