@@ -2,6 +2,7 @@ const ja_JP = {
   metadata_load_failed: 'インデックスのフィールドを読み込めませんでした。ログクエリは実行されていません。再試行してください。',
   metadata_retry: '再試行',
   query: {
+    type: 'クエリタイプ',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: '検索モード',

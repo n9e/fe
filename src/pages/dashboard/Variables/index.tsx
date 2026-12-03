@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import { EditOutlined } from '@ant-design/icons';
 
-import { IVariable } from './types';
+import type { IVariable, VariableRenameHandler } from './types';
 import { useGlobalState } from '../globalState';
 import EditModal from './EditModal';
 import Main from './Main';
@@ -19,7 +19,7 @@ interface Props {
   editable: boolean;
   onChange: (newVariables: IVariable[]) => void;
   /** Applies an atomic config rewrite when a variable name changes. */
-  onRename?: (oldName: string, newName: string, variables: IVariable[]) => void;
+  onRename?: VariableRenameHandler;
   /** Returns the number of saved dashboard references for rename and deletion prompts. */
   getReferenceCount?: (name: string) => number;
   onInitialized?: () => void;

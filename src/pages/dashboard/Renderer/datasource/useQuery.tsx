@@ -26,6 +26,7 @@ import { N9E_PATHNAME } from '@/utils/constant';
 import type { ITarget } from '../../types';
 import type { JsonObject, ScopedVariables } from '../../types';
 import { buildDashboardQueryRequest, normalizeDashboardQueryResponse } from './contract';
+import { resolveDashboardIndexPatterns } from './elasticsearch/indexPatterns';
 import { fetchDashboardQuery } from './service';
 import type { DashboardQueryHookResult, DashboardQueryState } from './types';
 import { acceptDashboardQueryState, DashboardRequestSequence } from './requestState';
@@ -113,7 +114,7 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
       }));
 
       try {
-        const builtRequest = buildDashboardQueryRequest({
+        const request = buildDashboardQueryRequest({
           time,
           queryOptionsTime,
           targets,
@@ -127,6 +128,8 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
             id: datasourceValue,
           },
         });
+        const builtRequest = await resolveDashboardIndexPatterns(request);
+        if (controller.signal.aborted) return;
         // 供 catch 判断请求是否已构建完成；闭包内无法使用 const 的收窄结果，故显式保留。
         requestData = builtRequest;
         if (!builtRequest.queries.length) {

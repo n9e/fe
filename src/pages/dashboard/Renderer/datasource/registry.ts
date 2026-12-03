@@ -1,6 +1,7 @@
 import _ from 'lodash';
 
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
+import { normalizeIndexPatternId } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 import { normalizeElasticsearchQueryConfigForPersist } from '@/plugins/elasticsearch/queryNormalization';
 
 import type { DashboardQueryResultType } from './types';
@@ -255,6 +256,17 @@ const serializeTarget = (target: ITarget, cate: DashboardDatasourceCate) => {
     }
   }
   if (_.includes(['elasticsearch', 'opensearch'], cate)) {
+    // The editor preserves inactive fields when switching modes. Only the active index can supply variable dependencies.
+    if (payload.syntax === 'sql' || payload.index_type === 'index_pattern') {
+      delete payload.index;
+      delete payload.date_field;
+    }
+    if (payload.syntax === 'sql' || payload.index_type !== 'index_pattern') {
+      delete payload.index_pattern;
+    } else if (typeof payload.index_pattern === 'string') {
+      // Older dashboards can store a fixed pattern ID as text. Normalize it before variable interpolation.
+      payload.index_pattern = normalizeIndexPatternId(payload.index_pattern);
+    }
     if (payload.syntax !== 'sql') {
       payload.filter_language = payload.filter_language ?? (payload.syntax === 'kuery' || payload.syntax === 'kql' ? 'kql' : 'lucene');
       const normalized = normalizeElasticsearchQueryConfigForPersist(payload, true);

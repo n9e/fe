@@ -391,13 +391,14 @@ function DetailContent(props: IProps) {
   };
 
   /** Renames a variable and all saved dashboard references in the same page-local config update. */
-  const handleVariableRename = (oldName: string, newName: string, newVariables: IVariable[]) => {
-    const { configs, changes, panels: renamedPanels } = prepareVariableRename(dashboard.configs, oldName, newName, newVariables);
+  const handleVariableRename = (oldName: string, newName: string, newVariables: IVariable[]): IVariable[] => {
+    const { configs, changes, panels: renamedPanels, variablesWithOptions: renamedVariables } = prepareVariableRename(dashboard.configs, oldName, newName, newVariables);
     updateLocalDashboardConfigs(configs);
     if (renamedPanels) setPanels(renamedPanels);
     if (changes.length > 0) {
       message.info(t('var.references_renamed', { total: changes.length }));
     }
+    return renamedVariables;
   };
 
   // 监听变量初始化完成和变量值变化，重新处理 repeat panels

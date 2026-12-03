@@ -11,7 +11,7 @@ import { normalizeAlertRuleForUi, buildExpectedAlertRule, isPlainObject } from '
 import { fillBasicStep } from './steps/basic';
 import { fillDatasourceStep } from './steps/datasource';
 import { fillRuleStep } from './steps/rule';
-import { fillPipelineStep } from './steps/pipeline';
+import { assertInlineProcessorSave, fillPipelineStep } from './steps/pipeline';
 import { fillEffectiveStep } from './steps/effective';
 import { fillNotifyStep } from './steps/notify';
 import { assertHostRuleConditions } from './queries/host';
@@ -219,10 +219,23 @@ test.describe('add alert rule', () => {
         expect(createdRule, `Created alert rule not found in group ${alertRuleConfig.group_id}. Save response: ${JSON.stringify(saveBody)}`).toBeTruthy();
         assertAlertRuleMatchesConfig(createdRule, buildExpectedAlertRule(alertRuleConfig, uiConfig, refs));
 
-        if (uiConfig.cate === 'host' && createdRule.id) {
-          await page.goto(`${BASE_URL}/alert-rules/edit/${createdRule.id}`);
+        const ruleId = createdRule?.id;
+        if (uiConfig.cate === 'host' && ruleId) {
+          // 模拟已有规则通过 API 保存了空数组，新增表单默认会写入一条禁用项。
+          const emptyRule = await page.request.put(`${BASE_URL}/api/n9e/busi-group/${alertRuleConfig.group_id}/alert-rule/${ruleId}`, {
+            headers: { Authorization: `Bearer ${await getAccessToken(page)}` },
+            data: { ...createdRule, pipeline_configs: [] },
+          });
+          expect(emptyRule.ok()).toBeTruthy();
+          expect((await emptyRule.json()).err).toBeFalsy();
+          const [detail] = await Promise.all([
+            page.waitForResponse((res) => new URL(res.url()).pathname.endsWith(`/api/n9e/alert-rule/${ruleId}`)),
+            page.goto(`${BASE_URL}/alert-rules/edit/${ruleId}`),
+          ]);
+          expect((await detail.json()).dat.pipeline_configs).toEqual([]);
           await expect(page.locator('[data-section-key="basic"]'), 'host edit form').toBeAttached();
           await assertHostRuleConditions(page, uiConfig);
+          await assertInlineProcessorSave(page, alertRuleConfig.group_id, ruleId);
         }
 
         await recordToReport(`${uiConfig.cate} alert rule created`, {

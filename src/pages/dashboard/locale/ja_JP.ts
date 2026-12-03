@@ -719,6 +719,7 @@ const ja_JP = {
           '${__from}: 開始時間（ミリ秒）',
           '${__from_date_seconds}: 開始時間（秒）',
           '${__from_date_iso}: 開始時間, ISO 8601/RFC 3339',
+          '${__from_date_local}: 開始時間 (ブラウザーのローカルタイムゾーン), YYYY-MM-DD HH:mm:ss',
           '上記の構文は ${__to} に適用されます',
         ].join('\n'),
         size: 'ボタンサイズ',
