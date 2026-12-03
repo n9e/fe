@@ -25,6 +25,7 @@ import request from '@/utils/request';
 import api from '@/utils/api';
 import AutoRefresh from '@/components/TimeRangePicker/AutoRefresh';
 import EnhancedTable from '@/components/EnhancedTable';
+import usePagination from '@/components/usePagination';
 
 import FieldCopy from '../FieldCopy';
 import OutputDrawer from '../OutputDrawer';
@@ -49,6 +50,7 @@ const taskResultCls = 'job-task-result';
 
 const ResultContent: React.FC<Props> = ({ taskId, busiId, hideCloneTask, metaAlias, initialOutputMode, onOutputOpen, onOutputClose }) => {
   const { t } = useTranslation('common');
+  const pagination = usePagination({ defaultPageSize: 10, pageSizeOptions: ['10', '50', '100', '500', '1000'] });
   const [activeStatus, setActiveStatus] = useState<string[]>();
   const [data, setData] = useState({} as any);
   const [hosts, setHosts] = useState<HostItem[]>([]);
@@ -264,15 +266,7 @@ const ResultContent: React.FC<Props> = ({ taskId, busiId, hideCloneTask, metaAli
                   actionColumn: { title: t('table.operations'), width: 110 },
                 }
               : {})}
-            pagination={
-              {
-                showSizeChanger: true,
-                pageSizeOptions: ['10', '50', '100', '500', '1000'],
-                showTotal: (total) => {
-                  return t('common:table.total', { total });
-                },
-              } as any
-            }
+            pagination={pagination}
             onChange={(pagination, filters, sorter, extra) => {
               setActiveStatus(filters.status as string[]);
             }}
