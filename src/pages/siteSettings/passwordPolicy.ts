@@ -12,8 +12,8 @@ export interface PasswordPolicy {
   needs_repair?: boolean;
 }
 
-export function getPasswordPolicy() {
-  return request('/api/n9e/password-policy', { method: RequestMethod.Get, silence: true }).then((res) => res.dat as PasswordPolicy);
+export function getPasswordPolicy(passiveAuth = false) {
+  return request('/api/n9e/password-policy', { method: RequestMethod.Get, silence: true, passiveAuth }).then((res) => res.dat as PasswordPolicy);
 }
 
 export function refreshPasswordPolicyHints() {

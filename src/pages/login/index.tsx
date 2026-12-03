@@ -175,7 +175,7 @@ export default function Login() {
 
   const login = async () => {
     let { username, password, verifyvalue } = form.getFieldsValue();
-    const rsaConf = await getRSAConfig();
+    const rsaConf = await getRSAConfig('login', username);
     const rsa = rsaConf.dat;
     const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(password, rsa) : password;
     if (!authPassWord) {

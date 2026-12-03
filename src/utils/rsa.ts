@@ -20,6 +20,7 @@ interface PasswordRSAConfig {
   RSAPublicKey: string;
   PasswordEnvelopeVersion?: number;
   PasswordEnvelopePublicKey?: string;
+  PasswordChallenge?: string;
 }
 
 function encodeBase64(bytes: Uint8Array) {
@@ -28,6 +29,10 @@ function encodeBase64(bytes: Uint8Array) {
 
 export function rsaEncryptPassword(password: string, config: PasswordRSAConfig): string | false {
   try {
+    if (config.PasswordEnvelopeVersion === passwordEnvelopeVersion) {
+      if (!config.PasswordEnvelopePublicKey || !config.PasswordChallenge || !window.isSecureContext) return false;
+      return encryptPasswordEnvelope(password, config.PasswordEnvelopePublicKey, config.PasswordChallenge);
+    }
     const legacy = new JSEncrypt();
     legacy.setPublicKey(atob(config.RSAPublicKey));
     // JSEncrypt's legacy padding encodes each UTF-16 code unit separately.
@@ -42,25 +47,26 @@ export function rsaEncryptPassword(password: string, config: PasswordRSAConfig):
     if (legacyLength <= legacyLimit) {
       return legacy.encrypt(password);
     }
-    if (config.PasswordEnvelopeVersion !== passwordEnvelopeVersion || !config.PasswordEnvelopePublicKey) {
-      return false;
-    }
-    const encoder = new TextEncoder();
-    // Base64 gives JSEncrypt 32 ASCII bytes from 24 random bytes. Go uses the
-    // same 32 bytes directly as the GCM key.
-    const key = encodeBase64(crypto.getRandomValues(new Uint8Array(24)));
-    const envelope = new JSEncrypt();
-    envelope.setPublicKey(atob(config.PasswordEnvelopePublicKey));
-    const wrappedKey = envelope.encryptOAEP(key);
-    if (!wrappedKey) return false;
-
-    const nonce = crypto.getRandomValues(new Uint8Array(12));
-    const ciphertext = gcm(encoder.encode(key), nonce, encoder.encode(passwordEnvelope)).encrypt(encoder.encode(password));
-    const sealed = new Uint8Array(nonce.length + ciphertext.length);
-    sealed.set(nonce);
-    sealed.set(ciphertext, nonce.length);
-    return `${passwordEnvelope}${wrappedKey}.${encodeBase64(sealed)}`;
   } catch {
     return false;
   }
+  return false;
+}
+
+function encryptPasswordEnvelope(password: string, publicKey: string, challenge: string) {
+  const encoder = new TextEncoder();
+  // RSA wraps 32 ASCII bytes, which are also the AES key on both sides.
+  const key = encodeBase64(crypto.getRandomValues(new Uint8Array(24)));
+  const envelope = new JSEncrypt();
+  envelope.setPublicKey(atob(publicKey));
+  const wrappedKey = envelope.encryptOAEP(key);
+  if (!wrappedKey) return false;
+
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const aad = encoder.encode(passwordEnvelope + challenge);
+  const ciphertext = gcm(encoder.encode(key), nonce, aad).encrypt(encoder.encode(password));
+  const sealed = new Uint8Array(nonce.length + ciphertext.length);
+  sealed.set(nonce);
+  sealed.set(ciphertext, nonce.length);
+  return `${passwordEnvelope}${challenge}~${wrappedKey}.${encodeBase64(sealed)}`;
 }

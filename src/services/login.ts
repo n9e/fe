@@ -159,8 +159,9 @@ export const getSsoConfig = function () {
   });
 };
 
-export const getRSAConfig = function () {
+export const getRSAConfig = function (purpose?: string, subject?: string) {
   return request('/api/n9e/auth/rsa-config', {
     method: RequestMethod.Get,
+    params: purpose ? { purpose, subject } : undefined,
   });
 };

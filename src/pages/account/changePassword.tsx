@@ -14,7 +14,8 @@
  * limitations under the License.
  *
  */
-import React from 'react';
+import React, { useContext } from 'react';
+import { CommonStateContext } from '@/App';
 import { Form, Input, Button, message } from 'antd';
 import { getRSAConfig, UpdatePwd } from '@/services/login';
 import { useTranslation } from 'react-i18next';
@@ -25,13 +26,14 @@ import { refreshPasswordPolicyHints } from '@/pages/siteSettings/passwordPolicy'
 export default function ChangePassword() {
   const { t } = useTranslation('account');
   const [form] = Form.useForm();
+  const { profile } = useContext(CommonStateContext);
 
   const modifyPassword = async ({ oldpass, newpass }: { oldpass: string; newpass: string }) => {
     try {
-      const res = await getRSAConfig();
-      const rsa = res.dat || {};
-      const authOldpass = rsa.OpenRSA ? rsaEncryptPassword(oldpass, rsa) : oldpass;
-      const authNewpass = rsa.OpenRSA ? rsaEncryptPassword(newpass, rsa) : newpass;
+      const subject = String(profile.id);
+      const [old, next] = await Promise.all([getRSAConfig('change-old', subject), getRSAConfig('change-new', subject)]);
+      const authOldpass = old.dat.OpenRSA ? rsaEncryptPassword(oldpass, old.dat) : oldpass;
+      const authNewpass = next.dat.OpenRSA ? rsaEncryptPassword(newpass, next.dat) : newpass;
       if (!authOldpass || !authNewpass) {
         message.error(t('siteInfo:passwordPolicy.encryptionFailed'));
         return;

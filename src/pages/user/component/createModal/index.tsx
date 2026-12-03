@@ -59,7 +59,7 @@ const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
       let params = { ...values, contacts: _.mapValues(_.keyBy(values.contacts, 'key'), 'value'), confirm: undefined };
 
       if (action === ActionType.CreateUser) {
-        const res = await getRSAConfig();
+        const res = await getRSAConfig('create', values.username);
         const rsa = res.dat || {};
         const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(values.password, rsa) : values.password;
         if (!authPassWord) {
@@ -106,7 +106,7 @@ const CreateModal: React.FC<ModalProps> = (props: ModalProps) => {
     if (isPasswordForm && userId) {
       let form = passwordRef.current.form;
       const values = await form.validateFields();
-      const res = await getRSAConfig();
+      const res = await getRSAConfig('reset', String(userId));
       const rsa = res.dat || {};
       const authPassWord = rsa.OpenRSA ? rsaEncryptPassword(values.password, rsa) : values.password;
       if (!authPassWord) {

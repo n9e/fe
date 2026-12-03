@@ -10,7 +10,7 @@ export default function PasswordPolicyHint() {
     let generation = 0;
     const refresh = () => {
       const request = ++generation;
-      getPasswordPolicy()
+      getPasswordPolicy(true)
         .then((current) => {
           if (request === generation) setPolicy(current);
         })

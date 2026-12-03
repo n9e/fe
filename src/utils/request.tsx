@@ -237,13 +237,15 @@ request.interceptors.response.use(
           }
         });
     } else if (status === 401 && !_.includes(response.url, '/api/n9e-plus/proxy') && !_.includes(response.url, '/api/n9e/proxy')) {
+      if (options.passiveAuth) {
+        throw { name: 'Unauthorized', message: 'Unauthorized', silence: true, response, status };
+      }
       if (response.url.indexOf('/api/n9e/auth/refresh') > 0) {
         redirectToLogin();
       } else {
         localStorage.getItem('refresh_token')
           ? updateAccessTokenWithLock()
               .then((res) => {
-                console.log('401 err', res);
                 if (res.err) {
                   redirectToLogin();
                 } else {

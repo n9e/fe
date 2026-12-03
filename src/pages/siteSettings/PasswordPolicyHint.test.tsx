@@ -26,4 +26,5 @@ test('an already open form refreshes its requirements after a rejected submissio
   refreshPasswordPolicyHints();
   expect(await screen.findByText('12–32')).toBeInTheDocument();
   expect(screen.queryByText('8–20')).not.toBeInTheDocument();
+  expect(load).toHaveBeenLastCalledWith(true);
 });
