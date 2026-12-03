@@ -118,31 +118,79 @@ const redirectToLogin = () => {
   location.href = combineLoginURL();
 };
 
-/** UpdateAccessToken 请求锁，确保同时只有一个刷新token的请求 */
-let updateAccessTokenPromise: Promise<void> | null = null;
+type AuthSession = {
+  id: symbol;
+  access: string | null;
+  refresh: string | null;
+  pendingWrites: number;
+  flight?: RefreshFlight;
+};
 
-const updateAccessTokenWithLock = () => {
-  // 如果已经有一个请求在进行中，直接返回这个 Promise
-  if (updateAccessTokenPromise) {
-    return updateAccessTokenPromise;
+type RefreshFlight = {
+  promise: Promise<void>;
+  preservePage: boolean;
+  navigationAttached: boolean;
+};
+
+let authSession: AuthSession | undefined;
+
+function readAuthSession(): AuthSession {
+  const access = localStorage.getItem(AccessTokenKey);
+  const refresh = localStorage.getItem('refresh_token');
+  // Only this coordinator can advance a token pair within a session.
+  // Login, logout, and unknown changes from other tabs start a new generation.
+  if (!authSession || authSession.access !== access || authSession.refresh !== refresh) {
+    authSession = { id: Symbol(), access, refresh, pendingWrites: 0 };
+  }
+  return authSession;
+}
+
+function sessionChanged() {
+  return { name: 'Session changed', message: 'Session changed', silence: true };
+}
+
+function refreshSession(session: AuthSession): RefreshFlight {
+  if (session.flight) return session.flight;
+
+  const flight: RefreshFlight = {
+    preservePage: session.pendingWrites > 0,
+    navigationAttached: false,
+    promise: UpdateAccessToken(session.refresh, session.id)
+      .then((res) => {
+        if (readAuthSession() !== session) throw sessionChanged();
+        if (!res?.success || !res.dat?.access_token || !res.dat?.refresh_token) {
+          throw new Error('Session refresh failed');
+        }
+        session.access = res.dat.access_token;
+        session.refresh = res.dat.refresh_token;
+        localStorage.setItem(AccessTokenKey, res.dat.access_token);
+        localStorage.setItem('refresh_token', res.dat.refresh_token);
+      })
+      .finally(() => {
+        session.flight = undefined;
+      }),
+  };
+  session.flight = flight;
+  return flight;
+}
+
+function handleUnauthorized(sessionId: symbol, sentAccess: string | null) {
+  const session = readAuthSession();
+  if (session.id !== sessionId || session.access !== sentAccess) return;
+
+  if (!session.refresh) {
+    if (!session.pendingWrites) redirectToLogin();
+    return;
   }
 
-  // 创建新的 Promise 并执行请求
-  updateAccessTokenPromise = UpdateAccessToken()
-    .then((res) => {
-      if (!res?.success || !res.dat?.access_token || !res.dat?.refresh_token) {
-        throw new Error('Session refresh failed');
-      }
-      localStorage.setItem(AccessTokenKey, res.dat.access_token);
-      localStorage.setItem('refresh_token', res.dat.refresh_token);
-    })
-    .finally(() => {
-      // 请求完成后，清空 Promise 引用
-      updateAccessTokenPromise = null;
-    });
-
-  return updateAccessTokenPromise;
-};
+  const flight = refreshSession(session);
+  if (flight.navigationAttached) return;
+  flight.navigationAttached = true;
+  const navigate = (action: () => void) => {
+    if (!flight.preservePage && session.pendingWrites === 0 && readAuthSession() === session) action();
+  };
+  void flight.promise.then(() => navigate(() => (location.href = `${location.pathname}${location.search}`))).catch(() => navigate(redirectToLogin));
+}
 
 /** 配置request请求时的默认参数 */
 const request = extend({
@@ -151,10 +199,12 @@ const request = extend({
 });
 
 request.interceptors.request.use((url, options) => {
+  const session = readAuthSession();
+  if (options.authSessionId && options.authSessionId !== session.id) throw sessionChanged();
   let headers = {
     ...options.headers,
   };
-  headers['Authorization'] = `Bearer ${localStorage.getItem(AccessTokenKey) || ''}`;
+  headers['Authorization'] = `Bearer ${session.access || ''}`;
   headers['X-Language'] = i18next.language;
   // 仪表盘分享页：把链接上的 __token 透传给所有 API 请求。后端据此匿名放行
   // board 详情与数据查询接口，并把可查数据源收敛到板内引用集合；仪表盘渲染
@@ -168,7 +218,7 @@ request.interceptors.request.use((url, options) => {
   }
   return {
     url: basePrefix + newUrl,
-    options: { ...options, headers, sourcePathname: location.pathname },
+    options: { ...options, headers, authSessionId: session.id, sentAccess: session.access, sourcePathname: location.pathname },
   };
 });
 
@@ -244,15 +294,7 @@ request.interceptors.response.use(
       if (options.passiveAuth) {
         throw { name: 'Unauthorized', message: 'Unauthorized', silence: true, response, status };
       }
-      if (response.url.includes('/api/n9e/auth/refresh') || !localStorage.getItem('refresh_token')) {
-        redirectToLogin();
-      } else {
-        void updateAccessTokenWithLock()
-          .then(() => {
-            location.href = `${location.pathname}${location.search}`;
-          })
-          .catch(redirectToLogin);
-      }
+      handleUnauthorized(options.authSessionId, options.sentAccess);
       throw { name: 'Unauthorized', message: 'Unauthorized', silence: true, response, status };
     } else if (
       status === 403 &&
@@ -365,18 +407,23 @@ request.interceptors.response.use(
 
 /** Retry once after refreshing the session, keeping the current page and form mounted. */
 export async function requestWithSessionRetry<T>(url: string, options: RequestOptionsInit): Promise<T> {
-  const sentToken = localStorage.getItem(AccessTokenKey);
-  const requestOptions = { ...options, passiveAuth: true };
+  const session = readAuthSession();
+  const sentToken = session.access;
+  const requestOptions = { ...options, passiveAuth: true, authSessionId: session.id };
+  session.pendingWrites++;
+  if (session.flight) session.flight.preservePage = true;
   try {
     return await request<T>(url, requestOptions);
   } catch (error) {
-    if (getErrorStatus(error) !== 401 || !localStorage.getItem('refresh_token')) {
-      throw error;
+    if (getErrorStatus(error) !== 401) throw error;
+    if (readAuthSession() !== session) throw sessionChanged();
+    if (!session.refresh) throw error;
+    if (session.access === sentToken) {
+      await refreshSession(session).promise;
     }
-    if (localStorage.getItem(AccessTokenKey) === sentToken) {
-      await updateAccessTokenWithLock();
-    }
-    return request<T>(url, requestOptions);
+    return await request<T>(url, requestOptions);
+  } finally {
+    session.pendingWrites--;
   }
 }
 

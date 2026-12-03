@@ -39,13 +39,14 @@ export const ifShowCaptcha = function () {
 };
 
 // 刷新accessToken
-export const UpdateAccessToken = function () {
+export const UpdateAccessToken = function (refreshToken: string | null, authSessionId: symbol) {
   return request(`/api/n9e/auth/refresh`, {
     method: RequestMethod.Post,
     passiveAuth: true,
+    authSessionId,
     silence: true,
     data: {
-      refresh_token: localStorage.getItem('refresh_token'),
+      refresh_token: refreshToken,
     },
   });
 };
