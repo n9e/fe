@@ -3,7 +3,7 @@ import { Alert, Button, Card, Checkbox, Col, Form, InputNumber, message, Row, Se
 import { useTranslation } from 'react-i18next';
 import { CommonStateContext } from '@/App';
 import { getPasswordPolicy, PasswordPolicy, passwordTypes, refreshPasswordPolicyHints } from './passwordPolicy';
-import { putN9eConfig } from './services';
+import { putPasswordPolicy } from './services';
 
 export default function PasswordPolicySettings() {
   const { t } = useTranslation('siteInfo');
@@ -32,12 +32,17 @@ export default function PasswordPolicySettings() {
   const save = async (value: PasswordPolicy) => {
     setSaving(true);
     try {
-      await putN9eConfig({ ckey: 'password_policy', cval: JSON.stringify(value) });
+      const result = await putPasswordPolicy(JSON.stringify(value));
+      if (result?.success !== true || result.err !== '') {
+        message.error(t('passwordPolicy.saveFailed'));
+        return;
+      }
       setPolicy(value);
       refreshPasswordPolicyHints();
       message.success(t('common:success.save'));
-    } catch {
-      // The request handler displays the server's validation error.
+    } catch (error) {
+      const serverError = (error as { data?: { err?: string } })?.data?.err;
+      message.error(serverError || t('passwordPolicy.saveFailed'));
     } finally {
       setSaving(false);
     }

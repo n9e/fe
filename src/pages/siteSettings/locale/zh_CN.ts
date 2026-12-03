@@ -19,6 +19,7 @@ const zh_CN = {
     requiredTypesHint: '必须包含{{types}}。',
     invalidRange: '最长长度不能小于最短长度。',
     encryptionFailed: '密码加密失败，请刷新页面后重试。',
+    saveFailed: '密码策略保存失败，请重试。',
     loadFailed: '无法读取密码策略。',
     retry: '重试',
     repair: '保存的密码策略无效。请核对表单中的默认规则并保存以修复。',

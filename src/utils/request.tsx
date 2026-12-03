@@ -1,6 +1,6 @@
 /** Request 网络请求工具 更详细的 api 文档: https://github.com/umijs/umi-request */
 import React, { useState } from 'react';
-import Request, { ResponseError, extend } from 'umi-request';
+import Request, { type RequestOptionsInit, ResponseError, extend } from 'umi-request';
 import { notification } from 'antd';
 import _ from 'lodash';
 import { UpdateAccessToken } from '@/services/login';
@@ -119,7 +119,7 @@ const redirectToLogin = () => {
 };
 
 /** UpdateAccessToken 请求锁，确保同时只有一个刷新token的请求 */
-let updateAccessTokenPromise: Promise<any> | null = null;
+let updateAccessTokenPromise: Promise<void> | null = null;
 
 const updateAccessTokenWithLock = () => {
   // 如果已经有一个请求在进行中，直接返回这个 Promise
@@ -130,7 +130,11 @@ const updateAccessTokenWithLock = () => {
   // 创建新的 Promise 并执行请求
   updateAccessTokenPromise = UpdateAccessToken()
     .then((res) => {
-      return res;
+      if (!res?.success || !res.dat?.access_token || !res.dat?.refresh_token) {
+        throw new Error('Session refresh failed');
+      }
+      localStorage.setItem(AccessTokenKey, res.dat.access_token);
+      localStorage.setItem('refresh_token', res.dat.refresh_token);
     })
     .finally(() => {
       // 请求完成后，清空 Promise 引用
@@ -240,26 +244,16 @@ request.interceptors.response.use(
       if (options.passiveAuth) {
         throw { name: 'Unauthorized', message: 'Unauthorized', silence: true, response, status };
       }
-      if (response.url.indexOf('/api/n9e/auth/refresh') > 0) {
+      if (response.url.includes('/api/n9e/auth/refresh') || !localStorage.getItem('refresh_token')) {
         redirectToLogin();
       } else {
-        localStorage.getItem('refresh_token')
-          ? updateAccessTokenWithLock()
-              .then((res) => {
-                if (res.err) {
-                  redirectToLogin();
-                } else {
-                  const { access_token, refresh_token } = res.dat;
-                  localStorage.setItem(AccessTokenKey, access_token);
-                  localStorage.setItem('refresh_token', refresh_token);
-                  location.href = `${location.pathname}${location.search}`;
-                }
-              })
-              .catch(() => {
-                redirectToLogin();
-              })
-          : redirectToLogin();
+        void updateAccessTokenWithLock()
+          .then(() => {
+            location.href = `${location.pathname}${location.search}`;
+          })
+          .catch(redirectToLogin);
       }
+      throw { name: 'Unauthorized', message: 'Unauthorized', silence: true, response, status };
     } else if (
       status === 403 &&
       // 只有这两组接口的 403 才接管整页。这正是改造前会整页跳 /403 的那一组，
@@ -368,6 +362,23 @@ request.interceptors.response.use(
     global: false,
   },
 );
+
+/** Retry once after refreshing the session, keeping the current page and form mounted. */
+export async function requestWithSessionRetry<T>(url: string, options: RequestOptionsInit): Promise<T> {
+  const sentToken = localStorage.getItem(AccessTokenKey);
+  const requestOptions = { ...options, passiveAuth: true };
+  try {
+    return await request<T>(url, requestOptions);
+  } catch (error) {
+    if (getErrorStatus(error) !== 401 || !localStorage.getItem('refresh_token')) {
+      throw error;
+    }
+    if (localStorage.getItem(AccessTokenKey) === sentToken) {
+      await updateAccessTokenWithLock();
+    }
+    return request<T>(url, requestOptions);
+  }
+}
 
 export function buildWorkspaceHeaders(workspaceId?: number | string) {
   if (workspaceId === undefined || workspaceId === null || workspaceId === '') return undefined;

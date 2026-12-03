@@ -1,4 +1,4 @@
-import request from '@/utils/request';
+import request, { requestWithSessionRetry } from '@/utils/request';
 import { RequestMethod } from '@/store/common';
 import { N9E_PATHNAME } from '@/utils/constant';
 
@@ -16,3 +16,10 @@ export const putN9eConfig = function (data: { ckey: string; cval: string }) {
     data,
   });
 };
+
+export const putPasswordPolicy = (cval: string) =>
+  requestWithSessionRetry<{ err: string; success: boolean }>('/api/n9e/config', {
+    method: RequestMethod.Put,
+    data: { ckey: 'password_policy', cval },
+    silence: true,
+  });

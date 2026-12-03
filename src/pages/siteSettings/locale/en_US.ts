@@ -19,6 +19,7 @@ const en_US = {
     requiredTypesHint: 'You must include {{types}}.',
     invalidRange: 'The maximum length must be at least the minimum length.',
     encryptionFailed: 'Unable to encrypt the password. Refresh the page and try again.',
+    saveFailed: 'The password policy could not be saved. Try again.',
     loadFailed: 'Unable to load the password policy.',
     retry: 'Retry',
     repair: 'The saved policy is invalid. Review the defaults and save a valid policy to repair it.',
