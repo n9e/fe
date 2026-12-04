@@ -82,7 +82,26 @@ const fr_FR = {
   prom_status_link: 'État',
   prom_status_tip: 'Voir l’exécution et la compilation de ce Prometheus',
   prom_status_open: 'Ouvrir dans une nouvelle fenêtre',
+  engine_clusters: 'Clusters de moteurs',
   form: {
+    deployment_mode: 'Mode de déploiement',
+    default_mode: 'Mode par défaut',
+    edge_mode: 'Mode edge',
+    default_mode_tip: 'Le centre et le cluster de moteurs associé utilisent la même adresse de requête.',
+    edge_mode_tip:
+      'Pour les sources de données déployées dans un centre périphérique. Les moteurs d’alerte périphériques utilisent l’adresse interne pour exécuter les règles d’alerte et d’enregistrement ; si le centre ne peut pas s’y connecter directement, activez « Requêtes via la périphérie » afin que le « Cluster de moteurs associé » sélectionné relaie les requêtes du centre.',
+    es_edge_mode_tip:
+      'Pour Elasticsearch déployé dans un centre périphérique. Configurez une ou plusieurs URL internes pour les moteurs d’alerte périphériques ; si le centre ne peut pas s’y connecter directement, activez « Requêtes via la périphérie » afin que le « Cluster de moteurs associé » sélectionné relaie les requêtes du centre.',
+    edge_mode_doc: 'Guide du mode périphérique',
+    center_url: 'URL du centre',
+    internal_url: 'URL interne',
+    doris_center_addr: 'Adresse FE MySQL du centre',
+    doris_internal_addr: 'Adresse interne FE MySQL',
+    edge_address_required: 'Saisissez une adresse interne accessible depuis le « Cluster de moteurs associé » sélectionné',
+    es_edge_query_tip:
+      'Lorsque cette option est activée, les requêtes du centre sont exécutées via le « Cluster de moteurs associé » ci-dessous. Saisissez au moins une URL interne (nœud ou répartiteur de charge) et choisissez un cluster pouvant y accéder dans « Cluster de moteurs associé ».',
+    edge_query_tip:
+      'Lorsque cette option est activée, les requêtes du centre sont exécutées via le « Cluster de moteurs associé » ci-dessous. Saisissez l’adresse interne et choisissez un cluster pouvant y accéder dans « Cluster de moteurs associé ».',
     advanced_settings: 'Réglages avancés',
     other: 'Autres',
     name: 'Nom',
@@ -101,14 +120,19 @@ const fr_FR = {
     no: 'Non',
     headers: 'En-têtes HTTP personnalisés',
     description: 'Remarque',
-    cluster: "Cluster du moteur d'alerte associé",
-    cluster_tip:
-      "Dans une architecture à plusieurs centres de données, il arrive que plusieurs clusters du moteur d'alerte coexistent. Une source hébergée dans un centre edge doit être associée au cluster du même centre. S'il n'y en a qu'un, laissez la valeur par défaut",
-    cluster_confirm: "Cette source de données n'est associée à aucun cluster du moteur d'alerte et ne peut donc pas servir aux alertes. Faire l'association maintenant ?",
+    cluster: 'Cluster de moteurs associé',
+    cluster_tip: "Utilisé pour les alertes. Si cette source de données n'est pas utilisée pour les alertes, sélectionnez no_assigned_engine.",
+    edge_mode_cluster_tip:
+      "Utilisé pour les alertes. Sélectionnez le cluster périphérique du même centre de données pouvant accéder à l'adresse interne. S'il n'est pas utilisé pour les alertes, sélectionnez no_assigned_engine.",
+    edge_cluster_tip:
+      "Lorsque les requêtes via la périphérie sont activées, les requêtes et les alertes passent par le cluster périphérique sélectionné. Choisissez un cluster pouvant accéder à l'adresse interne.",
+    cluster_confirm: 'Aucun cluster de moteurs n’est associé à cette source de données. Les règles d’alerte qui l’utilisent ne peuvent pas s’exécuter. Associer un cluster ?',
     cluster_confirm_ok: 'Ne pas associer',
     cluster_confirm_cancel: 'Associer',
-    cluster_not_found:
-      "Le moteur d'alerte associé est désactivé : les alertes de cette source ne fonctionnent plus. Vérifiez sa configuration ou associez la source à un autre moteur",
+    cluster_not_found: 'Le cluster de moteurs associé est introuvable. Vérifiez la configuration du moteur ou sélectionnez un autre cluster.',
+    unassociated_clusters: 'Certaines sources de données ne sont associées à aucun cluster de moteurs',
+    edge_query: 'Requêtes via la périphérie',
+    edge_cluster_required: 'Sélectionnez un cluster de moteurs pour activer les requêtes via la périphérie',
     protocol: 'Protocole',
     secure_connection: 'Connexion sécurisée (SSL/TLS)',
     url_no_spaces_msg: "L'URL ne doit pas contenir d'espaces",
@@ -118,8 +142,7 @@ const fr_FR = {
     prom: {
       write_addr_tip: "Adresse de réécriture des données produites par les règles d'enregistrement ; voici des exemples de configuration courants",
       read_addr: 'Adresse interne de la base temporelle',
-      read_addr_tip:
-        "Utile lorsque le moteur d'alerte est déployé dans un centre de données edge. Si ce champ est renseigné, n9e-edge s'en sert pour joindre la base temporelle ; sinon il utilise l'URL ci-dessus",
+      read_addr_tip: 'Le cluster périphérique utilise cette adresse pour les règles d’alerte. Laissez-la vide pour utiliser l’URL du centre.',
       url_tip: "Exemples de configuration de bases temporelles compatibles avec l'API de requête Prometheus :",
       help_content: "Pas encore de base temporelle ? Suivez le <a>guide d'installation</a>",
       prom_installation_title: "Guide d'installation",

@@ -334,11 +334,10 @@ export default function index(props: IProps) {
                       }
                     >
                       <span>
-                        <WarningOutlined /> {t('invalid_datasource_tip_1')}
+                        <WarningOutlined /> {t('datasourceManage:form.unassociated_clusters')}
                       </span>
                     </Tooltip>
 
-                    <span className='pl-2'>{t('invalid_datasource_tip_2')}</span>
                     <a
                       className='pl-2'
                       onClick={(e) => {

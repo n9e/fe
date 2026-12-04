@@ -82,7 +82,26 @@ const id_ID = {
   prom_status_link: 'Status',
   prom_status_tip: 'Lihat informasi runtime dan build Prometheus ini',
   prom_status_open: 'Buka di jendela baru',
+  engine_clusters: 'Kluster engine',
   form: {
+    deployment_mode: 'Mode penerapan',
+    default_mode: 'Mode default',
+    edge_mode: 'Mode edge',
+    default_mode_tip: 'Pusat dan kluster engine yang terkait menggunakan alamat kueri yang sama.',
+    edge_mode_tip:
+      'Untuk sumber data yang diterapkan di pusat data edge. Engine alert edge menggunakan alamat internal untuk menjalankan aturan alert dan recording; jika pusat tidak dapat terhubung langsung, aktifkan “Kueri melalui Edge” agar “Kluster engine terkait” yang dipilih memproksi kueri dari pusat.',
+    es_edge_mode_tip:
+      'Untuk Elasticsearch yang diterapkan di pusat data edge. Atur satu atau beberapa URL internal untuk engine alert edge; jika pusat tidak dapat terhubung langsung, aktifkan “Kueri melalui Edge” agar “Kluster engine terkait” yang dipilih memproksi kueri dari pusat.',
+    edge_mode_doc: 'Panduan mode Edge',
+    center_url: 'URL pusat',
+    internal_url: 'URL internal',
+    doris_center_addr: 'Alamat FE MySQL pusat',
+    doris_internal_addr: 'Alamat internal FE MySQL',
+    edge_address_required: 'Masukkan alamat internal yang dapat dijangkau oleh “Kluster engine terkait” yang dipilih',
+    es_edge_query_tip:
+      'Jika opsi ini diaktifkan, kueri dari pusat dijalankan melalui “Kluster engine terkait” di bawah. Masukkan minimal satu URL internal (node atau load balancer), lalu pilih kluster yang dapat menjangkaunya pada “Kluster engine terkait”.',
+    edge_query_tip:
+      'Jika opsi ini diaktifkan, kueri dari pusat dijalankan melalui “Kluster engine terkait” di bawah. Masukkan alamat internal, lalu pilih kluster yang dapat menjangkaunya pada “Kluster engine terkait”.',
     advanced_settings: 'Pengaturan lanjutan',
     other: 'Lainnya',
     name: 'Nama',
@@ -101,14 +120,19 @@ const id_ID = {
     no: 'Tidak',
     headers: 'Header HTTP khusus',
     description: 'Catatan',
-    cluster: 'Kluster engine alert terkait',
-    cluster_tip:
-      'Pada arsitektur multi-pusat data, kadang ada beberapa kluster engine alert. Sumber data di pusat data edge harus dikaitkan dengan kluster engine alert di pusat data yang sama. Bila hanya ada satu kluster, biarkan nilai bawaannya',
-    cluster_confirm: 'Sumber data ini belum dikaitkan dengan kluster engine alert sehingga tidak bisa dipakai untuk alert. Kaitkan sekarang?',
+    cluster: 'Kluster engine terkait',
+    cluster_tip: 'Digunakan untuk alerting. Jika sumber data ini tidak digunakan untuk alerting, pilih no_assigned_engine.',
+    edge_mode_cluster_tip:
+      'Digunakan untuk alerting. Pilih kluster Edge di pusat data yang sama yang dapat mengakses alamat internal. Jika tidak digunakan untuk alerting, pilih no_assigned_engine.',
+    edge_cluster_tip:
+      'Dengan kueri melalui Edge diaktifkan, kueri data dan alerting dijalankan melalui kluster Edge yang dipilih. Pilih kluster yang dapat mengakses alamat internal.',
+    cluster_confirm: 'Sumber data ini belum dikaitkan dengan kluster engine. Aturan alert yang menggunakannya tidak dapat dijalankan. Kaitkan kluster?',
     cluster_confirm_ok: 'Jangan kaitkan',
     cluster_confirm_cancel: 'Kaitkan sekarang',
-    cluster_not_found:
-      'Engine alert yang dikaitkan sudah dinonaktifkan, sehingga alert dari sumber data ini tidak berjalan. Periksa konfigurasi engine alert atau kaitkan sumber data ini ke engine lain',
+    cluster_not_found: 'Kluster engine terkait tidak ditemukan. Periksa konfigurasi engine atau pilih kluster lain.',
+    unassociated_clusters: 'Ada sumber data yang belum dikaitkan dengan kluster engine',
+    edge_query: 'Kueri melalui Edge',
+    edge_cluster_required: 'Pilih kluster engine saat kueri melalui Edge diaktifkan',
     protocol: 'Protokol',
     secure_connection: 'Koneksi aman (SSL/TLS)',
     url_no_spaces_msg: 'URL tidak boleh memuat spasi',
@@ -118,8 +142,7 @@ const id_ID = {
     prom: {
       write_addr_tip: 'Alamat tulis balik untuk data dari recording rule; berikut contoh konfigurasi basis data deret waktu yang umum',
       read_addr: 'Alamat internal basis data deret waktu',
-      read_addr_tip:
-        'Biasanya dipakai saat engine alert ditempatkan di pusat data edge. Bila field ini diisi, n9e-edge memakainya untuk mengakses basis data deret waktu; bila kosong, n9e-edge memakai URL di atas',
+      read_addr_tip: 'Kluster edge menggunakan alamat ini untuk aturan alert. Kosongkan untuk menggunakan URL pusat.',
       url_tip: 'Contoh konfigurasi basis data deret waktu yang umum, kompatibel dengan API kueri Prometheus:',
       help_content: 'Belum punya basis data deret waktu? Ikuti <a>panduan pemasangan</a> untuk menyiapkannya',
       prom_installation_title: 'Panduan pemasangan',
