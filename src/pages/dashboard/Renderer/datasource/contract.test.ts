@@ -177,6 +177,42 @@ describe('dashboard unified query contract', () => {
     expect(query).not.toHaveProperty('values');
   });
 
+  it('serializes Elasticsearch distinct_count metric value to v2 query-batch payload', () => {
+    const request = buildDashboardQueryRequest({
+      time: {
+        start: moment('2026-07-24T00:00:00.000Z'),
+        end: moment('2026-07-24T01:00:00.000Z'),
+      },
+      targets: [
+        {
+          refId: 'A',
+          kind: 'query',
+          datasource: { cate: 'elasticsearch', id: 12 },
+          query: {
+            index_type: 'index',
+            index: 'application-*',
+            date_field: '@timestamp',
+            values: [{ func: 'distinct_count', field: 'user_id' }],
+          },
+        },
+      ],
+      datasourceList: [],
+    });
+
+    expect(request.queries).toHaveLength(1);
+    expect(request.queries[0]).toMatchObject({
+      kind: 'query',
+      ref_id: 'A',
+      datasource: { cate: 'elasticsearch', id: 12 },
+      result_type: 'time_series',
+      query: {
+        index: 'application-*',
+        date_field: '@timestamp',
+        value: { func: 'distinct_count', field: 'user_id' },
+      },
+    });
+  });
+
   it.each([
     ['mysql', { query: 'SELECT ts, value FROM metrics' }],
     ['ck', { query: 'SELECT ts, value FROM metrics' }],
