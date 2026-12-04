@@ -52,7 +52,7 @@ const ja_JP = {
     http: 'HTTP 設定',
     smtp: 'SMTP 設定',
     script: 'Script 設定',
-    flashduty: 'FlashDuty 設定',
+    flashduty: 'Flashduty 設定',
     pagerduty: 'PagerDuty 設定',
     dingtalkapp: 'DingTalk アプリ設定',
     wecomapp: '企業微信アプリ設定',
@@ -114,7 +114,7 @@ const ja_JP = {
     timeout: 'タイムアウト (単位: ミリ秒)',
   },
   flashduty_request_config: {
-    title: 'FlashDuty',
+    title: 'Flashduty',
     integration_url: 'URL',
     integration_url_tip:
       'ここに入力されるのは、Flashduty 統合センターによって作成された統合アドレスです。これは https://console.flashcat.cloud/settings/source/alert/add/n9e で作成できます',
@@ -319,7 +319,7 @@ const ja_JP = {
     bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
-    flashduty: 'FlashDuty',
+    flashduty: 'Flashduty',
     callback: 'コールバック',
     email: 'メール',
     dingtalk: 'DingTalk',

@@ -52,7 +52,7 @@ const ru_RU = {
     http: 'Настройка HTTP',
     smtp: 'Настройка SMTP',
     script: 'Настройка Script',
-    flashduty: 'Настройка FlashDuty',
+    flashduty: 'Настройка Flashduty',
     pagerduty: 'Настройка PagerDuty',
     dingtalkapp: 'Настройка DingTalk App',
     wecomapp: 'Настройка WeCom App',
@@ -116,7 +116,7 @@ const ru_RU = {
     timeout: 'Тайм-аут (мс)',
   },
   flashduty_request_config: {
-    title: 'FlashDuty',
+    title: 'Flashduty',
     integration_url: 'URL',
     integration_url_tip:
       'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на https://console.flashcat.cloud/settings/source/alert/add/n9e',
@@ -323,7 +323,7 @@ const ru_RU = {
     bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
-    flashduty: 'FlashDuty',
+    flashduty: 'Flashduty',
     callback: 'Обратный вызов',
     email: 'Электронная почта',
     dingtalk: 'DingTalk',

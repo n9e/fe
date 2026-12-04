@@ -52,7 +52,7 @@ const es_ES = {
     http: 'Configuración HTTP',
     smtp: 'Configuración SMTP',
     script: 'Configuración del script',
-    flashduty: 'Configuración de FlashDuty',
+    flashduty: 'Configuración de Flashduty',
     pagerduty: 'Configuración de PagerDuty',
     dingtalkapp: 'Configuración de la aplicación de DingTalk',
     wecomapp: 'Configuración de la aplicación de WeCom',
@@ -115,7 +115,7 @@ const es_ES = {
     timeout: 'Tiempo de espera (milisegundos)',
   },
   flashduty_request_config: {
-    title: 'FlashDuty',
+    title: 'Flashduty',
     integration_url: 'URL',
     integration_url_tip:
       'Introduce aquí la dirección de integración creada en el centro de Flashduty; puedes generarla en https://console.flashcat.cloud/settings/source/alert/add/n9e',
@@ -320,7 +320,7 @@ const es_ES = {
     bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
-    flashduty: 'FlashDuty',
+    flashduty: 'Flashduty',
     callback: 'Callback',
     email: 'Correo electrónico',
     dingtalk: 'DingTalk',
