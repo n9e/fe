@@ -128,11 +128,20 @@ export function getSeriesQuery(target: ElasticsearchQuery, intervalkey: string) 
       }
       case 'terms': {
         aggField = aggDef.field;
+        let orderBy = aggDef.order_by || '_key';
+        const sortMetric = target.values.find((value) => value.func === 'distinct_count' && orderBy === `distinct_count ${value.field}`);
+        if (sortMetric) {
+          // terms sorts across the whole bucket. Its per-time-bucket metric is below a multi-bucket date_histogram.
+          // Dots in a field name are separators in an ES order path. Keep the display name on the time series.
+          if (/[.>\[\]]/.test(orderBy)) orderBy = 'order_metric';
+          if (orderBy === target.group_by[i + 1]?.field) orderBy += '_';
+          esAgg.aggs = { [orderBy]: { cardinality: { field: sortMetric.field } } };
+        }
         esAgg['terms'] = {
           field: aggDef.field,
           size: aggDef.size || 10,
           order: {
-            [aggDef.order_by || '_key']: aggDef.order || 'desc',
+            [orderBy]: aggDef.order || 'desc',
           },
           min_doc_count: aggDef.min_doc_count || 1,
         };
@@ -147,7 +156,7 @@ export function getSeriesQuery(target: ElasticsearchQuery, intervalkey: string) 
     nestedAggs = esAgg;
   }
 
-  nestedAggs.aggs = {};
+  nestedAggs.aggs ??= {};
   let metric;
 
   for (let i = 0; i < target.values.length; i++) {

@@ -1,67 +1,48 @@
-import _ from 'lodash';
-import { typeMap } from '@/pages/explorer/Elasticsearch/utils';
+import type { ESFieldCapabilities } from '@/pages/explorer/Elasticsearch/services';
 import type { ElasticsearchSelectOption } from '../types';
 
-export interface ESFullField {
-  name: string;
-  type: string;
-  fielddata?: boolean;
-  fields?: Record<string, { type?: string }>;
-}
+const numericTypes = new Set(['byte', 'short', 'integer', 'long', 'unsigned_long', 'half_float', 'float', 'double', 'scaled_float']);
+const cardinalityTypes = new Set([
+  ...numericTypes,
+  'keyword',
+  'constant_keyword',
+  'wildcard',
+  'text',
+  'string',
+  'boolean',
+  'date',
+  'date_nanos',
+  'ip',
+  'geo_point',
+  'integer_range',
+  'float_range',
+  'long_range',
+  'double_range',
+  'date_range',
+  'ip_range',
+  'version',
+  'murmur3',
+  'flattened',
+]);
 
-const NON_AGGREGATABLE_TYPES = new Set(['nested', 'object', 'flattened', 'binary', 'dense_vector', 'geo_shape', 'completion']);
+export function buildESValueFieldOptions(fields: ESFieldCapabilities) {
+  const numericOptions: ElasticsearchSelectOption[] = [];
+  const distinctCountOptions: ElasticsearchSelectOption[] = [];
+  const nonNumericFields = new Set<string>();
 
-export function buildESValueFieldOptions(allFields: ESFullField[]): {
-  numericOptions: ElasticsearchSelectOption[];
-  distinctCountOptions: ElasticsearchSelectOption[];
-} {
-  const fieldsByName = new Map<string, ESFullField[]>();
-  _.forEach(allFields, (field) => {
-    if (!field?.name) return;
-    const list = fieldsByName.get(field.name) || [];
-    list.push(field);
-    fieldsByName.set(field.name, list);
-  });
-
-  const numericNames: string[] = [];
-  const distinctCountNames: string[] = [];
-
-  _.forEach(allFields, (field) => {
-    if (!field?.name) return;
-
-    if (typeMap[field.type] === 'number') {
-      numericNames.push(field.name);
+  // Field caps lists real multi-fields separately and reports eligibility across all matching indices.
+  for (const name of Object.keys(fields).sort()) {
+    const capabilities = Object.values(fields[name]);
+    if (!capabilities.length || capabilities.some((field) => field.metadata_field)) continue;
+    const aggregatable = capabilities.every((field) => field.aggregatable);
+    if (aggregatable && capabilities.every(({ type }) => numericTypes.has(type) || type === 'histogram')) {
+      numericOptions.push({ value: name });
+    } else {
+      nonNumericFields.add(name);
     }
-
-    if (NON_AGGREGATABLE_TYPES.has(field.type)) {
-      return;
+    if (aggregatable && capabilities.every(({ type }) => cardinalityTypes.has(type))) {
+      distinctCountOptions.push({ value: name });
     }
-
-    // `text` fields reject cardinality aggregations unless fielddata is explicitly enabled.
-    if (field.type === 'text' && !field.fielddata) {
-      return;
-    }
-
-    // `mappingsToFullFields` fabricates `<field>.keyword` for pure `type: "keyword"` fields
-    // (rewritten to `type: "string"` without `fields.keyword`). Drop that fabricated sibling
-    // so selecting it does not silently return 0, while keeping real `text.keyword` multi-fields.
-    if (field.name.endsWith('.keyword')) {
-      const parentName = field.name.slice(0, -'.keyword'.length);
-      const parents = fieldsByName.get(parentName);
-      if (parents && parents.length > 0) {
-        const hasRealKeywordSubfield = parents.some((p) => Boolean(p.fields?.keyword) || p.type === 'text');
-        const isPureKeywordParent = parents.some((p) => p.type === 'string' && !p.fields?.keyword);
-        if (isPureKeywordParent && !hasRealKeywordSubfield) {
-          return;
-        }
-      }
-    }
-
-    distinctCountNames.push(field.name);
-  });
-
-  return {
-    numericOptions: _.map(_.sortBy(_.uniq(numericNames)), (value) => ({ value })),
-    distinctCountOptions: _.map(_.sortBy(_.uniq(distinctCountNames)), (value) => ({ value })),
-  };
+  }
+  return { numericOptions, distinctCountOptions, nonNumericFields };
 }

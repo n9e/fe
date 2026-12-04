@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Form, Row, Col, Input, Select, AutoComplete } from 'antd';
+import type { SelectProps } from 'antd';
 import type { FormListFieldData } from 'antd/lib/form/FormList';
 import { PlusCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { useDebounceFn } from 'ahooks';
-import { getFullFields } from '@/pages/explorer/Elasticsearch/services';
+import { getFieldCapabilities } from '@/pages/explorer/Elasticsearch/services';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
-import { generateQueryName, generateQueryNameByIndex } from '@/components/QueryName/utils';
-import type { ElasticsearchSelectOption } from '../types';
+import { generateQueryNameByIndex } from '@/components/QueryName/utils';
 import { buildESValueFieldOptions } from './utils';
 
 interface IProps {
@@ -20,7 +19,8 @@ interface IProps {
   valueRefVisible?: boolean;
 }
 
-const functions = ['count', 'distinct_count', 'avg', 'sum', 'max', 'min', 'p90', 'p95', 'p99', 'rawData'];
+const numericFunctions = ['avg', 'sum', 'max', 'min', 'p90', 'p95', 'p99'];
+const functions = ['count', 'distinct_count', ...numericFunctions, 'rawData'];
 const functionsLabelMap = {
   count: 'count',
   distinct_count: 'distinct_count',
@@ -34,48 +34,60 @@ const functionsLabelMap = {
   rawData: 'raw data',
 };
 
+function MetricFunctionSelect({ fieldPath, nonNumericFields, onChange, ...props }: SelectProps<string> & { fieldPath: (string | number)[]; nonNumericFields?: Set<string> }) {
+  const form = Form.useFormInstance();
+  const fieldToCheck = useRef<string>();
+  useEffect(() => {
+    const field = fieldToCheck.current;
+    if (!field || !nonNumericFields) return;
+    fieldToCheck.current = undefined;
+    // The user may have edited the field while its capabilities were loading.
+    if (nonNumericFields.has(field) && form.getFieldValue(fieldPath) === field) {
+      form.setFields([{ name: fieldPath, value: undefined }]);
+    }
+  }, [form, fieldPath, nonNumericFields, props.value]);
+
+  return (
+    <Select
+      {...props}
+      style={{ width: '100%' }}
+      onChange={(func, option) => {
+        fieldToCheck.current = numericFunctions.includes(func) ? form.getFieldValue(fieldPath) : undefined;
+        onChange?.(func, option);
+      }}
+    >
+      {functions.map((func) => (
+        <Select.Option key={func} value={func}>
+          {functionsLabelMap[func]}
+        </Select.Option>
+      ))}
+    </Select>
+  );
+}
+
 export default function index({ prefixField = {} as FormListFieldData, prefixFields = [], prefixNameField = [], datasourceValue, index, valueRefVisible = true }: IProps) {
   const { t } = useTranslation('datasource');
   const [search, setSearch] = useState('');
-  const [fieldsOptions, setFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
-  const [allFieldsOptions, setAllFieldsOptions] = useState<ElasticsearchSelectOption[]>([]);
-  const requestIdRef = useRef(0);
+  const [options, setOptions] = useState<ReturnType<typeof buildESValueFieldOptions>>();
   const restPrefixField = _.omit(prefixField, 'key');
-  const { run, cancel } = useDebounceFn(
-    () => {
-      const currentRequestId = ++requestIdRef.current;
-      getFullFields(datasourceValue, index, {
-        includeSubFields: true,
-      })
-        .then((res) => {
-          if (currentRequestId !== requestIdRef.current) return;
-          const { numericOptions, distinctCountOptions } = buildESValueFieldOptions(res.allFields);
-          setFieldsOptions(numericOptions);
-          setAllFieldsOptions(distinctCountOptions);
-        })
-        .catch(() => {
-          if (currentRequestId !== requestIdRef.current) return;
-          setFieldsOptions([]);
-          setAllFieldsOptions([]);
-        });
-    },
-    {
-      wait: 500,
-    },
-  );
 
   useEffect(() => {
-    if (datasourceValue && index) {
-      run();
-    } else {
-      requestIdRef.current += 1;
-      cancel();
-      setFieldsOptions([]);
-      setAllFieldsOptions([]);
-    }
+    setOptions(undefined);
+    if (!datasourceValue || !index) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      getFieldCapabilities(datasourceValue, index)
+        .then((fields) => {
+          if (!active) return;
+          setOptions(buildESValueFieldOptions(fields));
+        })
+        .catch(() => {
+          if (active) setOptions(undefined);
+        });
+    }, 500);
     return () => {
-      requestIdRef.current += 1;
-      cancel();
+      active = false;
+      clearTimeout(timer);
     };
   }, [datasourceValue, index]);
 
@@ -133,9 +145,11 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
                               <Input.Group>
                                 {valueRefVisible && <span className='ant-input-group-addon'>{generateQueryNameByIndex(index)}</span>}
                                 <Form.Item {...restField} name={[field.name, 'func']}>
-                                  <Select
-                                    style={{ width: '100%' }}
+                                  <MetricFunctionSelect
+                                    fieldPath={[...prefixFields, ...prefixNameField, 'query', 'values', field.name, 'field']}
+                                    nonNumericFields={options?.nonNumericFields}
                                     onChange={(val) => {
+                                      setSearch('');
                                       if (val === 'rawData') {
                                         setFields([
                                           {
@@ -153,13 +167,7 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
                                         ]);
                                       }
                                     }}
-                                  >
-                                    {functions.map((func) => (
-                                      <Select.Option key={func} value={func}>
-                                        {functionsLabelMap[func]}
-                                      </Select.Option>
-                                    ))}
-                                  </Select>
+                                  />
                                 </Form.Item>
                               </Input.Group>
                             </Col>
@@ -168,7 +176,7 @@ export default function index({ prefixField = {} as FormListFieldData, prefixFie
                                 <InputGroupWithFormItem label='Field key' labelWidth={80}>
                                   <Form.Item {...restField} name={[field.name, 'field']} rules={[{ required: true, message: t('dashboard:query.es.field_key_msg') }]}>
                                     <AutoComplete
-                                      options={_.filter(func === 'distinct_count' ? allFieldsOptions : fieldsOptions, (item) => {
+                                      options={_.filter(func === 'distinct_count' ? options?.distinctCountOptions : options?.numericOptions, (item) => {
                                         if (search) {
                                           return item.value.includes(search);
                                         }

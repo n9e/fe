@@ -1,39 +1,28 @@
-/**
- * @jest-environment jsdom
- */
-import { mappingsToFullFields } from '@/pages/explorer/Elasticsearch/utils';
 import { buildESValueFieldOptions } from './utils';
 
 describe('buildESValueFieldOptions', () => {
-  it('excludes text fields from numeric options and fabricated .keyword from pure keyword fields', () => {
-    const mappings: any = {
-      'logs-2026': {
-        mappings: {
-          properties: {
-            latency: { type: 'long' },
-            rate: { type: 'double' },
-            '@timestamp': { type: 'date' },
-            user_id: { type: 'keyword' },
-            message: {
-              type: 'text',
-              fields: {
-                keyword: { type: 'keyword', ignore_above: 256 },
-              },
-            },
-            tag_with_fielddata: { type: 'text', fielddata: true },
-            items: { type: 'nested' },
-          },
-        },
-      },
-    };
+  it('offers eligible real fields independently for numeric and cardinality aggregations', () => {
+    const { numericOptions, distinctCountOptions } = buildESValueFieldOptions({
+      latency: { long: { type: 'long', aggregatable: true } },
+      rate: { double: { type: 'double', aggregatable: true } },
+      '@timestamp': { date: { type: 'date', aggregatable: true } },
+      user_id: { keyword: { type: 'keyword', aggregatable: true } },
+      message: { text: { type: 'text', aggregatable: false } },
+      'message.keyword': { keyword: { type: 'keyword', aggregatable: true } },
+      tag_with_fielddata: { text: { type: 'text', aggregatable: true } },
+      items: { nested: { type: 'nested', aggregatable: false } },
+      location: { geo_point: { type: 'geo_point', aggregatable: true } },
+      duration_histogram: { histogram: { type: 'histogram', aggregatable: true } },
+      // _field_caps reports aggregatable=false for a keyword with doc_values=false.
+      session_id: { keyword: { type: 'keyword', aggregatable: false } },
+      _index: { keyword: { type: 'keyword', aggregatable: true, metadata_field: true } },
+    });
 
-    const allFields = mappingsToFullFields(mappings, { includeSubFields: true });
-    const { numericOptions, distinctCountOptions } = buildESValueFieldOptions(allFields);
-
-    expect(numericOptions).toEqual([{ value: 'latency' }, { value: 'rate' }]);
+    expect(numericOptions).toEqual([{ value: 'duration_histogram' }, { value: 'latency' }, { value: 'rate' }]);
     expect(distinctCountOptions).toEqual([
       { value: '@timestamp' },
       { value: 'latency' },
+      { value: 'location' },
       { value: 'message.keyword' },
       { value: 'rate' },
       { value: 'tag_with_fielddata' },
@@ -41,13 +30,13 @@ describe('buildESValueFieldOptions', () => {
     ]);
   });
 
-  it('keeps .keyword when a parent field is text with keyword subfield', () => {
-    const { distinctCountOptions } = buildESValueFieldOptions([
-      { name: 'service', type: 'string' },
-      { name: 'service', type: 'text', fields: { keyword: { type: 'keyword' } } },
-      { name: 'service.keyword', type: 'keyword' },
-    ]);
-
-    expect(distinctCountOptions).toEqual([{ value: 'service' }, { value: 'service.keyword' }]);
+  it.each([true, false])('keeps the real subfield when indices have different mappings (keyword first: %p)', (keywordFirst) => {
+    const keyword = { keyword: { type: 'keyword', aggregatable: true, indices: ['logs-old'] } };
+    const text = { text: { type: 'text', aggregatable: false, indices: ['logs-new'] } };
+    const { distinctCountOptions } = buildESValueFieldOptions({
+      service: keywordFirst ? { ...keyword, ...text } : { ...text, ...keyword },
+      'service.keyword': { keyword: { type: 'keyword', aggregatable: true } },
+    });
+    expect(distinctCountOptions).toEqual([{ value: 'service.keyword' }]);
   });
 });
