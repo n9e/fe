@@ -86,7 +86,7 @@ function getDatasourceQueryPayload(target: ITarget, cate: string, options: Build
     payload.value = value as JsonValue;
     delete payload.values;
   }
-  if (isElasticsearch) {
+  if (isElasticsearch && payload.syntax !== 'sql') {
     const interval = typeof payload.interval === 'number' ? payload.interval : null;
     const unit = getEsIntervalUnit(payload.interval_unit);
     payload.interval = normalizeInterval(parseRange(options.effectiveRange), interval, unit) ?? 60;
@@ -214,7 +214,7 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
               cate: datasource.cate,
               id: resolvedDatasourceId,
             },
-            result_type: inferTargetResultType(target),
+            result_type: inferTargetResultType({ query: queryPayload, resultType: target.resultType }, datasource.cate),
             query: queryPayload,
           },
         ];
@@ -238,7 +238,7 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
           cate: datasource.cate,
           id: resolvedDatasourceId,
         },
-        result_type: inferTargetResultType(target),
+        result_type: inferTargetResultType(target, datasource.cate),
         query: queryPayload,
       },
     ];
