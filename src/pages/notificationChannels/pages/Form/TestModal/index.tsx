@@ -449,7 +449,7 @@ export default function TestModal(props: Props) {
         )}
         {view === 'result' && (
           <Result
-            status={result?.success ? 'success' : 'error'}
+            status={result?.success ? (isFlashduty ? 'info' : 'success') : 'error'}
             title={result?.success ? t(isFlashduty ? 'flashduty_request_config.request_sent' : 'test.result_success') : t('test.result_failed')}
             subTitle={
               result?.success ? (

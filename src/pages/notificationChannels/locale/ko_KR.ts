@@ -114,7 +114,12 @@ const ko_KR = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip: 'Flashduty 통합 센터에서 만든 통합 주소를 적습니다. https://console.flashcat.cloud/settings/source/alert/add/n9e 에서 만들 수 있습니다',
+    integration_url_tip: '통합 키를 포함한 전체 푸시 URL을 입력하세요.',
+    push_url_help: 'Flashduty에서 통합 센터 → 알림 이벤트를 열고 Nightingale을 선택한 다음 전체 푸시 URL을 복사하세요.',
+    card_description: '온콜 및 에스컬레이션',
+    setup_guide: '설정 가이드 보기',
+    request_sent: '테스트 요청 전송됨 (수신 미확인)',
+    confirm_delivery: 'Flashduty를 열고 채널에 테스트 이벤트가 도착했는지 확인하세요.',
     proxy: '프록시',
     proxy_tip: '프록시가 필요한 경우에 쓰는 HTTP 프록시 주소',
     timeout: '제한 시간 (밀리초)',

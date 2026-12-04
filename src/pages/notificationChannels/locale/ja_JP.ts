@@ -116,8 +116,12 @@ const ja_JP = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip:
-      'ここに入力されるのは、Flashduty 統合センターによって作成された統合アドレスです。これは https://console.flashcat.cloud/settings/source/alert/add/n9e で作成できます',
+    integration_url_tip: '連携キーを含むプッシュ URL 全体を入力してください。',
+    push_url_help: 'Flashduty の「連携センター → アラートイベント」で Nightingale を選び、プッシュ URL 全体をコピーしてください。',
+    card_description: 'オンコールとエスカレーション',
+    setup_guide: '設定ガイドを見る',
+    request_sent: 'テストリクエスト送信済み（到達未確認）',
+    confirm_delivery: 'Flashduty のチャネルでテストイベントが届いたことを確認してください。',
     proxy: 'プロキシ',
     proxy_tip: 'プロキシが必要な場合は、ここに HTTP PROXY アドレスを入力してください',
     timeout: 'タイムアウト (単位: ミリ秒)',

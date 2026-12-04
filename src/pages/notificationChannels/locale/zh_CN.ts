@@ -117,7 +117,7 @@ const zh_CN = {
     push_url_help: '在 Flashduty 中打开「集成中心 → 告警事件」，选择夜莺并复制完整的推送地址。',
     card_description: '值班排班、认领与升级',
     setup_guide: '查看接入指南',
-    request_sent: '测试请求已发送',
+    request_sent: '测试请求已发送，待确认送达',
     confirm_delivery: '到 Flashduty 的协作空间确认收到测试事件。',
     proxy: '代理',
     proxy_tip: 'HTTP PROXY 地址，用于需要代理的场景',

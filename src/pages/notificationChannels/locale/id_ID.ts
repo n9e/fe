@@ -115,7 +115,12 @@ const id_ID = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip: 'Isikan URL integrasi yang dibuat di pusat integrasi Flashduty; buat di https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Gunakan URL pengiriman lengkap, termasuk kunci integrasi.',
+    push_url_help: 'Di Flashduty, buka Pusat Integrasi → Peristiwa Peringatan, pilih Nightingale, lalu salin URL pengiriman lengkap.',
+    card_description: 'Piket dan eskalasi',
+    setup_guide: 'Lihat panduan konfigurasi',
+    request_sent: 'Permintaan uji dikirim. Penerimaan belum dikonfirmasi',
+    confirm_delivery: 'Buka Flashduty dan pastikan peristiwa uji diterima di kanal Anda.',
     proxy: 'Proksi',
     proxy_tip: 'Alamat proksi HTTP, untuk situasi yang memerlukan proksi',
     timeout: 'Batas waktu (milidetik)',

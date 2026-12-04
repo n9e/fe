@@ -118,8 +118,12 @@ const ru_RU = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Введите полный URL отправки, включая ключ интеграции.',
+    push_url_help: 'В Flashduty откройте «Центр интеграций → События оповещений», выберите Nightingale и скопируйте полный URL отправки.',
+    card_description: 'Дежурства и эскалация',
+    setup_guide: 'Руководство по настройке',
+    request_sent: 'Тестовый запрос отправлен. Доставка не подтверждена',
+    confirm_delivery: 'Откройте свой канал в Flashduty и проверьте, поступило ли тестовое событие.',
     proxy: 'Прокси',
     proxy_tip: 'Адрес HTTP-прокси для сценариев, требующих прокси',
     timeout: 'Тайм-аут (мс)',

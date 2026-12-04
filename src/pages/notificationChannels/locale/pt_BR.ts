@@ -115,8 +115,12 @@ const pt_BR = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Informe aqui o endereço de integração criado na central do Flashduty; ele pode ser gerado em https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Use a URL completa de envio, incluindo a chave de integração.',
+    push_url_help: 'No Flashduty, abra Central de integrações → Eventos de alerta, selecione Nightingale e copie a URL completa de envio.',
+    card_description: 'Plantão e escalonamento',
+    setup_guide: 'Ver guia de configuração',
+    request_sent: 'Solicitação de teste enviada. Entrega não confirmada',
+    confirm_delivery: 'Abra o Flashduty e confirme se o evento de teste chegou ao seu canal.',
     proxy: 'Proxy',
     proxy_tip: 'Endereço do proxy HTTP, para os casos em que ele é necessário',
     timeout: 'Tempo limite (milissegundos)',

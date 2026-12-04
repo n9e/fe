@@ -122,7 +122,7 @@ const en_US = {
     push_url_help: 'In Flashduty, open Integration Center → Alert Events, select Nightingale, and copy the full Push URL.',
     card_description: 'On-call and escalation',
     setup_guide: 'View setup guide',
-    request_sent: 'Test request sent',
+    request_sent: 'Test request sent. Delivery unconfirmed',
     confirm_delivery: 'Open Flashduty and confirm that the test event arrived in your channel.',
     proxy: 'Proxy',
     proxy_tip: 'HTTP PROXY address, used in scenarios that require a proxy',

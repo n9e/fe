@@ -102,13 +102,18 @@ export default function index() {
                 {map(filteredTypes, (val, key) => {
                   if (key === 'flashduty') {
                     return (
-                      <div key={key} className='rounded border border-antd bg-fc-100 p-2 text-center hover:border-primary focus-within:border-primary'>
-                        <Link to='/notification-channels/add?ident=flashduty' className='flex flex-col items-center gap-1 text-main'>
+                      <div key={key} className='relative rounded border border-antd bg-fc-100 p-2 text-center hover:border-primary focus-within:border-primary'>
+                        <Link
+                          to='/notification-channels/add?ident=flashduty'
+                          className="flex flex-col items-center gap-1 text-main before:absolute before:inset-0 before:content-['']"
+                        >
                           <img src={val.logo} alt='' height={40} />
                           <span>{t('types.flashduty')}</span>
+                          <span className='text-soft text-[12px]'>{t('flashduty_request_config.card_description')}</span>
                         </Link>
-                        <div className='my-1 text-soft text-[12px]'>{t('flashduty_request_config.card_description')}</div>
-                        <FlashdutyGuideLink />
+                        <span className='relative z-10 mt-1 inline-block'>
+                          <FlashdutyGuideLink />
+                        </span>
                       </div>
                     );
                   }

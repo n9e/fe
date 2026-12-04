@@ -113,7 +113,12 @@ const zh_HK = {
   flashduty_request_config: {
     title: 'Flashduty',
     integration_url: 'URL',
-    integration_url_tip: '此處填寫的是 Flashduty 整合中心所建立的整合位址，可以到 https://console.flashcat.cloud/settings/source/alert/add/n9e 去建立',
+    integration_url_tip: '填寫完整的推送網址，包括整合金鑰。',
+    push_url_help: '在 Flashduty 開啟「整合中心 → 告警事件」，選擇 Nightingale 並複製完整的推送網址。',
+    card_description: '值班排程、認領與升級',
+    setup_guide: '查看接入指南',
+    request_sent: '測試請求已送出，待確認送達',
+    confirm_delivery: '到 Flashduty 的協作空間確認是否收到測試事件。',
     proxy: '代理',
     proxy_tip: 'HTTP PROXY 地址，用於需要代理的場景',
     timeout: '超時時間 (單位: 毫秒)',
