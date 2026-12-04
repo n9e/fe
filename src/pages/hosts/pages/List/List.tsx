@@ -127,6 +127,7 @@ function getTrailColor(val: number) {
 
 interface Props {
   allCollapseNode?: React.ReactNode;
+  toolbarActions?: React.ReactNode;
   editable?: boolean;
   explorable?: boolean;
   gids?: string;
@@ -381,6 +382,7 @@ export default function List(props: Props) {
                 </Button>
               </Dropdown>
             )}
+            {props.toolbarActions}
             {IS_PLUS && aiTaskMode === true && (
               <AuthLevelDropdown
                 selectedIdents={selectedIdents}
