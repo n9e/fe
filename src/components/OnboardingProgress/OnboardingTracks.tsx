@@ -26,6 +26,8 @@ export interface OnboardingTracksClassNames {
 
 interface Props {
   doneMap: Record<OnboardingDisplayKey, boolean>;
+  /** Steps to show (done, or permitted for the current user). Omitted: show every step */
+  visibleMap?: Record<OnboardingDisplayKey, boolean>;
   classes: OnboardingTracksClassNames;
   onStepClick: (step: OnboardingStep) => void;
   /** 着陆页给图标按轨道追加区分类（host/data 不同底色），弹窗版不需要 */
@@ -34,12 +36,14 @@ interface Props {
   arrowProps?: { size?: number; strokeWidth?: number };
 }
 
-export default function OnboardingTracks({ doneMap, classes, onStepClick, trackIconExtra, checkStrokeWidth = 2.4, arrowProps }: Props) {
+export default function OnboardingTracks({ doneMap, visibleMap, classes, onStepClick, trackIconExtra, checkStrokeWidth = 2.4, arrowProps }: Props) {
   const { t } = useTranslation('n9e-landing');
 
   return (
     <>
       {ONBOARDING_TRACKS.map((track) => {
+        const steps = visibleMap ? track.steps.filter((step) => visibleMap[step.key]) : track.steps;
+        if (steps.length === 0) return null;
         const TrackIcon = track.icon;
         return (
           <div className={classes.track} key={track.key}>
@@ -50,7 +54,7 @@ export default function OnboardingTracks({ doneMap, classes, onStepClick, trackI
               <span className={classes.trackName}>{t(`onboarding.${track.key}Track`)}</span>
             </div>
             <div className={classes.steps}>
-              {track.steps.map((step) => {
+              {steps.map((step) => {
                 const done = doneMap[step.key];
                 return (
                   <button type='button' key={step.key} className={classes.step} onClick={() => onStepClick(step)}>

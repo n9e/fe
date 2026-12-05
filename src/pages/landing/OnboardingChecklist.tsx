@@ -8,9 +8,10 @@ import useOnboardingStepClick from '@/components/OnboardingActions/useOnboarding
 export default function OnboardingChecklist() {
   const { t } = useTranslation('n9e-landing');
   const onStepClick = useOnboardingStepClick();
-  const { loaded, doneCount, total, doneMap } = useOnboardingProgress();
+  const { loaded, doneCount, total, doneMap, visibleMap } = useOnboardingProgress();
 
-  // 加载中、或已全部完成时不展示；完成前一直显示，引导用户跑通监控
+  // Hidden while loading, or when every step the user can see is done. Pending steps the user has
+  // no permission for are not counted, so a read-only account never sees a checklist of dead ends.
   if (!loaded || doneCount === total) {
     return null;
   }
@@ -30,6 +31,7 @@ export default function OnboardingChecklist() {
         <div className='n9e-landing-onboarding-tracks'>
           <OnboardingTracks
             doneMap={doneMap}
+            visibleMap={visibleMap}
             onStepClick={onStepClick}
             trackIconExtra={(key) => `n9e-landing-onboarding-tag-icon-${key}`}
             classes={{

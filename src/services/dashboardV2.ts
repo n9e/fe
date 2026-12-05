@@ -30,12 +30,13 @@ export const getDashboards = function (id: number | string) {
 };
 
 // 多个业务组的仪表盘列表
-export const getBusiGroupsDashboards = function (gids?: string) {
+export const getBusiGroupsDashboards = function (gids?: string, options?: { silence?: boolean }) {
   return request('/api/n9e/busi-groups/boards', {
     method: RequestMethod.Get,
     params: {
       gids,
     },
+    silence: options?.silence,
   }).then((res) => {
     return res.dat;
   });
