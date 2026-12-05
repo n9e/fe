@@ -25,7 +25,7 @@ const id_ID = {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',
     contact_key_tip:
-      'Sesuai dengan kontak di Orang dan organisasi - Manajemen pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Orang dan organisasi - Kontak',
+      'Sesuai dengan kontak di Organisasi - Pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Organisasi - Kontak',
     params: {
       title: 'Konfigurasi parameter',
       title_tip:
@@ -66,7 +66,7 @@ const id_ID = {
     method: 'Metode permintaan',
     header: 'Header permintaan',
     header_tip:
-      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Konfigurasi sistem - Konfigurasi variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
+      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Sistem - Pengaturan variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
     header_key: 'Nama parameter',
     header_value: 'Nilai parameter',
     timeout: 'Batas waktu (milidetik)',

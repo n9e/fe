@@ -240,7 +240,7 @@ const pt_BR = {
     tab_alerts: 'Modelos de regra de alerta ({{count}})',
     import_dashboards_btn: 'Importar {{count}} dashboards',
     pick_busi_group: 'Selecione o grupo de negócio',
-    no_busi_group: 'Ainda não há grupos de negócio; crie um em "Pessoas e organização"',
+    no_busi_group: 'Ainda não há grupos de negócio; crie um em "Organização"',
     imported_dashboards: '{{count}} dashboards importados.',
     goto_dashboards: 'Ver',
     imported_alerts: '{{count}} regras de alerta importadas.',

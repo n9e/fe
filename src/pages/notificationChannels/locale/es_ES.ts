@@ -25,7 +25,7 @@ const es_ES = {
     title: 'Configuración de variables',
     contact_key: 'Contacto',
     contact_key_tip:
-      'Corresponde a los contactos de «Personas y organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Personas y organización - Contactos»',
+      'Corresponde a los contactos de «Organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Organización - Contactos»',
     params: {
       title: 'Configuración de parámetros',
       title_tip:
@@ -66,7 +66,7 @@ const es_ES = {
     method: 'Método de la solicitud',
     header: 'Cabeceras de la solicitud',
     header_tip:
-      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Configuración del sistema - Configuración de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
+      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Sistema - Ajustes de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
     header_key: 'Nombre del parámetro',
     header_value: 'Valor del parámetro',
     timeout: 'Tiempo de espera (milisegundos)',
