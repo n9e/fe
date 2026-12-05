@@ -86,6 +86,7 @@ export default function TestModal(props: Props) {
   // 等于从请求体直取任意代码执行，必须先保存（保存动作有权限门与 create_by 审计）
   const scriptBlocked = requestType === 'script';
   const isPagerduty = requestType === 'pagerduty';
+  const isFlashduty = requestType === 'flashduty';
   const isJira = requestType === 'jira';
   const isDiscord = requestType === 'discord';
   const isJSMAlert = requestType === 'jsm_alert';
@@ -448,8 +449,8 @@ export default function TestModal(props: Props) {
         )}
         {view === 'result' && (
           <Result
-            status={result?.success ? 'success' : 'error'}
-            title={result?.success ? t('test.result_success') : t('test.result_failed')}
+            status={result?.success ? (isFlashduty ? 'info' : 'success') : 'error'}
+            title={result?.success ? t(isFlashduty ? 'flashduty_request_config.request_sent' : 'test.result_success') : t('test.result_failed')}
             subTitle={
               result?.success ? (
                 result?.detail ? (
@@ -466,13 +467,14 @@ export default function TestModal(props: Props) {
                     )}
                   </pre>
                 ) : (
-                  t('test.result_success_desc')
+                  !isFlashduty && t('test.result_success_desc')
                 )
               ) : (
                 // 第三方的报错原文对排障最有用，完整展示、不截断
                 <pre className='mt-2 mb-0 whitespace-pre-wrap break-all text-left text-[12px]'>{result?.error_message}</pre>
               )
             }
+            extra={result?.success && isFlashduty ? <Alert type='info' showIcon message={t('flashduty_request_config.confirm_delivery')} /> : undefined}
           />
         )}
       </Modal>

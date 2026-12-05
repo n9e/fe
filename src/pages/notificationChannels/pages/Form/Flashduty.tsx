@@ -4,6 +4,7 @@ import { QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
 import { NS } from '../../constants';
+import FlashdutyGuideLink from '../FlashdutyGuideLink';
 
 export default function Flashduty() {
   const { t } = useTranslation(NS);
@@ -28,6 +29,11 @@ export default function Flashduty() {
         }
         name={[...names, 'integration_url']}
         rules={[{ required: isRequired }]}
+        extra={
+          <div className='mt-1'>
+            {t('flashduty_request_config.push_url_help')} <FlashdutyGuideLink />
+          </div>
+        }
       >
         <Input />
       </Form.Item>

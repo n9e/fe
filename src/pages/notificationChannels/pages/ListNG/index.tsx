@@ -17,6 +17,7 @@ import { NS, getNotificationChannelTypes, FILTER_SESSION_STORAGE_KEY } from '../
 import { getItems, getItem, putItem, deleteItems, postItems } from '../../services';
 import { ChannelItem } from '../../types';
 import { getPageFromSearch, setPageInSearch } from '@/utils/urlPage';
+import FlashdutyGuideLink from '../FlashdutyGuideLink';
 
 interface Filter {
   search?: string;
@@ -99,9 +100,26 @@ export default function index() {
             <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain pr-[10px]'>
               <div className='grid grid-cols-2 gap-3'>
                 {map(filteredTypes, (val, key) => {
+                  if (key === 'flashduty') {
+                    return (
+                      <div key={key} className='relative rounded border border-antd bg-fc-100 p-2 text-center hover:border-primary focus-within:border-primary'>
+                        <Link
+                          to='/notification-channels/add?ident=flashduty'
+                          className="flex flex-col items-center gap-1 text-main before:absolute before:inset-0 before:content-['']"
+                        >
+                          <img src={val.logo} alt='' height={40} />
+                          <span>{t('types.flashduty')}</span>
+                          <span className='text-soft text-[12px]'>{t('flashduty_request_config.card_description')}</span>
+                        </Link>
+                        <span className='relative z-10 mt-1 inline-block'>
+                          <FlashdutyGuideLink />
+                        </span>
+                      </div>
+                    );
+                  }
                   return (
                     <Link to={`/notification-channels/add?ident=${key}`} key={key}>
-                      <div className='relative overflow-hidden bg-fc-100 border border-antd rounded p-2 flex flex-col items-center justify-center transition group hover:border-primary'>
+                      <div className='relative h-full overflow-hidden bg-fc-100 border border-antd rounded p-2 flex flex-col items-center justify-center transition group hover:border-primary'>
                         <div className='mb-2'>
                           <img src={val.logo} alt={key} height={40} />
                         </div>
