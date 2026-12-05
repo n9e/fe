@@ -111,7 +111,11 @@ function AskAi() {
         value={question}
         placeholder={t('workspace.ai.placeholder')}
         onChange={(e) => setQuestion(e.target.value)}
-        onPressEnter={submit}
+        onPressEnter={(e) => {
+          // Enter that confirms an IME candidate must not send; keyCode 229 covers Safari, where compositionend fires before this keydown
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          submit();
+        }}
         suffix={
           <Button type='primary' size='small' disabled={!question.trim()} onClick={submit} icon={<SendHorizontal className='n9e-landing-ws-ai-send-icon' strokeWidth={1.9} />}>
             {t('workspace.ai.send')}
