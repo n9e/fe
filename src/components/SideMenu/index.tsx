@@ -68,9 +68,17 @@ function clampSideMenuWidth(px: number): number {
   return Math.min(SIDE_MENU_MAX_WIDTH, Math.max(SIDE_MENU_MIN_WIDTH, Math.round(px)));
 }
 
+/**
+ * Default expanded width per language, sized so the longest open-source menu label fits.
+ * Russian needs 220: "Правила уведомлений" is ~145px wide in Windows fonts. Unlisted languages get 172.
+ */
+const SIDE_MENU_DEFAULT_WIDTH: Record<string, number> = {
+  en_US: 200,
+  ru_RU: 220,
+};
+
 function getDefaultSideMenuWidthByLang(lang: string): number {
-  const def = lang === 'en_US' || lang === 'ru_RU' ? 200 : 172;
-  return clampSideMenuWidth(def);
+  return clampSideMenuWidth(SIDE_MENU_DEFAULT_WIDTH[lang] ?? 172);
 }
 
 /** 用户手动拖拽后才会写入 localStorage；无值时表示未自定义 */
