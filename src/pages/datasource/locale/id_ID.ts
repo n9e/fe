@@ -243,7 +243,7 @@ const id_ID = {
     tab_alerts: 'Templat aturan alert ({{count}})',
     import_dashboards_btn: 'Impor {{count}} dasbor',
     pick_busi_group: 'Pilih grup bisnis',
-    no_busi_group: 'Belum ada grup bisnis. Buat satu dulu di Orang dan organisasi',
+    no_busi_group: 'Belum ada grup bisnis. Buat satu dulu di Organisasi',
     imported_dashboards: '{{count}} dasbor berhasil diimpor.',
     goto_dashboards: 'Lihat',
     imported_alerts: '{{count}} aturan alert berhasil diimpor.',

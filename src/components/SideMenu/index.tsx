@@ -70,11 +70,19 @@ function clampSideMenuWidth(px: number): number {
 
 /**
  * Default expanded width per language, sized so the longest open-source menu label fits.
- * Russian needs 220: "Правила уведомлений" is ~145px wide in Windows fonts. Unlisted languages get 172.
+ * A sub item's label gets the width minus 70px, a group's minus 91px (icon and chevron).
+ * Russian needs 220: "Правила уведомлений" is ~145px wide in Windows fonts.
+ * Portuguese/Spanish/French labels reach ~145px in Inter (e.g. "Modelos de notificação"), Indonesian ~125px,
+ * Japanese is 8 CJK characters (104px). Unlisted languages get 172.
  */
 const SIDE_MENU_DEFAULT_WIDTH: Record<string, number> = {
   en_US: 200,
   ru_RU: 220,
+  pt_BR: 220,
+  es_ES: 220,
+  fr_FR: 220,
+  id_ID: 200,
+  ja_JP: 180,
 };
 
 function getDefaultSideMenuWidthByLang(lang: string): number {

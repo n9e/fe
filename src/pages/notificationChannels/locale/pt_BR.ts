@@ -25,7 +25,7 @@ const pt_BR = {
     title: 'Configuração de variáveis',
     contact_key: 'Contato',
     contact_key_tip:
-      'Corresponde aos contatos em "Pessoas e organização - Gerenciamento de usuários" e define por onde a notificação sai. "Phone", por exemplo, repassa o telefone do usuário à requisição ou ao script de callback. Novos tipos de contato podem ser criados na página "Pessoas e organização - Contatos"',
+      'Corresponde aos contatos em "Organização - Usuários" e define por onde a notificação sai. "Phone", por exemplo, repassa o telefone do usuário à requisição ou ao script de callback. Novos tipos de contato podem ser criados na página "Organização - Contatos"',
     params: {
       title: 'Configuração de parâmetros',
       title_tip:
@@ -66,7 +66,7 @@ const pt_BR = {
     method: 'Método da requisição',
     header: 'Cabeçalhos da requisição',
     header_tip:
-      'Cabeçalhos HTTP personalizados enviados na requisição, como as credenciais do BasicAuth. A URL, os cabeçalhos, os valores dos parâmetros e o corpo aceitam {{.nome_da_variavel}} para referenciar variáveis de "Configurações do sistema - Configuração de variáveis", de modo que tokens e outras credenciais não precisam ficar em texto puro aqui',
+      'Cabeçalhos HTTP personalizados enviados na requisição, como as credenciais do BasicAuth. A URL, os cabeçalhos, os valores dos parâmetros e o corpo aceitam {{.nome_da_variavel}} para referenciar variáveis de "Sistema - Variáveis", de modo que tokens e outras credenciais não precisam ficar em texto puro aqui',
     header_key: 'Nome do parâmetro',
     header_value: 'Valor do parâmetro',
     timeout: 'Tempo limite (milissegundos)',
@@ -138,7 +138,7 @@ const pt_BR = {
     email_tip: 'O e-mail da conta dona do token. Para uma conta de serviço, copie-o da página de detalhes dela (algo como xxx@serviceaccount.atlassian.com).',
     api_token: 'Token de API',
     api_token_tip:
-      'Conta de serviço: abra Credentials na página da conta de serviço e crie um token de API (conceda read:jira-work e write:jira-work; read:jira-user é opcional). Conta pessoal: https://id.atlassian.com/manage-profile/security/api-tokens. O token é exibido uma única vez. Você pode referenciar as Configurações de variáveis com {{.nome_da_variavel}}. Verificar credenciais mostra exatamente qual permissão falta.',
+      'Conta de serviço: abra Credentials na página da conta de serviço e crie um token de API (conceda read:jira-work e write:jira-work; read:jira-user é opcional). Conta pessoal: https://id.atlassian.com/manage-profile/security/api-tokens. O token é exibido uma única vez. Você pode referenciar as variáveis de "Sistema - Variáveis" com {{.nome_da_variavel}}. Verificar credenciais mostra exatamente qual permissão falta.',
     cloud_id: 'Cloud ID',
     cloud_id_tip:
       'Normalmente deixe em branco: ele é obtido automaticamente a partir do URL do site. Se falhar, abra admin.atlassian.com e copie o trecho após /s/ na barra de endereços (não é o Organization ID).',
