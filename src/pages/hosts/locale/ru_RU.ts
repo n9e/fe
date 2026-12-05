@@ -13,7 +13,7 @@ const ru_RU = {
   cpu_usage_tip: 'Показывает количество хостов в разных диапазонах использования CPU',
   versions: 'Распределение версий',
   other_versions: 'Другие версии',
-  no_data: 'Не上报',
+  no_data: 'Нет данных',
   search_placeholder: 'Разделяйте несколько ключевых слов пробелами, с отношением "И"',
   cores: 'Cores',
   tags_popover_title: '{{count}} тегов',
