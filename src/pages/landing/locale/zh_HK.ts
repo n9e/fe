@@ -116,6 +116,44 @@ const zh_HK = {
     capabilities: ['自然語言查詢', '告警根因分析', 'PromQL / LogQL 生成', '文檔智慧問答'],
     action: '立即體驗 AI 助手',
   },
+  workspace: {
+    title: '概覽',
+    updatedAt: '更新於 {{time}}',
+    refresh: '重新整理',
+    docs: '文件',
+    viewAll: '查看全部',
+    loadFailed: '載入失敗',
+    stats: {
+      hosts: '在線主機',
+      hostsOffline: '{{count}} 台離線',
+      hostsAllOnline: '全部在線',
+      hostsNone: '還沒有主機上報',
+      alerts: '活躍告警',
+      alertsNone: '目前沒有活躍告警',
+      dashboards: '儀表盤',
+      datasources: '數據源',
+    },
+    alerts: {
+      title: '活躍告警',
+      subtitle: '按級別從高到低',
+      empty: '目前沒有活躍告警',
+    },
+    dashboards: {
+      title: '儀表盤',
+      subtitle: '最近更新',
+      empty: '還沒有儀表盤',
+    },
+    ai: {
+      title: '問 AI 助手',
+      placeholder: '問問告警、主機或指標的情況',
+      send: '提問',
+      suggestions: ['總結目前的活躍告警', '哪些主機的 CPU 使用率最高？', '最近有哪些主機失聯了？'],
+    },
+    overview: {
+      title: '產品概覽',
+      hint: '功能矩陣與快速上手文件',
+    },
+  },
 };
 
 export default zh_HK;

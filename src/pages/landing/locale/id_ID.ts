@@ -193,7 +193,45 @@ const id_ID = {
       "Tanya jawab cerdas atas dokumentasi"
     ],
     "action": "Coba asisten AI sekarang"
-  }
+  },
+  "workspace": {
+    "title": "Ringkasan",
+    "updatedAt": "Diperbarui pukul {{time}}",
+    "refresh": "Muat ulang",
+    "docs": "Dokumentasi",
+    "viewAll": "Lihat semua",
+    "loadFailed": "Gagal memuat",
+    "stats": {
+      "hosts": "Host online",
+      "hostsOffline": "{{count}} offline",
+      "hostsAllOnline": "Semua online",
+      "hostsNone": "Belum ada host yang mengirim data",
+      "alerts": "Alert aktif",
+      "alertsNone": "Tidak ada alert aktif",
+      "dashboards": "Dasbor",
+      "datasources": "Sumber data",
+    },
+    "alerts": {
+      "title": "Alert aktif",
+      "subtitle": "Tingkat keparahan tertinggi lebih dulu",
+      "empty": "Tidak ada alert aktif",
+    },
+    "dashboards": {
+      "title": "Dasbor",
+      "subtitle": "Baru diperbarui",
+      "empty": "Belum ada dasbor",
+    },
+    "ai": {
+      "title": "Tanya asisten AI",
+      "placeholder": "Tanyakan tentang alert, host, atau metrik",
+      "send": "Tanya",
+      "suggestions": ["Ringkas alert aktif saat ini", "Host mana yang penggunaan CPU-nya paling tinggi?", "Host mana yang baru saja offline?"],
+    },
+    "overview": {
+      "title": "Ikhtisar produk",
+      "hint": "Matriks fitur dan dokumentasi untuk memulai",
+    },
+  },
 };
 
 export default id_ID;
