@@ -193,7 +193,45 @@ const fr_FR = {
       "Questions-réponses sur la documentation"
     ],
     "action": "Essayer l'assistant IA"
-  }
+  },
+  "workspace": {
+    "title": "Vue d'ensemble",
+    "updatedAt": "Mis à jour à {{time}}",
+    "refresh": "Actualiser",
+    "docs": "Documentation",
+    "viewAll": "Tout afficher",
+    "loadFailed": "Échec du chargement",
+    "stats": {
+      "hosts": "Hôtes en ligne",
+      "hostsOffline": "{{count}} hors ligne",
+      "hostsAllOnline": "Tous en ligne",
+      "hostsNone": "Aucun hôte n'envoie encore de données",
+      "alerts": "Alertes actives",
+      "alertsNone": "Aucune alerte active",
+      "dashboards": "Tableaux de bord",
+      "datasources": "Sources de données",
+    },
+    "alerts": {
+      "title": "Alertes actives",
+      "subtitle": "Gravité la plus élevée d'abord",
+      "empty": "Aucune alerte active",
+    },
+    "dashboards": {
+      "title": "Tableaux de bord",
+      "subtitle": "Mis à jour récemment",
+      "empty": "Aucun tableau de bord pour l'instant",
+    },
+    "ai": {
+      "title": "Demander à l'assistant IA",
+      "placeholder": "Posez une question sur les alertes, les hôtes ou les métriques",
+      "send": "Demander",
+      "suggestions": ["Résume les alertes actives en cours", "Quels hôtes ont l'utilisation CPU la plus élevée ?", "Quels hôtes sont passés hors ligne récemment ?"],
+    },
+    "overview": {
+      "title": "Présentation du produit",
+      "hint": "Matrice des fonctionnalités et documentation de démarrage",
+    },
+  },
 };
 
 export default fr_FR;
