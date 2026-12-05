@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { House } from 'lucide-react';
 
 import { RightIcon } from '@/components/BusinessGroup/components/Tree/constant';
+import EllipsisText from '@/components/EllipsisText';
 import IconFont from '@/components/IconFont';
 import { IS_ENT } from '@/utils/constant';
 
@@ -115,6 +116,27 @@ function wrapCollapsedRowWithTooltip(row: React.ReactElement, opts: { collapsed:
   );
 }
 
+/**
+ * Expanded rows truncate long labels (e.g. in Russian); the tooltip reveals the full label only when it is cut off.
+ * Collapsed rows get their label from wrapCollapsedRowWithTooltip instead.
+ */
+function MenuLabel(props: { label: string; className?: string; children?: React.ReactNode }) {
+  const { label, className, children } = props;
+  return (
+    <EllipsisText
+      text={
+        <>
+          {label}
+          {children}
+        </>
+      }
+      title={label}
+      className={cn('flex-1 text-left text-[13px] leading-[18px] tracking-normal', className)}
+      tooltipProps={{ placement: 'right' }}
+    />
+  );
+}
+
 function chunkMenusBySection(items: IMenuItem[]) {
   const filtered = items.filter(Boolean);
   const out: { section?: IMenuItem['section']; items: IMenuItem[] }[] = [];
@@ -205,7 +227,7 @@ export function MenuGroup(props: { item: IMenuItem } & IMenuProps) {
     <>
       <div className='flex min-w-0 flex-1 items-center gap-2.5'>
         <div className={cn('inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]', iconColor)}>{item.icon}</div>
-        {!collapsed && <span className={cn('flex-1 text-left truncate text-[13px] leading-[18px] tracking-normal', titleClass)}>{t(item.label)}</span>}
+        {!collapsed && <MenuLabel label={t(item.label)} className={titleClass} />}
       </div>
       {!collapsed && (
         <RightIcon className={cn('shrink-0 transition', isExpand ? 'rotate-90' : '', isLight ? 'text-[var(--fc-sidemenu-item-icon)]' : '')} style={{ fontSize: 24 }} />
@@ -414,11 +436,7 @@ export function MenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?: 
         )
       ) : !isSub ? (
         <div
-          className={cn(
-            'inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]',
-            iconColor,
-            !collapsed ? 'mr-2' : '',
-          )}
+          className={cn('inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]', iconColor, !collapsed ? 'mr-2' : '')}
         >
           {item.icon}
         </div>
@@ -426,8 +444,7 @@ export function MenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?: 
         !collapsed && <div className='mr-[34px]'></div>
       )}
       {!collapsed && (
-        <span className={cn('flex-1 text-left truncate text-[13px] leading-[18px] tracking-normal', textColor)}>
-          {t(item.label)}
+        <MenuLabel label={t(item.label)} className={textColor}>
           {item.beta && (
             <span
               className={cn(
@@ -445,7 +462,7 @@ export function MenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?: 
               <DeprecatedIcon />
             </span>
           )}
-        </span>
+        </MenuLabel>
       )}
     </Link>
   );
@@ -488,11 +505,7 @@ function AbsoluteMenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?:
     >
       {isSubTreeLayout ? null : !isSub ? (
         <div
-          className={cn(
-            'inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]',
-            !collapsed ? 'mr-2' : '',
-            iconColor,
-          )}
+          className={cn('inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]', !collapsed ? 'mr-2' : '', iconColor)}
         >
           {item.icon}
         </div>
@@ -500,8 +513,7 @@ function AbsoluteMenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?:
         !collapsed && <div className='mr-[34px]'></div>
       )}
       {!collapsed && (
-        <span className={cn('flex-1 text-left truncate text-[13px] leading-[18px] tracking-normal')}>
-          {t(item.label)}
+        <MenuLabel label={t(item.label)}>
           {item.beta && (
             <span
               className={cn(
@@ -519,7 +531,7 @@ function AbsoluteMenuItem(props: { item: IMenuItem; isSub?: boolean; isBgBlack?:
               <DeprecatedIcon />
             </span>
           )}
-        </span>
+        </MenuLabel>
       )}
     </a>
   );
@@ -615,12 +627,7 @@ export default function MenuList(
               isLight ? 'hover:bg-[var(--fc-sidemenu-item-hover-bg)]' : props.isCustomBg ? 'hover:bg-[rgba(204,204,220,0.12)]' : 'hover:bg-fc-200',
             )}
           >
-            <div
-              className={cn(
-                'mr-2 inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]',
-                landingIconColor,
-              )}
-            >
+            <div className={cn('mr-2 inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center children-icon2:h-[16px] children-icon2:w-[16px]', landingIconColor)}>
               <IconFont type='icon-ic_home_light' />
             </div>
 
@@ -637,9 +644,7 @@ export default function MenuList(
               isLight ? 'hover:bg-[var(--fc-sidemenu-item-hover-bg)]' : props.isCustomBg ? 'hover:bg-[rgba(204,204,220,0.12)]' : 'hover:bg-fc-200',
             )}
           >
-            <div
-              className={cn('inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center', !props.collapsed && 'mr-2', landingIconColor)}
-            >
+            <div className={cn('inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center', !props.collapsed && 'mr-2', landingIconColor)}>
               <House strokeWidth={1} />
             </div>
             {!props.collapsed && <div className='overflow-hidden truncate text-[13px] leading-[18px] tracking-normal'>{t('landing')} </div>}
@@ -753,7 +758,8 @@ export default function MenuList(
                           <div className='sidemenu-hover-panel-divider' aria-hidden />
                           <div className='sidemenu-hover-panel-list'>
                             {hoverChildren.map((c) => {
-                              const isItemActive = c.type === 'tabs' ? props.selectedKeys?.some((key) => c.children?.some((child) => child.key === key)) : props.selectedKeys?.includes(c.key);
+                              const isItemActive =
+                                c.type === 'tabs' ? props.selectedKeys?.some((key) => c.children?.some((child) => child.key === key)) : props.selectedKeys?.includes(c.key);
                               const itemTo = getMenuItemPath(c);
                               const itemClass = cn(
                                 'group relative flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px] leading-[18px] transition-colors duration-150',
