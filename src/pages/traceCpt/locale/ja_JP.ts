@@ -19,7 +19,7 @@ const ja_JP = {
     time_axis: '時刻',
   },
   title: "即時クエリ",
-  dependencies: "拓扑分析",
+  dependencies: "トポロジー分析",
   mode: {
     id: "Trace ID クエリ",
     query: "条件クエリ",
