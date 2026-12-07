@@ -15,6 +15,7 @@
  *
  */
 import _ from 'lodash';
+import { DATETIME_ISO } from '@/utils/datetime/isoTimestamp';
 import stringToRegex from '../../Variables/utils/stringToRegex';
 import { IStandardOptions, ITarget, IValueMapping, IThresholds, IOverride } from '../../types';
 import valueFormatter from './valueFormatter';
@@ -135,7 +136,8 @@ export const getSerieTextObj = (
 
   // 2024-09-23 不配置单位或是小数位数时，用默认的单位和小数位数处理
   // TODO: 之前不清楚为什么关闭了默认处理
-  const valueObj = callValueFormatter
+  const shouldFormat = callValueFormatter || unit === DATETIME_ISO;
+  const valueObj = shouldFormat
     ? valueFormatter({ unit, decimals, dateFormat }, value)
     : {
         value: value,
@@ -148,7 +150,7 @@ export const getSerieTextObj = (
     value: newValue,
     unit: valueObj.unit,
     color: matchedValueMapping?.result?.color || matchedThresholdsColor,
-    text: newValue + ' ' + (valueObj.unit === 'none' ? '' : valueObj.unit),
+    text: unit === DATETIME_ISO ? String(newValue ?? '') : newValue + ' ' + (valueObj.unit === 'none' ? '' : valueObj.unit),
     stat: valueObj.stat,
   };
 };
@@ -238,11 +240,15 @@ const getCalculatedValuesBySeries = (
     }) as typeof values;
     return values as CalculatedSeriesValue[];
   }
+  const hasValue = ([, value]: SeriesPoint) => {
+    if (unit === DATETIME_ISO && typeof value === 'string') return value !== '';
+    return value != null && !Number.isNaN(Number(value));
+  };
   let values = _.map(series, (serie) => {
     const results = {
-      lastNotNull: () => _.get(_.last(_.filter(serie.data, (item) => item[1] !== null && !_.isNaN(_.toNumber(item[1])))), 1),
+      lastNotNull: () => _.findLast(serie.data, hasValue)?.[1],
       last: () => _.get(_.last(serie.data), 1),
-      firstNotNull: () => _.get(_.first(_.filter(serie.data, (item) => item[1] !== null && !_.isNaN(_.toNumber(item[1])))), 1),
+      firstNotNull: () => _.find(serie.data, hasValue)?.[1],
       first: () => _.get(_.first(serie.data), 1),
       min: () => getValueAndToNumber(_.minBy(serie.data, (item) => _.toNumber(item[1]))),
       max: () => getValueAndToNumber(_.maxBy(serie.data, (item) => _.toNumber(item[1]))),
@@ -283,7 +289,7 @@ const getCalculatedValuesBySeries = (
         ...serie.metric,
         refId: serie.refId,
       },
-      stat: _.toNumber(stat),
+      stat: unit === DATETIME_ISO ? stat : _.toNumber(stat),
     };
   });
   const minValue = _.minBy(values, (item) => item.stat)?.stat ?? 0;

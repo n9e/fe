@@ -55,6 +55,7 @@ const es_ES = {
     humantimeMilliseconds: 'Unidad de tiempo: milisegundos. Está a punto de retirarse; usa milliseconds',
     datetimeSeconds: 'Marca de tiempo en segundos; por ejemplo, 1612345678 se muestra como 2021-02-03 04:05:06',
     datetimeMilliseconds: 'Marca de tiempo en milisegundos; por ejemplo, 1612345678000 se muestra como 2021-02-03 04:05:06',
+    datetimeIso: 'Mostrar una fecha ISO 8601 o una marca de tiempo Unix en milisegundos como fecha y hora',
     cps: 'Recuentos por segundo',
     cpm: 'Recuentos por minuto',
     ops: 'Ejecuciones por segundo',
