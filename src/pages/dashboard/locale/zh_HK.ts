@@ -962,6 +962,14 @@ __variable_value_fixed=true：固定 URL 中的變數值，不使用本機快取
     deleted: '注釋已刪除',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '為每個查詢結果保留或排除選取的欄位。',
+      include: '保留',
+      exclude: '排除',
+      fields: '欄位',
+      placeholder: '選取或輸入欄位名稱，留空顯示所有欄位',
+    },
     organize: {
       title: '整理字段',
       desc: '重新排序、隱藏或重命名字段',
