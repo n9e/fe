@@ -886,6 +886,14 @@ __variable_value_fixed=true : conserver les valeurs de variables de l’URL sans
     deleted: 'Annotation supprimée',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Conserver ou exclure les champs sélectionnés dans chaque résultat.',
+      include: 'Inclure',
+      exclude: 'Exclure',
+      fields: 'Champs',
+      placeholder: 'Sélectionnez ou saisissez des noms. Laissez la liste vide pour afficher tous les champs.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Réordonner, masquer ou renommer des champs',

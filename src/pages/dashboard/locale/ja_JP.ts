@@ -958,6 +958,14 @@ __variable_value_fixed=true：ローカルストレージや選択肢の既定�
     deleted: '注釈が削除されました',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '各クエリ結果で選択したフィールドを保持または除外します。',
+      include: '保持',
+      exclude: '除外',
+      fields: 'フィールド',
+      placeholder: 'フィールド名を選択または入力。空欄ですべて表示',
+    },
     organize: {
       title: 'フィールドの整理',
       desc: 'フィールドの並べ替え、非表示、名前変更を行います',

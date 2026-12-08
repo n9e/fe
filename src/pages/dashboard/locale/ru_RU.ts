@@ -933,6 +933,14 @@ __variable_value_fixed=true: сохранять значения перемен�
     deleted: 'Аннотация удалена',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Оставить или исключить выбранные поля в каждом результате запроса.',
+      include: 'Оставить',
+      exclude: 'Исключить',
+      fields: 'Поля',
+      placeholder: 'Выберите или введите имена полей. Оставьте список пустым, чтобы показать все поля.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Переупорядочить, скрыть или переименовать поля',

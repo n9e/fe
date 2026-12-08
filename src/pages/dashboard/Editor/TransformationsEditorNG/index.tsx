@@ -11,6 +11,7 @@ import Organize from './Organize';
 import Merge from './Merge';
 import JoinByField from './JoinByField';
 import GroupedAggregateTable from './GroupedAggregateTable';
+import FilterFieldsByName from './FilterFieldsByName';
 
 export default function index() {
   const { t } = useTranslation('dashboard');
@@ -37,6 +38,11 @@ export default function index() {
                     <Form.Item {...resetField} name={[name, 'id']} hidden>
                       <input type='hidden' />
                     </Form.Item>
+                    {id === 'filterFieldsByName' && (
+                      <Form.Item {...resetField} name={[name, 'options']}>
+                        <FilterFieldsByName field={field} onClose={() => remove(field.name)} />
+                      </Form.Item>
+                    )}
                     {id === 'organize' && (
                       <Form.Item {...resetField} name={[name, 'options']}>
                         <Organize
@@ -116,6 +122,12 @@ export default function index() {
                           setAddTransformationDrawerVisible(false);
                         }}
                       >
+                        {item === 'filterFieldsByName' && (
+                          <div className='n9e-dashboard-editor-transformationNG-item'>
+                            <h3>{t('transformations.filterFieldsByName.title')}</h3>
+                            <p>{t('transformations.filterFieldsByName.desc')}</p>
+                          </div>
+                        )}
                         {item === 'joinByField' && (
                           <div className='n9e-dashboard-editor-transformationNG-item'>
                             <h3>{t('transformations.joinByField.title')}</h3>

@@ -965,6 +965,14 @@ __variable_value_fixed=true：固定 URL 中的变量值，不使用本地缓存
     deleted: '注释已删除',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '对每个查询结果保留或排除选中的字段。',
+      include: '保留',
+      exclude: '排除',
+      fields: '字段',
+      placeholder: '选择或输入字段名，留空显示全部字段',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: '重新排序、隐藏或重命名字段',

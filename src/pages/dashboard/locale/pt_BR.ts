@@ -879,6 +879,14 @@ __variable_value_fixed=true: preservar os valores das variáveis da URL sem subs
     deleted: 'Anotação excluída',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Inclui ou exclui os campos selecionados em cada resultado.',
+      include: 'Incluir',
+      exclude: 'Excluir',
+      fields: 'Campos',
+      placeholder: 'Selecione ou digite nomes. Deixe em branco para mostrar todos os campos.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Reordena, oculta ou renomeia campos',

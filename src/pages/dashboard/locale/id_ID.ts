@@ -879,6 +879,14 @@ __variable_value_fixed=true: pertahankan nilai variabel dari URL tanpa mengganti
     deleted: 'Anotasi dihapus',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Sertakan atau kecualikan bidang yang dipilih pada setiap hasil kueri.',
+      include: 'Sertakan',
+      exclude: 'Kecualikan',
+      fields: 'Bidang',
+      placeholder: 'Pilih atau masukkan nama bidang. Kosongkan untuk menampilkan semua bidang.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Urutkan ulang, sembunyikan, atau ganti nama field',

@@ -963,6 +963,14 @@ __variable_value_fixed=true: preserve variable values from the URL without repla
     deleted: 'Annotation deleted',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Keep or exclude the selected fields in each query result.',
+      include: 'Include',
+      exclude: 'Exclude',
+      fields: 'Fields',
+      placeholder: 'Select or enter field names. Leave empty to show all fields.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Re-order, hide, or rename fields.',
