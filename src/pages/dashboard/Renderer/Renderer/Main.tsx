@@ -24,7 +24,6 @@ import {
 } from '@ant-design/icons';
 
 import { IRawTimeRange } from '@/components/TimeRangePicker';
-import { useGlobalState } from '@/pages/dashboard/globalState';
 import { useReplaceTemplateVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 import type { DashboardQueryHookResult } from '../datasource/types';
 import type { CalculatedSeries } from '../utils/getCalculatedValuesBySeries';
@@ -117,6 +116,7 @@ function getLoadingBarDuration(width?: number) {
 function index(
   props: IProps & {
     controllersVisible: boolean;
+    inViewPort?: boolean;
     queryResult: DashboardQueryHookResult;
     containerEleRef: React.RefObject<HTMLDivElement>;
     time: IRawTimeRange;
@@ -129,7 +129,6 @@ function index(
   const { t } = useTranslation('dashboard');
   const { darkMode: appDarkMode } = useContext(CommonStateContext);
   const replaceTemplateVariables = useReplaceTemplateVariables();
-  const [variableExecution] = useGlobalState('variableExecution');
   const {
     panelWidth,
     themeMode,
@@ -146,6 +145,7 @@ function index(
     onOverridesChange,
     // from index.tsx
     controllersVisible,
+    inViewPort,
     queryResult,
     containerEleRef,
     time,
@@ -160,16 +160,14 @@ function index(
   const tableNGRef = useRef<{ exportCsv: () => void }>(null);
   const bodyWrapRef = useRef<HTMLDivElement>(null);
   const { query, requestReference, series, errorsByRef, error, loading, loaded, range, revision, retry } = queryResult;
-  const hasTargets = Boolean(values.targets?.length);
-  // 变量链会先暂停 useQuery，此时查询尚未置为 loading；首次结果前仍须展示面板加载态。
-  const waitingForVariables = variableExecution.isExecuting && !loaded && hasTargets;
-  const loadingSkeletonVisible = !loaded && (loading || waitingForVariables);
-  const loadingBarVisible = loading || waitingForVariables;
+  const requiresQuery = !NO_QUERY_PANEL_TYPES.includes(values.type);
+  // 可见图表在首次结果返回前持续显示加载态，覆盖变量准备、查询防抖和请求执行。
+  const showLoading = loading || (!loaded && requiresQuery && Boolean(inViewPort && values.targets?.length));
   const failedRefIds = Object.keys(errorsByRef);
   const hasPartialFailure = failedRefIds.length > 0 && series.length > 0;
   // 存在请求参考但没有执行快照，表示查询在本地校验阶段被拦截，无需提供刷新入口。
   const isPreflightError = Boolean(requestReference) && (query?.length ?? 0) === 0;
-  const showPanelErrorIcon = Boolean(error) && series.length === 0 && !NO_QUERY_PANEL_TYPES.includes(values.type);
+  const showPanelErrorIcon = Boolean(error) && series.length === 0 && requiresQuery;
   const headerError = renderError?.message || error;
   const name = replaceTemplateVariables(values.name, {
     scopedVars: values.scopedVars,
@@ -393,7 +391,7 @@ function index(
         'renderer-container-no-title': !values.name,
       })}
     >
-      {loadingBarVisible && <PanelLoadingBar label={t('common:loading')} width={panelWidth} />}
+      {showLoading && <PanelLoadingBar label={t('common:loading')} width={panelWidth} />}
       <div className='renderer-body-wrap' ref={bodyWrapRef}>
         <div className='renderer-header graph-header'>
           {headerError && (
@@ -505,11 +503,11 @@ function index(
             </div>
           )}
         </div>
-        {(loaded || loading || waitingForVariables || NO_QUERY_PANEL_TYPES.includes(values.type)) && (
+        {(loaded || showLoading || !requiresQuery) && (
           <div className='renderer-body' style={{ height: values.name ? `calc(100% - 34px)` : '100%' }}>
-            {loadingSkeletonVisible ? (
+            {!loaded && showLoading ? (
               <PanelLoadingSkeleton label={t('common:loading')} />
-            ) : _.isEmpty(series) && !NO_QUERY_PANEL_TYPES.includes(values.type) ? (
+            ) : _.isEmpty(series) && requiresQuery ? (
               showPanelErrorIcon ? (
                 <PanelErrorIcon label={error} />
               ) : (
