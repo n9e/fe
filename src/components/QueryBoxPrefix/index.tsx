@@ -8,6 +8,8 @@ interface QueryBoxPrefixProps {
   prefix?: React.ReactNode;
   /** The wrapped box, for callers that need to point at it. */
   boxRef?: React.Ref<HTMLDivElement>;
+  /** Height in pixels of the editor's first row, including its vertical padding. */
+  firstRowHeight?: number;
   children: React.ReactNode;
 }
 
@@ -16,12 +18,14 @@ interface QueryBoxPrefixProps {
  * inside it at the left. Without a prefix the box is rendered bare, exactly
  * as the page had it.
  */
-export default function QueryBoxPrefix({ prefix, boxRef, children }: QueryBoxPrefixProps) {
+export default function QueryBoxPrefix({ prefix, boxRef, firstRowHeight = 32, children }: QueryBoxPrefixProps) {
   if (!prefix) return <>{children}</>;
   return (
     <div className='relative' style={{ isolation: 'isolate' }} ref={boxRef}>
       {children}
-      <span className='query-box-prefix-control absolute left-1 top-0 z-10 flex h-7 items-center'>{prefix}</span>
+      <span className='query-box-prefix-control absolute left-1 top-0 z-10 flex items-center' style={{ height: firstRowHeight }}>
+        {prefix}
+      </span>
     </div>
   );
 }
