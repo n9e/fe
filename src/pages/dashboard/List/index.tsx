@@ -387,7 +387,7 @@ export default function index() {
                       danger: true,
                       onClick: () => {
                         Modal.confirm({
-                          title: t('common:confirm.delete'),
+                          title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                           onOk: async () => {
                             await removeDashboards([record.id]);
                             message.success(t('common:success.delete'));
