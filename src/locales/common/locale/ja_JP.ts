@@ -122,6 +122,7 @@ const ja_JP = {
   },
   confirm: {
     delete: '削除しますか？',
+    delete_with_name: '「{{name}}」を削除しますか？',
     clone: 'クローンしますか？',
     save: '保存しますか？',
     close_without_saving: '設定未保存、閉じてもよろしいですか？',

@@ -682,7 +682,7 @@ export default function AlertRules(props: Props) {
                       tooltip: productRule ? productRuleTooltip : record.disabled === 0 ? t('common:delete_disable_first') : undefined,
                       onClick: () => {
                         Modal.confirm({
-                          title: t('common:confirm.delete'),
+                          title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                           onOk: () => {
                             deleteStrategy([record.id], record.group_id).then(() => {
                               message.success(t('common:success.delete'));

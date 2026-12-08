@@ -473,7 +473,7 @@ const PageTable: React.FC<Props> = ({ gids, groupSwitchCount = 0 }) => {
               tooltip: record.disabled === 0 ? t('common:delete_disable_first') : undefined,
               onClick: () => {
                 confirm({
-                  title: t('common:confirm.delete'),
+                  title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                   onOk: () => {
                     deleteRecordingRule([record.id], record.group_id).then(() => {
                       message.success(t('common:success.delete'));

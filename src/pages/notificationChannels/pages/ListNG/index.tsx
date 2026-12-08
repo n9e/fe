@@ -334,7 +334,7 @@ export default function index() {
                       text: t('common:btn.delete'),
                       onClick: () => {
                         Modal.confirm({
-                          title: t('common:confirm.delete'),
+                          title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                           onOk: () => {
                             deleteItems([record.id]).then(() => {
                               message.success(t('common:success.delete'));
