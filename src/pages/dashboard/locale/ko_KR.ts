@@ -634,6 +634,7 @@ const ko_KR = {
           '${__from}: 시작 시각(밀리초)',
           '${__from_date_seconds}: 시작 시각(초)',
           '${__from_date_iso}: 시작 시각, ISO 8601/RFC 3339',
+          '${__from_date_local}: 시작 시각 (브라우저 현지 시간대), YYYY-MM-DD HH:mm:ss',
           '위 문법은 ${__to}에도 그대로 적용됩니다',
         ].join('\n'),
         size: '버튼 크기',
@@ -872,6 +873,14 @@ __variable_value_fixed=true: 로컬 저장소 또는 옵션 기본값으로 대�
     deleted: '주석을 삭제했습니다',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '각 쿼리 결과에서 선택한 필드를 포함하거나 제외합니다.',
+      include: '포함',
+      exclude: '제외',
+      fields: '필드',
+      placeholder: '필드 이름을 선택하거나 입력하세요. 비워 두면 모두 표시됩니다.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: '필드를 재정렬하거나 숨기거나 이름을 바꿉니다',

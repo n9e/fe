@@ -9,43 +9,18 @@ async function selectDatasourceCate(page: Page, cateName: string) {
   await cateOption.click();
 }
 
-/**
- * 操作 antd Select multiple/mode 多选下拉选择器，选中指定选项。
- * 选中后自动关闭下拉菜单，并验证选项已显示为标签（`.ant-select-selection-item`）。
- *
- * 注意：antd 多选 Select（showSearch）下直接 click 下拉 option 不可靠（点击不会触发选中），
- * 需先在 combobox 输入选项文本过滤，再按 Enter 选中（与 tags 模式行为一致）。
- */
+/** 按名称选择数据源。选项还显示类型和默认标记，过滤结果也可能包含多个同前缀的实例。 */
 export async function selectAntSelectMultipleOption(page: Page, select: Locator, optionText: string) {
-  const selectRoot = select.locator('xpath=ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " ant-select ")][1]');
-  await selectRoot.locator('.ant-select-selector').first().click();
+  const selection = select.locator('.ant-select-selection-item').getByText(optionText, { exact: true });
+  if (await selection.isVisible()) return;
 
-  const dropdown = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').last();
-  await expect(dropdown, `dropdown for option ${optionText}`).toBeVisible();
-
-  const exactOptionText = new RegExp(`^${optionText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-
-  // 先点击 option（父级 .ant-select-item-option）。若点击直接选中则完成；
-  // 若未选中，这次点击也会激活 rc-select 的搜索输入框，使后续键盘输入生效。
-  const option = dropdown.locator('.ant-select-item-option').filter({ hasText: exactOptionText }).first();
-  if (await option.isVisible().catch(() => false)) {
-    await option.click();
-  }
-
-  // 若点击未生效（selection 为空），用键盘输入过滤 + Enter 选中
-  const selectionItem = selectRoot.locator('.ant-select-selection-item').filter({ hasText: exactOptionText });
-  if (!(await selectionItem.isVisible().catch(() => false))) {
-    const combobox = selectRoot.locator('input').first();
-    await combobox.focus();
-    await page.keyboard.type(optionText);
-    await page.waitForTimeout(300);
-    await page.keyboard.press('Enter');
-  }
-
-  if (await dropdown.isVisible().catch(() => false)) {
-    await page.keyboard.press('Escape');
-  }
-  await expect(selectRoot.locator('.ant-select-selection-item').filter({ hasText: exactOptionText }).first(), `selected option ${optionText}`).toBeVisible();
+  const input = select.getByRole('combobox');
+  await select.locator('.ant-select-selector').click();
+  await input.fill(optionText);
+  const dropdown = page.locator('.ant-select-dropdown:visible');
+  await dropdown.locator('.ant-select-item-option').getByText(optionText, { exact: true }).click();
+  await expect(selection, `selected option ${optionText}`).toBeVisible();
+  await input.press('Escape');
 }
 
 export async function fillDatasourceStep(page: Page, uiConfig: NormalizedAlertRuleConfig) {

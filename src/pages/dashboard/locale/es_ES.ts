@@ -640,6 +640,7 @@ const es_ES = {
           '${__from}: inicio del intervalo en milisegundos',
           '${__from_date_seconds}: inicio del intervalo en segundos',
           '${__from_date_iso}: inicio del intervalo en ISO 8601/RFC 3339',
+          '${__from_date_local}: Hora de inicio (zona horaria local del navegador), YYYY-MM-DD HH:mm:ss',
           'La misma sintaxis sirve para ${__to}',
         ].join('\n'),
         size: 'Tamaño del botón',
@@ -881,6 +882,14 @@ __variable_value_fixed=true: conservar los valores de variables de la URL sin su
     deleted: 'Anotación eliminada',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Incluye o excluye los campos seleccionados en cada resultado.',
+      include: 'Incluir',
+      exclude: 'Excluir',
+      fields: 'Campos',
+      placeholder: 'Selecciona o escribe nombres. Deja el campo vacío para mostrar todos.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Reordena, oculta o renombra campos',

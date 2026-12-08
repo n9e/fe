@@ -639,6 +639,7 @@ const pt_BR = {
           '${__from}: início do intervalo em milissegundos',
           '${__from_date_seconds}: início do intervalo em segundos',
           '${__from_date_iso}: início do intervalo em ISO 8601/RFC 3339',
+          '${__from_date_local}: Hora de início (fuso horário local do navegador), YYYY-MM-DD HH:mm:ss',
           'A mesma sintaxe vale para ${__to}',
         ].join('\n'),
         size: 'Tamanho do botão',
@@ -878,6 +879,14 @@ __variable_value_fixed=true: preservar os valores das variáveis da URL sem subs
     deleted: 'Anotação excluída',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Inclui ou exclui os campos selecionados em cada resultado.',
+      include: 'Incluir',
+      exclude: 'Excluir',
+      fields: 'Campos',
+      placeholder: 'Selecione ou digite nomes. Deixe em branco para mostrar todos os campos.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Reordena, oculta ou renomeia campos',

@@ -22,4 +22,5 @@ const antdLocaleMap = {
   pt_BR: ptBR,
 };
 
-export const getAntdLocale = (language?: string) => antdLocaleMap[language || ''] || zhCN;
+// Unknown languages fall back to English, in line with the default fallbackLng in i18n.ts.
+export const getAntdLocale = (language?: string) => antdLocaleMap[language || ''] || enUS;

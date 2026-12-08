@@ -1,1 +1,1 @@
-export const transformationsOptions = ['joinByField', 'organize', 'merge', 'groupedAggregateTable'];
+export const transformationsOptions = ['joinByField', 'organize', 'merge', 'groupedAggregateTable', 'filterFieldsByName'];

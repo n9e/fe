@@ -61,6 +61,7 @@ interface IProps {
   defaultUnit?: string;
   panelWidth?: number; // 用于 Graph 组件的宽度计算
   refetchOnZoom?: boolean;
+  filterSeries?: (metric: Record<string, string>) => boolean;
   seriesFilterText?: string;
   onSeriesFilterTextChange?: (value: string) => void;
   onQueryRequest?: () => void;
@@ -111,6 +112,7 @@ export default function Graph(props: IProps) {
     defaultUnit,
     panelWidth,
     refetchOnZoom = false,
+    filterSeries,
     seriesFilterText,
     onSeriesFilterTextChange,
     onQueryRequest,
@@ -244,7 +246,8 @@ export default function Graph(props: IProps) {
       )
         .then((res) => {
           if (controller.signal.aborted) return;
-          const result = Array.isArray(res?.result) ? res.result : [];
+          const rows = Array.isArray(res?.result) ? res.result : [];
+          const result = filterSeries ? rows.filter(({ metric }) => filterSeries(metric ?? {})) : rows;
           const tooLong = result.length > RESULT_LIMIT;
           const series = _.map(result.slice(0, RESULT_LIMIT), (item) => {
             return {
@@ -282,7 +285,7 @@ export default function Graph(props: IProps) {
         abort();
       };
     }
-  }, [effectiveRangeKey, minStep, maxDataPoints, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused]);
+  }, [effectiveRangeKey, minStep, maxDataPoints, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused, filterSeries]);
 
   return (
     <div className='prom-graph-graph-container'>

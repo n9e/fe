@@ -691,6 +691,7 @@ const ru_RU = {
           '${__from}: время начала (миллисекунды)',
           '${__from_date_seconds}: время начала (секунды)',
           '${__from_date_iso}: время начала, ISO 8601/RFC 3339',
+          '${__from_date_local}: Время начала (локальный часовой пояс браузера), YYYY-MM-DD HH:mm:ss',
           'Приведённый выше синтаксис также применим к ${__to}',
         ].join('\n'),
         size: 'Размер кнопки',
@@ -932,6 +933,14 @@ __variable_value_fixed=true: сохранять значения перемен�
     deleted: 'Аннотация удалена',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Оставить или исключить выбранные поля в каждом результате запроса.',
+      include: 'Оставить',
+      exclude: 'Исключить',
+      fields: 'Поля',
+      placeholder: 'Выберите или введите имена полей. Оставьте список пустым, чтобы показать все поля.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Переупорядочить, скрыть или переименовать поля',

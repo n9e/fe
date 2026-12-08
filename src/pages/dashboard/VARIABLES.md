@@ -223,6 +223,12 @@ Provider 内部仍使用执行计数处理同一实例的重叠链：首条链�
 
 `datasource.ts` 按 `datasourceCate` 分发：Prometheus、Elasticsearch、ClickHouse 走 `src/plugins/` 下各自的 `variableDatasource`，其余交给 Plus 的 `plus:/parcels/Dashboard/variableDatasource`。
 
+Elasticsearch 变量通过「查询类型」下拉框选择查询方式。默认的「日志原文」按仪表盘时间范围执行 JSON 聚合。没有 `query.query_type` 的历史变量沿用此方式，读取原有的 `definition` 和 `config.index`，时间字段取 `config.date_field`，缺省时使用 `@timestamp`。
+
+「索引」列出当前数据源的实际索引名，「索引模式」列出该数据源已保存的模式名称，例如 `logs-*`。这两种列表均支持通过变量的「正则」筛选。
+
+在面板查询条件中，索引查询变量只出现在「索引」下拉框，索引模式查询变量只出现在「索引模式」下拉框。两者都将「变量」分组置顶，也都支持自定义变量、常量和文本框变量。选择器保存 `${source:csv}` 形式的引用，切换变量值时会重新查询。「索引」支持具体索引名和通配符，也可以手动输入。「索引模式」按当前数据源的已保存模式查询，自动采用模式配置的时间字段。多选索引模式时，各模式须使用相同的时间字段。
+
 查询结果由 `processQueryOptions` 规范化。它同时接受标量数组（`['a', 'b']`）和对象数组（`[{ label, value }]`），统一产出 `{ label: string, value: string }[]` 并按 value 排序去重。`reg` 支持两种写法：普通字符串按全等匹配，`/pattern/flags` 按正则匹配；正则可以用命名捕获组 `(?<text>...)` 和 `(?<value>...)` 分别指定展示文本与实际值。
 
 options 就绪后由 `getValueByOptions` 决定值：已有值且仍在 options 中就保留，显式清空值（单选 `''`、多选 `[]`）也保留，否则回落到 `defaultValue`，再否则取第一项（多选且开了 All 时取 `['all']`）。URL 带 `__variable_value_fixed` 时跳过这套逻辑，保持传入值不变。

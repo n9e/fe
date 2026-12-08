@@ -25,7 +25,7 @@ const id_ID = {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',
     contact_key_tip:
-      'Sesuai dengan kontak di Orang dan organisasi - Manajemen pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Orang dan organisasi - Kontak',
+      'Sesuai dengan kontak di Organisasi - Pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Organisasi - Kontak',
     params: {
       title: 'Konfigurasi parameter',
       title_tip:
@@ -41,6 +41,7 @@ const id_ID = {
     ntfy: 'Konfigurasi ntfy',
     splunk_oncall: 'Konfigurasi Splunk On-Call',
     line: 'Konfigurasi LINE',
+    bark: 'Konfigurasi Bark',
     teams: 'Konfigurasi Microsoft Teams',
     twilio: 'Konfigurasi Twilio',
     jsm_alert: 'Konfigurasi JSM Alert',
@@ -65,7 +66,7 @@ const id_ID = {
     method: 'Metode permintaan',
     header: 'Header permintaan',
     header_tip:
-      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Konfigurasi sistem - Konfigurasi variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
+      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Sistem - Pengaturan variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
     header_key: 'Nama parameter',
     header_value: 'Nilai parameter',
     timeout: 'Batas waktu (milidetik)',
@@ -88,9 +89,10 @@ const id_ID = {
     port: 'Porta',
     port_tip: 'Nomor porta server SMTP. Yang umum adalah 25, 465 (SSL), dan 587 (STARTTLS); pastikan portanya ke penyedia layanan Anda',
     username: 'Nama pengguna',
-    username_tip: 'Nama pengguna untuk masuk ke server SMTP, biasanya berupa alamat email',
+    username_tip: 'Nama pengguna untuk masuk ke server SMTP, biasanya berupa alamat email. Kosongkan nama pengguna dan kata sandi jika server menerima email tanpa autentikasi',
     password: 'Kata sandi',
     password_tip: 'Kata sandi atau kode otorisasi untuk nama pengguna SMTP tersebut; kode otorisasi lebih disarankan demi keamanan',
+    auth_incomplete: 'Isi nama pengguna dan kata sandi, atau kosongkan keduanya',
     from: 'Pengirim',
     from_tip: 'Nama pengirim atau alias email yang tampil pada pesan, agar penerima lebih mudah mengenali asalnya. Contoh formatnya: Flashcat <no-reply@notice.flashcat.cloud>',
     insecure_skip_verify: 'Lewati verifikasi sertifikat',
@@ -214,6 +216,23 @@ const id_ID = {
     proxy_tip: 'Isi jika ntfy hanya bisa diakses lewat proksi, misalnya http://127.0.0.1:7890',
     insecure_tip: 'Aktifkan untuk server ntfy milik sendiri dengan sertifikat self-signed',
   },
+  bark_request_config: {
+    contact_hint: 'Setiap penerima mengisi Bark Device Key di profilnya',
+    server_url: 'URL server',
+    server_url_tip: 'Alamat root bark-server, tanpa kunci perangkat.',
+    server_url_hint: 'Kosongkan untuk memakai server publik api.day.app',
+    username: 'Nama pengguna',
+    username_tip:
+      'Autentikasi Basic untuk bark-server yang di-host sendiri (--user / --password). Kosongkan keduanya untuk server tanpa autentikasi. Mendukung {{.nama_variabel}}.',
+    password: 'Kata sandi',
+    basic_incomplete: 'Isi nama pengguna dan kata sandi sekaligus',
+    sound: 'Suara',
+    sound_tip: 'Nama suara Bark, misalnya alarm. Kosongkan untuk memakai suara yang dipilih di aplikasi Bark.',
+    group: 'Grup',
+    group_tip: 'Mengelompokkan notifikasi di Pusat Notifikasi. Kosongkan untuk memakai grup bawaan Bark.',
+    proxy_tip: 'Isi jika server Bark hanya dapat diakses melalui proxy, mis. http://127.0.0.1:7890',
+    insecure_tip: 'Aktifkan untuk bark-server yang di-host sendiri dengan sertifikat self-signed',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'Alert dikirim ke Splunk On-Call (dulu VictorOps) melalui integrasi REST endpoint. Kunci API milik seluruh organisasi dan diatur di sini; kunci routing menentukan tim mana yang dipanggil dan diisi di tiap aturan notifikasi. Saat alert pulih, insidennya diselesaikan.',
@@ -296,6 +315,7 @@ const id_ID = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

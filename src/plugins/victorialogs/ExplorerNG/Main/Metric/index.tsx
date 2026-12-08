@@ -30,7 +30,7 @@ import { Field } from '../../types';
 import { dsQuery, logsQuery } from '../../services';
 import filteredFields, { filterOutBuiltinFields } from '../../utils/filteredFields';
 import { getOptionsFromLocalstorage, setOptionsToLocalstorage } from '../../utils/optionsLocalstorage';
-import { inferMetricTimeseriesKeysFromQuery } from '../../utils/logsQL';
+import { hasStatsPipe, inferMetricTimeseriesKeysFromQuery } from '../../utils/logsQL';
 import renderBuiltinFields from '../../utils/renderBuiltinFields';
 import renderLogViewerFieldValueWithoutFilters from '../../utils/renderLogViewerFieldValueWithoutFilters';
 import ResetZoomButton from './ResetZoomButton';
@@ -201,6 +201,7 @@ export default function Metric(props: Props) {
   });
   const pageLoadMode = options.pageLoadMode || 'pagination';
   const inferredKeys = useMemo(() => inferMetricTimeseriesKeysFromQuery(queryValues?.query), [queryValues?.query]);
+  const isAggregationQuery = useMemo(() => hasStatsPipe(queryValues?.query), [queryValues?.query]);
   const valueKeyOptions = useMemo(() => {
     return _.map(_.uniq([...(queryValues?.keys?.valueKey || []), ...inferredKeys.valueKey]), (item) => ({ label: item, value: item }));
   }, [JSON.stringify(queryValues?.keys?.valueKey), JSON.stringify(inferredKeys.valueKey)]);
@@ -327,7 +328,7 @@ export default function Metric(props: Props) {
 
   useEffect(() => {
     const requestId = ++timeseriesRequestIdRef.current;
-    if (!refreshFlag || !datasourceValue || !queryValues?.range || !_.trim(queryValues?.query) || queryValues?.vizType !== 'timeseries') {
+    if (!refreshFlag || !datasourceValue || !queryValues?.range || !isAggregationQuery || queryValues?.vizType !== 'timeseries') {
       setTimeseriesLoading(false);
       return;
     }
@@ -530,6 +531,20 @@ export default function Metric(props: Props) {
         <div className='flex justify-between pb-2'>{vizTypeRadio}</div>
         <div className='flex justify-center'>
           <Empty className='ant-empty-normal' image='/image/img_empty.svg' description={t(`${logExplorerNS}:no_data`)} imageStyle={{ height: 80 }} />
+        </div>
+      </>
+    );
+  }
+
+  if (!isAggregationQuery) {
+    return (
+      <>
+        <div className='flex justify-between pb-2'>{vizTypeRadio}</div>
+        <div className='flex-1 min-h-0 flex items-center justify-center px-6'>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={<span className='max-w-[420px] text-center text-xs text-hint'>{t('explorer.metric_requires_aggregation')}</span>}
+          />
         </div>
       </>
     );

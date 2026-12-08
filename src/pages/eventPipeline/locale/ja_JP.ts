@@ -282,7 +282,7 @@ const ja_JP = {
     },
     replace_confirm: '現在の判定ロジックがサンプルで置き換えられます。続行しますか？',
     content: '判定ロジック',
-    content_placeholder: '使用 go template 構文，如果最後表示為 true，將會將 event 在此環節丟棄',
+    content_placeholder: 'Go template 構文を使用します。最終結果が true の場合、イベントはこの段階で破棄されます',
   },
   ai_summary: {
     llm_config: 'LLM 設定を再利用',
@@ -428,7 +428,7 @@ const ja_JP = {
     select_host: 'マシンを選択',
   },
   alert_shot: {
-    help: '帮助信息',
+    help: 'ヘルプ',
     title: 'アラートスクリーンショット',
     shot_type: {
       label: '対象タイプ',

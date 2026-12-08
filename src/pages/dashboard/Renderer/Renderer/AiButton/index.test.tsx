@@ -26,7 +26,7 @@ jest.mock('@/components/AiChat/images/ai-chat/ai_chat_icon.svg', () => ({
 
 jest.mock('@/pages/dashboard/Variables/utils/replaceTemplateVariables', () => ({
   __esModule: true,
-  default: (value: string) => value.replace(/\$host/g, 'web-1'),
+  useReplaceTemplateVariables: () => (value: string) => value.replace(/\$host/g, 'web-1'),
 }));
 
 const SIZE_EXPECTATIONS = {

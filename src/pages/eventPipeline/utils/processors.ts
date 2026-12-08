@@ -3,6 +3,11 @@ import _ from 'lodash';
 /** 处理器的类型字段：兼容后端返回的 typ 与旧数据里的 type */
 export const getProcessorType = (processor: any): string | undefined => processor?.typ ?? processor?.type;
 
+/** Form.List 会给未填写的字段补上 undefined（如回调的 header），保存快照应和接口 JSON 一样省略这些属性。 */
+export function getProcessorSnapshot<T>(processors?: T[] | null): T[] {
+  return JSON.parse(JSON.stringify(processors ?? []));
+}
+
 /**
  * 这条工作流是否跑得起来：至少有一个处理器，且每个都选了类型。
  *

@@ -5,7 +5,7 @@ import { Button, Tooltip } from 'antd';
 import { useAiChatOpenWithPrompt } from '@/components/AiChatNG/FlashAiButton';
 import AiCircleIcon from '@/pages/dashboard/Components/AiCircleIcon';
 import { IS_ENT } from '@/utils/constant';
-import replaceTemplateVariables from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
+import { useReplaceTemplateVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 
 import { IAiButtonStyles, IPanel } from '../../../types';
 import type { CalculatedSeries } from '../../utils/getCalculatedValuesBySeries';
@@ -31,6 +31,7 @@ function isAntdButtonType(value: unknown): value is (typeof ANTD_BUTTON_TYPES)[n
 }
 
 export default function AiButton(props: IProps) {
+  const replaceTemplateVariables = useReplaceTemplateVariables();
   const { values } = props;
   const canAccessFlashAi = useCanAccessFlashAiChat();
   const custom = (values.custom ?? {}) as Partial<IAiButtonStyles>;

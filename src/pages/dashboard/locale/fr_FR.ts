@@ -643,6 +643,7 @@ const fr_FR = {
           '${__from} : date de début en millisecondes',
           '${__from_date_seconds} : date de début en secondes',
           '${__from_date_iso} : date de début, ISO 8601/RFC 3339',
+          '${__from_date_local}: Heure de début (fuseau horaire local du navigateur), YYYY-MM-DD HH:mm:ss',
           'La même syntaxe vaut pour ${__to}',
         ].join('\n'),
         size: 'Taille du bouton',
@@ -885,6 +886,14 @@ __variable_value_fixed=true : conserver les valeurs de variables de l’URL sans
     deleted: 'Annotation supprimée',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Conserver ou exclure les champs sélectionnés dans chaque résultat.',
+      include: 'Inclure',
+      exclude: 'Exclure',
+      fields: 'Champs',
+      placeholder: 'Sélectionnez ou saisissez des noms. Laissez la liste vide pour afficher tous les champs.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Réordonner, masquer ou renommer des champs',

@@ -723,6 +723,7 @@ const zh_HK = {
           '${__from}: 起始時間（毫秒）',
           '${__from_date_seconds}: 起始時間（秒）',
           '${__from_date_iso}: 起始時間, ISO 8601/RFC 3339',
+          '${__from_date_local}: 起始時間 (瀏覽器本地時區), YYYY-MM-DD HH:mm:ss',
           '上面語法適用於 ${__to}',
         ].join('\n'),
         size: '按鈕尺寸',
@@ -961,6 +962,14 @@ __variable_value_fixed=true：固定 URL 中的變數值，不使用本機快取
     deleted: '注釋已刪除',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '為每個查詢結果保留或排除選取的欄位。',
+      include: '保留',
+      exclude: '排除',
+      fields: '欄位',
+      placeholder: '選取或輸入欄位名稱，留空顯示所有欄位',
+    },
     organize: {
       title: '整理字段',
       desc: '重新排序、隱藏或重命名字段',

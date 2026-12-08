@@ -4,6 +4,7 @@ import OrganizeFieldsTransformation from './OrganizeFieldsTransformation';
 import JoinByFieldTransformation from './JoinByFieldTransformation';
 import TimeSeriesTableTransformation from './TimeSeriesTableTransformation';
 import GroupedAggregateTableTransformation from './GroupedAggregateTableTransformation';
+import { FilterFieldsByNameTransformation } from './FilterByNameTransformation';
 
 export type { DataPoint, TimeSeries, TableData, Transformation };
 
@@ -25,6 +26,7 @@ export class TransformationPipeline {
 }
 
 export const transformationsMap = {
+  filterFieldsByName: FilterFieldsByNameTransformation,
   merge: MergeTransformation,
   organize: OrganizeFieldsTransformation,
   joinByField: JoinByFieldTransformation,

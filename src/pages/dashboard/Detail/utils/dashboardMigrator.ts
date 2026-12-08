@@ -4,6 +4,8 @@ import semver from 'semver';
 import type { JsonObject, JsonValue } from '@/pages/dashboard/types';
 import { isJsonObject } from '@/pages/dashboard/utils/json';
 import { DASHBOARD_VERSION } from '@/pages/dashboard/constants';
+import { inferTargetResultType } from '@/pages/dashboard/Renderer/datasource/target';
+import { isElasticsearchLike } from '@/plugins/elasticsearch/queryNormalization';
 
 type LegacyDatasource = JsonObject & {
   cate: string;
@@ -87,12 +89,9 @@ const getTargetRefId = (index: number) => {
 
 const isExpressionTarget = (target: LegacyTarget) => target.kind === 'expression' || target.__mode__ === '__expr__';
 
-const inferTargetResultType = (target: LegacyTarget): 'time_series' | 'logs' => {
+const inferLegacyResultType = (target: LegacyTarget): 'time_series' | 'logs' => {
   const mode = target.query?.mode?.toLowerCase();
-  const valueFunctions = target.query?.values?.map((value) => value.func);
-  if (mode === 'raw' || mode === 'logs' || valueFunctions?.includes('rawData')) {
-    return 'logs';
-  }
+  if (mode === 'raw' || mode === 'logs' || target.query?.values?.some((value) => value.func === 'rawData')) return 'logs';
   return target.resultType ?? 'time_series';
 };
 
@@ -143,16 +142,18 @@ const migratePanelToV4 = (panel: LegacyPanel): LegacyPanel => {
         targetCopy.datasource = targetCopy.datasource ?? { cate: 'prometheus' };
       }
       const datasourceCate = targetCopy.datasource?.cate ?? panelCopy.datasourceCate;
-      if ((datasourceCate === 'elasticsearch' || datasourceCate === 'opensearch') && targetCopy.query) {
+      const isES = isElasticsearchLike(datasourceCate);
+      targetCopy.resultType = isES ? inferTargetResultType(targetCopy, datasourceCate) : inferLegacyResultType(targetCopy);
+      if (isES && targetCopy.query) {
         // SQL is a persisted query mode. Only migrate the legacy DSL syntax
         // field into filter_language; otherwise an ES SQL dashboard reopens in
         // DSL mode after every load.
         if (targetCopy.query.syntax !== 'sql') {
           targetCopy.query.filter_language = targetCopy.query.filter_language ?? (targetCopy.query.syntax === 'kuery' || targetCopy.query.syntax === 'kql' ? 'kql' : 'lucene');
           delete targetCopy.query.syntax;
+          delete targetCopy.query.mode;
         }
       }
-      targetCopy.resultType = inferTargetResultType(targetCopy);
     }
     delete targetCopy.__mode__;
     return targetCopy;

@@ -639,6 +639,7 @@ const id_ID = {
           '${__from}: waktu mulai dalam milidetik',
           '${__from_date_seconds}: waktu mulai dalam detik',
           '${__from_date_iso}: waktu mulai, ISO 8601/RFC 3339',
+          '${__from_date_local}: Waktu mulai (zona waktu lokal browser), YYYY-MM-DD HH:mm:ss',
           'Sintaks di atas berlaku juga untuk ${__to}',
         ].join('\n'),
         size: 'Ukuran tombol',
@@ -878,6 +879,14 @@ __variable_value_fixed=true: pertahankan nilai variabel dari URL tanpa mengganti
     deleted: 'Anotasi dihapus',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Sertakan atau kecualikan bidang yang dipilih pada setiap hasil kueri.',
+      include: 'Sertakan',
+      exclude: 'Kecualikan',
+      fields: 'Bidang',
+      placeholder: 'Pilih atau masukkan nama bidang. Kosongkan untuk menampilkan semua bidang.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Urutkan ulang, sembunyikan, atau ganti nama field',
