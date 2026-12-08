@@ -192,43 +192,29 @@ export default function AlertRules(props: Props) {
         sorter: (a, b) => {
           return localeCompare(a.name, b.name);
         },
-        render: (data, record) => {
+        render: (_value, record) => {
           const groupName = !hideBusinessGroupColumn ? _.find(busiGroups, { id: record.group_id })?.name : undefined;
           // 北极星规则名称形如 northstar/<业务线 ID>/<真实规则名>，列表里只展示真实规则名
-          const displayName = record.prod === 'northstar' ? getNorthstarRuleName(record.name) ?? data : data;
+          const displayName = record.prod === 'northstar' ? getNorthstarRuleName(record.name) ?? record.name : record.name;
           // 灭火图 / 北极星规则不走通用编辑表单，名称直接跳回对应产品页面；缺少空间信息或无产品权限时降级为纯文本
-          if (isProductRule(record)) {
-            const { path: productRulePath, missingSpace } = getProductRuleLink(record, northstarWorkspaceMapping);
-            return (
-              <div className='flex flex-col gap-0.5'>
-                {productRulePath && (record.prod !== 'firemap' || canAccessFiremap) ? (
-                  <Link className='table-text' to={productRulePath} target={linkTarget}>
-                    {displayName}
-                  </Link>
-                ) : missingSpace ? (
-                  <Tooltip title={t('product_rule_missing_space_tip')}>
-                    <span className='table-text'>{displayName}</span>
-                  </Tooltip>
-                ) : (
-                  // 北极星名称解析不出业务线 / 无灭火图权限：只展示名称，不拼坏链接
-                  <span className='table-text'>{displayName}</span>
-                )}
-                {groupName && <span className='text-soft text-xs'>{groupName}</span>}
-              </div>
-            );
-          }
+          const { path: productRulePath, missingSpace } = getProductRuleLink(record, northstarWorkspaceMapping);
+          const canOpenProductRule = record.prod !== 'firemap' || canAccessFiremap;
+          const editLink = { pathname: `/alert-rules/edit/${record.id}`, search: `?page=${current}` };
+          const nameLink = isProductRule(record) ? canOpenProductRule && productRulePath : editLink;
+
           return (
             <div className='flex flex-col gap-0.5'>
-              <Link
-                className='table-text'
-                to={{
-                  pathname: `/alert-rules/edit/${record.id}`,
-                  search: `?page=${current}`,
-                }}
-                target={linkTarget}
-              >
-                {data}
-              </Link>
+              <CopyableText className='self-start' value={displayName} showValueTooltip={false}>
+                {nameLink ? (
+                  <Link className='table-text block whitespace-normal' to={nameLink} target={linkTarget}>
+                    {displayName}
+                  </Link>
+                ) : (
+                  <Tooltip title={missingSpace ? t('product_rule_missing_space_tip') : undefined}>
+                    <span className='table-text block whitespace-normal'>{displayName}</span>
+                  </Tooltip>
+                )}
+              </CopyableText>
               {groupName && <span className='text-soft text-xs'>{groupName}</span>}
             </div>
           );
