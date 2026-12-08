@@ -22,6 +22,8 @@ interface Props {
 // The box has a fixed height and the shortcut hint is pinned inside it, so both use this. 192 + the workspace
 // body's 8px bottom padding = the 200px body the assist panels also fill.
 const BOX_HEIGHT_CLASS = 'h-[192px]';
+// Monaco renders an 18px line inside the input's 5.6px vertical padding.
+const SQL_FIRST_ROW_HEIGHT = 18 + 2 * 5.6;
 
 export default forwardRef(function QueryInputCpt({ executeQuery, onSelectSQL, queryExtra, queryBoxRef, onQueryEdit }: Props, ref) {
   const { t } = useTranslation(logExplorerNS);
@@ -50,7 +52,7 @@ export default forwardRef(function QueryInputCpt({ executeQuery, onSelectSQL, qu
           />
         </Tooltip>
       </div>
-      <QueryBoxPrefix prefix={queryExtra} boxRef={queryBoxRef}>
+      <QueryBoxPrefix prefix={queryExtra} boxRef={queryBoxRef} firstRowHeight={SQL_FIRST_ROW_HEIGHT}>
         <div className='relative cursor-text' onClick={focusEditor}>
           <Form.Item name={['query', 'sql']} rules={[{ required: syntax === 'sql', message: t('query_is_required') }]}>
             <SqlMonacoEditor
