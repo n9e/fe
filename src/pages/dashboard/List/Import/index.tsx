@@ -28,8 +28,9 @@ import { convertDashboardGrafanaToN9EWithReport } from '@/pages/dashboard/utils/
 import { getValidImportData, JSONParse } from '../utils';
 import ImportBuiltinContent from './ImportBuiltinContent';
 import ImportGrafanaReport from './ImportGrafanaReport';
+import ImportKibana from './ImportKibana';
 
-export type ModalType = 'Import' | 'ImportGrafana' | 'ImportBuiltin' | 'ImportGrafanaURL';
+export type ModalType = 'Import' | 'ImportGrafana' | 'ImportBuiltin' | 'ImportGrafanaURL' | 'ImportKibana';
 interface IProps {
   visible: boolean;
   onOk: () => void;
@@ -134,6 +135,7 @@ export default function Import(props: IProps) {
           <TabPane tab={t('batch.import_builtin')} key='ImportBuiltin'></TabPane>
           <TabPane tab={t('batch.import_grafana_url')} key='ImportGrafanaURL'></TabPane>
           <TabPane tab={t('batch.import')} key='Import'></TabPane>
+          <TabPane tab={t('kibana_import:title')} key='ImportKibana' />
           <TabPane
             tab={
               <div
@@ -207,6 +209,7 @@ export default function Import(props: IProps) {
           }}
         />
       ) : null}
+      {visible && modalType === 'ImportKibana' && <ImportKibana busiId={busiId} datasources={groupedDatasourceList.elasticsearch ?? []} onOk={onOk} />}
       {modalType === 'ImportGrafana' ? (
         grafanaReport ? (
           <ImportGrafanaReport
