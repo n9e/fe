@@ -181,7 +181,8 @@ export default function HTTP() {
       </Form.List>
       {_.includes(['POST', 'PUT'], method) && (
         <Form.Item label={t('http_request_config.body')} name={[...names, 'request', 'body']}>
-          <Input.TextArea autoSize={{ minRows: 4 }} />
+          {/* 飞书卡片的默认请求体有几十行，不封顶会把整页撑开。超出的部分在框内滚动。 */}
+          <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} />
         </Form.Item>
       )}
       {ident === 'dingtalk' && <Dingtalk />}
