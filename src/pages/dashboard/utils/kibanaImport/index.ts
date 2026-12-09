@@ -76,28 +76,34 @@ export function convertKibanaExport(
     datasource: { cate: 'elasticsearch' },
   } satisfies IVariable;
   const datasourceReference = variableReference(datasourceVariable.name);
-  const indexVariables = source.views.map((view, index) => {
-    const name = 'kibana_index_' + (index + 1);
+  const indexVariablesByTarget = new Map<string, IVariable>();
+  const indexReferences = new Map<string, string>();
+  source.views.forEach((view, index) => {
     const indexExpression = bindings
       .get(view.id)
       ?.index.split(',')
       .map((part) => part.trim())
       .join(',');
-    return {
-      viewId: view.id,
-      reference: variableReference(name),
-      variable: {
-        type: 'query',
-        name,
-        label: labels?.index(view.name) ?? view.name,
-        defaultValue: indexExpression,
-        definition: '',
-        datasource: { cate: 'elasticsearch', value: datasourceReference },
-        query: { query_type: 'index' },
-      } satisfies IVariable,
-    };
+    if (!indexExpression) return;
+    const existing = indexVariablesByTarget.get(indexExpression);
+    if (existing) {
+      existing.label = labels?.index(indexExpression) ?? indexExpression;
+      indexReferences.set(view.id, variableReference(existing.name));
+      return;
+    }
+    const name = 'kibana_index_' + (index + 1);
+    indexVariablesByTarget.set(indexExpression, {
+      type: 'query',
+      name,
+      label: labels?.index(view.name) ?? view.name,
+      defaultValue: indexExpression,
+      definition: '',
+      datasource: { cate: 'elasticsearch', value: datasourceReference },
+      query: { query_type: 'index' },
+    });
+    indexReferences.set(view.id, variableReference(name));
   });
-  const indexReferences = new Map(indexVariables.map(({ viewId, reference }) => [viewId, reference]));
+  const indexVariables = Array.from(indexVariablesByTarget.values());
   return source.dashboards.map(({ object, panels, invalidLayout }) => {
     const issues: KibanaIssue[] = [];
     const output: IPanel[] = [];
@@ -115,7 +121,7 @@ export function convertKibanaExport(
     }
 
     const controlGroups: { label: string; candidates: IVariable[]; followsTimeRange: boolean }[] = [];
-    const usedNames = new Set([datasourceVariable.name, ...indexVariables.map(({ variable }) => variable.name)]);
+    const usedNames = new Set([datasourceVariable.name, ...indexVariables.map(({ name }) => name)]);
     const usedVariables = new Set<string>();
     const luceneVariables = new Set<string>();
     const controlPanels = new Set<string>();
@@ -188,7 +194,7 @@ export function convertKibanaExport(
       }
       return imported.map((variable) => (luceneVariables.has(variable.name) ? { ...variable, allValue: LUCENE_CONTROL_ALL_VALUE } : variable));
     });
-    const usedIndexVariables = indexVariables.filter(({ variable }) => usedVariables.has(variable.name)).map(({ variable }) => variable);
+    const usedIndexVariables = indexVariables.filter(({ name }) => usedVariables.has(name));
     for (const { defaultValue, label } of usedIndexVariables) {
       if (defaultValue && /[*?,]/.test(defaultValue)) issues.push({ panel: '', reason: 'indexOptions', detail: `${label} · ${defaultValue}`, action: 'degraded' });
     }

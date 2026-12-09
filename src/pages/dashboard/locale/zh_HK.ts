@@ -128,7 +128,7 @@ const zh_HK = {
   batch: {
     import: '導入夜鶯儀表盤 JSON',
     label: '儀表盤 JSON',
-    import_grafana: '匯入 Grafana 儀表盤（不推薦）',
+    import_grafana: '匯入 Grafana 儀表盤',
     import_grafana_tip: '只支援導入 Prometheus 類型資料來源的儀表盤，以及夜鶯支援的圖表類型和功能 <a>問題反饋</a>',
     import_grafana_url: 'Grafana 儀表盤地址（建議）',
     import_grafana_url_label: 'Grafana 儀表盤地址',

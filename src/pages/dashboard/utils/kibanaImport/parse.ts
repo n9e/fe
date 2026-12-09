@@ -53,6 +53,7 @@ export interface KibanaDashboard {
 export interface KibanaView {
   id: string;
   name: string;
+  dataView?: { name: string };
   index: string;
   timeField: string;
   missing: boolean;
@@ -146,6 +147,7 @@ function collectViews(dashboards: KibanaDashboard[], objects: Map<string, SavedO
     if (!id || views.has(id)) return;
     const obj = objects.get(objectKey('index-pattern', id));
     const attrs = obj?.attributes ?? {};
+    const name = text(attrs.name);
     let runtimeFields = new Set<string>();
     try {
       runtimeFields = new Set(Object.keys(embedded(attrs.runtimeFieldMap)));
@@ -163,7 +165,8 @@ function collectViews(dashboards: KibanaDashboard[], objects: Map<string, SavedO
     }
     views.set(id, {
       id,
-      name: text(attrs.name) || text(attrs.title) || id,
+      name: name || text(attrs.title) || id,
+      dataView: { name },
       index: text(attrs.title),
       timeField: text(attrs.timeFieldName),
       missing: !obj,
