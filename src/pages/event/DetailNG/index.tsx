@@ -183,7 +183,7 @@ export default function DetailNG(props: Props) {
               );
             },
           },
-          ...(eventDetail?.rule_prod === 'firemap'
+          ...(eventDetail?.rule_prod === 'firemap' && canAccessFiremap
             ? [
                 {
                   label: t('detail.condition_edit_url'),
@@ -208,7 +208,6 @@ export default function DetailNG(props: Props) {
                       }
                     }
                     if (!conditionEditUrl) return null;
-                    if (!canAccessFiremap) return conditionEditUrl;
                     return (
                       <a href={conditionEditUrl} target='_blank' rel='noopener noreferrer'>
                         {conditionEditUrl}

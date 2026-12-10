@@ -23,7 +23,7 @@ import { Tabs, Button, Alert, Checkbox } from 'antd';
 import { TooltipPlacement } from 'antd/lib/tooltip';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { IRawTimeRange } from '@/components/TimeRangePicker';
+import { IRawTimeRange, timeRangeUnix } from '@/components/TimeRangePicker';
 import type { QueryDockControl, QueryDockSnapshot } from '@/components/AiQueryDock/useQueryDockActions';
 import { usePendingQuery } from '@/components/AiQueryDock/usePendingQuery';
 import { QueryBoxColumn } from '@/components/QueryBoxPrefix';
@@ -205,6 +205,8 @@ export default function index(props: IProps) {
     } else {
       if (defaultTime?.start && defaultTime?.end) {
         updateRange(defaultTime);
+        updateTimestamp(defaultTime.end === 'now' ? undefined : timeRangeUnix(defaultTime).end);
+        setRefreshFlag(_.uniqueId('refreshFlag_'));
       }
     }
   }, [defaultTime]);
