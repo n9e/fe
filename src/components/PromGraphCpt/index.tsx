@@ -23,7 +23,7 @@ import { Tabs, Button, Alert, Checkbox } from 'antd';
 import { TooltipPlacement } from 'antd/lib/tooltip';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { IRawTimeRange } from '@/components/TimeRangePicker';
+import { IRawTimeRange, isMathString, timeRangeUnix } from '@/components/TimeRangePicker';
 import type { QueryDockControl, QueryDockSnapshot } from '@/components/AiQueryDock/useQueryDockActions';
 import { usePendingQuery } from '@/components/AiQueryDock/usePendingQuery';
 import { QueryBoxColumn } from '@/components/QueryBoxPrefix';
@@ -188,6 +188,9 @@ export default function index(props: IProps) {
   const [loading, setLoading] = useState(false);
   const [defaultUnit, setDefaultUnit] = useState<string | undefined>(props.defaultUnit);
   const [seriesFilterText, setSeriesFilterText] = useState('');
+  const [relativeRange, setRelativeRange] = useState<IRawTimeRange | undefined>(() =>
+    typeof defaultTime !== 'number' && defaultTime?.end && isMathString(defaultTime.end) ? defaultTime : undefined,
+  );
   const preserveSeriesFilterRef = useRef(false);
   const handleQueryRequest = useCallback(() => {
     if (preserveSeriesFilterRef.current) {
@@ -200,11 +203,16 @@ export default function index(props: IProps) {
   useEffect(() => {
     if (typeof defaultTime === 'number') {
       if (tabActiveKey == 'table') {
+        setRelativeRange(undefined);
         updateTimestamp(defaultTime);
       }
     } else {
       if (defaultTime?.start && defaultTime?.end) {
+        const isRelativeEnd = isMathString(defaultTime.end);
         updateRange(defaultTime);
+        setRelativeRange(isRelativeEnd ? defaultTime : undefined);
+        updateTimestamp(isRelativeEnd ? undefined : timeRangeUnix(defaultTime).end);
+        setRefreshFlag(_.uniqueId('refreshFlag_'));
       }
     }
   }, [defaultTime]);
@@ -426,6 +434,7 @@ export default function index(props: IProps) {
               setQueryStats={setQueryStats}
               setErrorContent={setErrorContent}
               timestamp={timestamp}
+              relativeRange={relativeRange}
               setTimestamp={(next) => {
                 invalidate();
                 updateTimestamp(next);

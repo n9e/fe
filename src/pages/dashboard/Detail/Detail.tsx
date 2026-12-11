@@ -93,6 +93,8 @@ interface IProps {
   onVariablesChange?: (variables: IVariable[]) => void;
   /** 通知调用方初始时间及后续变化，不改变当前实例的时间管理。 */
   onRangeChange?: (range: IRawTimeRange) => void;
+  /** 外部下钻时间变化时同步当前实例，保留已选择的仪表盘变量。 */
+  range?: IRawTimeRange;
   hideGoBack?: boolean;
   hideGoList?: boolean;
 }
@@ -202,8 +204,11 @@ function DetailContent(props: IProps) {
   const loadRequestRef = useRef(0);
   const initialVariableValuesRef = useLatest(props.getInitialVariableValues);
   const [range, setRange] = useState<IRawTimeRange>(
-    getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
+    props.range ?? getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
   );
+  useEffect(() => {
+    if (props.range) setRange(props.range);
+  }, [props.range]);
   useEffect(() => {
     props.onRangeChange?.(range);
   }, [range, props.onRangeChange]);

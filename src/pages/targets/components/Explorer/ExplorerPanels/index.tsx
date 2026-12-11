@@ -20,17 +20,29 @@ export interface Record {
 interface Props {
   data?: Record | Record[];
   defaultDatasourceId?: number;
+  defaultRange?: IRawTimeRange;
+  singlePanel?: boolean;
 }
 
 export default function ExplorerDrawer(props: Props) {
   const { t } = useTranslation('metricsBuiltin');
-  const { data, defaultDatasourceId } = props;
+  const { data, defaultDatasourceId, defaultRange, singlePanel } = props;
   const [panels, setPanels, getPanels] = useGetState<Record[]>([]);
   const [defaultType, setDefaultType] = useState<'table' | 'graph'>('table');
-  const [defaultTime, setDefaultTime] = useState<undefined | IRawTimeRange>();
+  const [defaultTime, setDefaultTime] = useState<undefined | IRawTimeRange>(defaultRange);
 
   useEffect(() => {
     if (data) {
+      if (singlePanel) {
+        const metric = Array.isArray(data) ? data[0] : data;
+        if (!metric) return;
+        const current = panels[0];
+        if (current && current.id === metric.id && current.expression === metric.expression) {
+          return;
+        }
+        setPanels([{ ...metric, uid: Math.max(Date.now(), (current?.uid || 0) + 1) }]);
+        return;
+      }
       let nextPanels = panels;
       for (const metric of Array.isArray(data) ? data.slice().reverse() : [data]) {
         const found = _.find(nextPanels, (panel) => panel.id === metric.id && panel.expression === metric.expression);
@@ -43,7 +55,7 @@ export default function ExplorerDrawer(props: Props) {
       }
       setPanels(nextPanels);
     }
-  }, [data]);
+  }, [data, singlePanel]);
 
   return (
     <div>
@@ -69,6 +81,7 @@ export default function ExplorerDrawer(props: Props) {
               defaultType={defaultType}
               onDefaultTypeChange={setDefaultType}
               defaultTime={defaultTime}
+              externalRange={defaultRange}
               onDefaultTimeChange={setDefaultTime}
               defaultDatasourceId={defaultDatasourceId}
             />

@@ -42,6 +42,7 @@ interface IProps {
   editable?: boolean;
   lockDatasourceType?: boolean;
   onCancel?: () => void;
+  onSuccess?: () => void;
 }
 
 export const FormStateContext = createContext({
@@ -74,7 +75,7 @@ function AdvancedSettingsSection(props: {
 }
 
 export default function FormNG(props: IProps) {
-  const { type, initialValues, editable = true, lockDatasourceType = false, onCancel } = props;
+  const { type, initialValues, editable = true, lockDatasourceType = false, onCancel, onSuccess } = props;
   const history = useHistory();
   const location = useLocation();
   const { bgid } = useParams<{ bgid: string }>();
@@ -257,9 +258,13 @@ export default function FormNG(props: IProps) {
   const leaveAfterSave = useCallback(() => {
     allowNextRouteRef.current = true;
     setAllowedLeave(true);
+    if (onSuccess) {
+      onSuccess();
+      return;
+    }
     // 新增/编辑保存后回列表第一页（不带 page 参数，URL 默认第一页）
     history.push('/alert-rules');
-  }, [history]);
+  }, [history, onSuccess]);
 
   const handleCheck = (values) => {
     if (values.cate === 'prometheus') {

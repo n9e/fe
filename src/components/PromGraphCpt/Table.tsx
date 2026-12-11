@@ -11,6 +11,7 @@ import { json2csv } from 'json-2-csv';
 import UnitPicker from '@/pages/dashboard/Components/UnitPicker';
 import { instantInterpolateString } from '@/components/PromQLInputNG';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
+import { IRawTimeRange, timeRangeUnix } from '@/components/TimeRangePicker';
 import { downloadFile } from '@/pages/alertRules/List/utils';
 
 import { getPromData } from './services';
@@ -27,6 +28,7 @@ interface IProps {
   setErrorContent: (content: string) => void;
   contentMaxHeight?: number;
   timestamp?: number;
+  relativeRange?: IRawTimeRange;
   setTimestamp: (timestamp?: number) => void;
   refreshFlag?: string;
   loading: boolean;
@@ -123,6 +125,7 @@ export default function Table(props: IProps) {
     setErrorContent,
     contentMaxHeight,
     timestamp,
+    relativeRange,
     setTimestamp,
     refreshFlag,
     loading,
@@ -222,7 +225,10 @@ export default function Table(props: IProps) {
       onQueryRequest?.();
       const queryStart = Date.now();
       // Keep the displayed instant and query parameters aligned without pinning subsequent queries.
-      const queryTime = timestamp ?? Math.floor(queryStart / 1000);
+      const nowSeconds = Math.floor(queryStart / 1000);
+      const queryTime =
+        timestamp ??
+        (relativeRange?.end && relativeRange.end !== 'now' ? Math.min(timeRangeUnix(relativeRange).end, nowSeconds) : nowSeconds);
       setEvaluationTime(queryTime);
       setLoading(true);
       getPromData(
@@ -295,7 +301,7 @@ export default function Table(props: IProps) {
         abort();
       };
     }
-  }, [timestamp, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused]);
+  }, [timestamp, relativeRange?.end, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused]);
 
   useEffect(() => {
     if (defaultUnit) {
