@@ -123,6 +123,7 @@ const pt_BR = {
     },
     flashduty: {
       ids: 'Espaço de colaboração',
+      dedicated_integration_hint: 'Este canal de notificação usa uma integração dedicada. Os alertas são enviados ao espaço de colaboração vinculado.',
     },
     jira: {
       project: 'Projeto',

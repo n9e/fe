@@ -124,6 +124,7 @@ const fr_FR = {
     },
     flashduty: {
       ids: 'Espace de collaboration',
+      dedicated_integration_hint: 'Ce canal de notification utilise une intégration dédiée. Les alertes sont envoyées à l’espace de collaboration associé.',
     },
     jira: {
       project: 'Projet',
