@@ -124,3 +124,49 @@ test('does not repeat fully visible text in a tooltip', () => {
   unmount();
   jest.useRealTimers();
 });
+
+test.each([
+  ['clipped SQL', 160, true],
+  ['fully visible SQL', 80, false],
+] as const)('only shows the complete value for %s inside a nested code block', (_, scrollHeight, truncated) => {
+  jest.useFakeTimers();
+  const sql = 'SELECT installed_rank, version, description, type, script, checksum FROM flyway_schema_history ORDER BY installed_rank';
+  const { container, unmount } = render(
+    <CopyableText value={sql} placement='auto'>
+      <pre>
+        <code>{sql}</code>
+      </pre>
+    </CopyableText>,
+  );
+  try {
+    const content = container.querySelector('.fc-copyable-text__content')!;
+    const code = container.querySelector('pre')!;
+    Object.defineProperties(content, {
+      clientWidth: { value: 282 },
+      scrollWidth: { value: 282 },
+      clientHeight: { value: 80 },
+      scrollHeight: { value: 80 },
+    });
+    Object.defineProperties(code, {
+      clientWidth: { value: 282 },
+      scrollWidth: { value: 282 },
+      clientHeight: { value: 80 },
+      scrollHeight: { value: scrollHeight },
+    });
+    fireEvent.mouseEnter(code);
+    act(() => jest.advanceTimersByTime(500));
+    if (truncated) {
+      expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(sql);
+      fireEvent.mouseLeave(content, { relatedTarget: screen.getByRole('button') });
+      fireEvent.mouseEnter(screen.getByRole('button'), { relatedTarget: content });
+      act(() => jest.advanceTimersByTime(500));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } else {
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    }
+  } finally {
+    unmount();
+    jest.useRealTimers();
+  }
+});

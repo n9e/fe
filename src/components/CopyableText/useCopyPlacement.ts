@@ -15,7 +15,11 @@ export default function useCopyPlacement(placement: CopyPlacement | undefined, v
     if (placement && rootRef.current && contentRef.current) {
       const content = contentRef.current;
       setLayout(measureCopyPlacement(rootRef.current, content, placement));
-      setTruncated([content, ...Array.from(content.querySelectorAll('a, button'))].some((element) => element.scrollWidth > element.clientWidth));
+      setTruncated(
+        [content, ...Array.from(content.querySelectorAll('a, button, pre'))].some(
+          (element) => element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
+        ),
+      );
     }
   }, [placement]);
   const activate = () => {
