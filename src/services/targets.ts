@@ -18,7 +18,8 @@ import request from '@/utils/request';
 import { RequestMethod } from '@/store/common';
 
 // 获取监控对象列表
-export function getMonObjectList(params) {
+// options.silence: the caller renders errors itself (no global toast, no in-page 403 takeover)
+export function getMonObjectList(params, options?: { silence?: boolean }) {
   let url = '/api/n9e/targets';
   if (import.meta.env.VITE_IS_PRO === 'true') {
     url = '/api/n9e-plus/targets';
@@ -26,6 +27,7 @@ export function getMonObjectList(params) {
   return request(url, {
     method: RequestMethod.Get,
     params,
+    silence: options?.silence,
   });
 }
 
