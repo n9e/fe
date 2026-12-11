@@ -118,8 +118,7 @@ const ru_RU = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на {{url}}',
     proxy: 'Прокси',
     proxy_tip: 'Адрес HTTP-прокси для сценариев, требующих прокси',
     timeout: 'Тайм-аут (мс)',

@@ -113,7 +113,7 @@ const zh_CN = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: '此处填写的是 Flashduty 集成中心创建的集成地址，可以到 https://console.flashcat.cloud/settings/source/alert/add/n9e 去创建',
+    integration_url_tip: '此处填写的是 Flashduty 集成中心创建的集成地址，可以到 {{url}} 去创建',
     proxy: '代理',
     proxy_tip: 'HTTP PROXY 地址，用于需要代理的场景',
     timeout: '超时时间 (单位: 毫秒)',

@@ -145,6 +145,8 @@ export interface ICommonState {
     plugins: any[];
   };
   isPlus: boolean;
+  // Flashduty console address; only the enterprise edition's App sets it.
+  oncallAddress?: string;
   siteInfo?: SiteInfo;
   alertSeverityNames: AlertSeverityNames;
   sideMenuBgMode: string;
