@@ -117,7 +117,7 @@ const fr_FR = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: "Indiquez ici l'URL d'intégration créée dans le centre d'intégrations Flashduty, sur https://console.flashcat.cloud/settings/source/alert/add/n9e",
+    integration_url_tip: "Indiquez ici l'URL d'intégration créée dans le centre d'intégrations Flashduty, sur {{url}}",
     proxy: 'Proxy',
     proxy_tip: 'Adresse du proxy HTTP, lorsque le passage par un proxy est nécessaire',
     timeout: 'Délai maximal (millisecondes)',

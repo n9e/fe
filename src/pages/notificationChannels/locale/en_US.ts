@@ -118,7 +118,7 @@ const en_US = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'HTTP PROXY address, used in scenarios that require a proxy',
     timeout: 'Timeout (unit: ms)',

@@ -237,11 +237,13 @@ const SideMenu = (props: SideMenuProps) => {
           .map((child) => {
             // Admin 保留灭火图入口；其它角色继续遵守各子菜单权限。
             if (menu.key === 'firemap' && (profile?.admin || profile?.roles?.includes('Admin'))) return child;
-            if (isFramedPageKey(child.key)) {
-              return child;
-            }
+            // Before the framed-page pass: the On-call Center group's pages may be framed, yet the group
+            // stays behind its own permission point.
             if (menu.key === '/flashduty') {
               return perms?.includes('/flashduty') ? child : null;
+            }
+            if (isFramedPageKey(child.key)) {
+              return child;
             }
             // External links have no permission point in this app; the menu definition decides whether they are shown.
             if (child.pathType === 'absolute') return child;

@@ -114,7 +114,7 @@ const ko_KR = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'Flashduty 통합 센터에서 만든 통합 주소를 적습니다. https://console.flashcat.cloud/settings/source/alert/add/n9e 에서 만들 수 있습니다',
+    integration_url_tip: 'Flashduty 통합 센터에서 만든 통합 주소를 적습니다. {{url}} 에서 만들 수 있습니다',
     proxy: '프록시',
     proxy_tip: '프록시가 필요한 경우에 쓰는 HTTP 프록시 주소',
     timeout: '제한 시간 (밀리초)',

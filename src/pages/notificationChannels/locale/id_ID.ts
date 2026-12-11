@@ -115,7 +115,7 @@ const id_ID = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'Isikan URL integrasi yang dibuat di pusat integrasi Flashduty; buat di https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Isikan URL integrasi yang dibuat di pusat integrasi Flashduty; buat di {{url}}',
     proxy: 'Proksi',
     proxy_tip: 'Alamat proksi HTTP, untuk situasi yang memerlukan proksi',
     timeout: 'Batas waktu (milidetik)',
