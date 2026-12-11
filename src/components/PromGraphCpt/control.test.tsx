@@ -33,6 +33,7 @@ jest.mock('@/components/TimeRangePicker', () => ({
   __esModule: true,
   default: (props: any) => <button onClick={() => props.onChange({ start: 'now-2h', end: 'now' })}>change range</button>,
   parseRange: jest.fn(() => ({ start: new Date(0), end: new Date(100000) })),
+  isMathString: jest.requireActual('@/components/TimeRangePicker/utils').isMathString,
   timeRangeUnix: jest.requireActual('@/components/TimeRangePicker/utils').timeRangeUnix,
 }));
 jest.mock('@/components/PromQLInput/BuiltinMetrics', () => () => null);
@@ -113,6 +114,24 @@ it('uses the external range end for instant queries and refreshes the same histo
   view.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ ...changed, refreshFlag: 'again' }} />);
   expect(jest.mocked(getPromData).mock.calls.length).toBeGreaterThan(count);
   expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 400 }));
+});
+
+it('re-queries instant results when switching between relative end times in resultsOnly mode and clamps future end times', () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(4200000);
+  const momentClock = jest.spyOn(moment, 'now').mockReturnValue(4200000);
+  try {
+    const page = render(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now-1h', end: 'now-5m' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 3900 }));
+    const countAfterFirst = jest.mocked(getPromData).mock.calls.length;
+    page.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now-1h', end: 'now-10m' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.length).toBeGreaterThan(countAfterFirst);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 3600 }));
+    page.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now/d', end: 'now/d' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 4200 }));
+  } finally {
+    clock.mockRestore();
+    momentClock.mockRestore();
+  }
 });
 
 it('keeps a range ending at now live when refreshing an instant query', () => {
