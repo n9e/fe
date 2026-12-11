@@ -31,9 +31,9 @@ interface Props {
 }
 
 function index(props: Props & ModalWrapProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { visible, destroy, title, width = '60%', documentPath, onClose, type = 'md', zIndex, anchor, variables } = props;
-  const language = IS_ENT ? 'zh_CN' : props.language ?? 'zh_CN'; // TODO: 因为文档那边还没有多语言支持，先默认写死为中文
+  const language = props.language ?? i18n.language ?? 'zh_CN';
   const darkMode = props.darkMode ?? window.document.body.classList.contains('theme-dark');
   const [document, setDocument] = useState('');
   const [loading, setLoading] = useState(true);
@@ -47,6 +47,7 @@ function index(props: Props & ModalWrapProps) {
   const n9eSiteDocUrl = type === 'iframe' && !IS_ENT && !isChineseLanguage(language) ? getN9eSiteDocUrl(documentPath) : undefined;
 
   useEffect(() => {
+    let active = true;
     if (documentPath && type === 'md') {
       fetch(`${documentPath}/${language}.md`)
         .then((res) => {
@@ -57,18 +58,21 @@ function index(props: Props & ModalWrapProps) {
           return res.text();
         })
         .then((res) => {
-          setDocument(renderVariables(res, variables));
+          if (active) setDocument(renderVariables(res, variables));
         })
         .catch(() => {
           // 如果获取文档失败，使用 en_US 作为默认语言
           return fetch(`${documentPath}/en_US.md`)
             .then((res) => res.text())
             .then((res) => {
-              setDocument(renderVariables(res, variables));
+              if (active) setDocument(renderVariables(res, variables));
             });
         });
     }
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [documentPath, type, language, variables]);
 
   return (
     <Drawer
@@ -77,7 +81,11 @@ function index(props: Props & ModalWrapProps) {
         <Space>
           {title}
           {type === 'iframe' && (
-            <a target='_blank' href={n9eSiteDocUrl ? withFlashcatFrom(n9eSiteDocUrl) : `${realDocumentPath}${DOC_URL_LANG_SUFFIX[language] || ''}/${anchor || ''}`} className='text-[12px]'>
+            <a
+              target='_blank'
+              href={n9eSiteDocUrl ? withFlashcatFrom(n9eSiteDocUrl) : `${realDocumentPath}${DOC_URL_LANG_SUFFIX[language] || ''}/${anchor || ''}`}
+              className='text-[12px]'
+            >
               <Space size={4}>
                 {t('common:more_document_link')}
                 <ExportOutlined />
