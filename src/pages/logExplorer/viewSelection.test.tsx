@@ -1,15 +1,24 @@
 /** @jest-environment jsdom */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { CommonStateContext } from '@/App';
+import request from '@/utils/request';
 import LogExplorer from './index';
 
 jest.mock('@/App', () => {
   const React = require('react');
-  return { CommonStateContext: React.createContext({ datasourceList: [{ id: 1, plugin_type: 'doris' }], groupedDatasourceList: { doris: [{ id: 1 }] } }) };
+  return {
+    CommonStateContext: React.createContext({
+      datasourceList: [{ id: 1, plugin_type: 'doris' }],
+      groupedDatasourceList: { doris: [{ id: 1, plugin_type: 'doris' }] },
+      datasourceCateOptions: [{ value: 'doris', type: ['logging'], graphPro: true }],
+    }),
+  };
 });
 jest.mock('@/utils', () => ({ getDefaultDatasourceValue: () => 1 }));
-jest.mock('@/utils/constant', () => ({ IS_ENT: false, DatasourceCateEnum: { doris: 'doris' } }));
+jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('@/utils/constant', () => ({ IS_ENT: false, IS_PLUS: true, DatasourceCateEnum: { doris: 'doris' } }));
 jest.mock('@/components/AdvancedWrap/utils', () => ({ allCates: [{ value: 'doris' }] }));
 jest.mock('@/components/TimeRangePicker', () => ({ isMathString: (value: unknown) => typeof value === 'string' && value.startsWith('now'), parseRange: () => ({}) }));
 jest.mock('./utils/getFormValuesBySearchParams', () => ({ __esModule: true, default: () => undefined }));
@@ -58,4 +67,28 @@ it('persists view IDs per tab, keeps them on query updates, and restores after r
   expect(screen.getByTestId('view-a')).toHaveTextContent('17');
   expect(screen.getByTestId('view-b')).toHaveTextContent('none');
   expect(screen.getByTestId('query-a')).toHaveTextContent('edited-condition');
+});
+
+it('consumes a shared URL only after its datasource can be loaded', async () => {
+  jest.mocked(request).mockRejectedValueOnce(new Error('offline'));
+  const search = '?data_source_name=doris&data_source_id=1';
+  function LocationProbe() {
+    return <output data-testid='search'>{useLocation().search}</output>;
+  }
+  function Page({ failed }: { failed: boolean }) {
+    const context = React.useContext(CommonStateContext);
+    return (
+      <CommonStateContext.Provider value={failed ? { ...context, datasourceList: [], groupedDatasourceList: {} } : context}>
+        <MemoryRouter initialEntries={['/log/explorer' + search]}>
+          <LocationProbe />
+          <LogExplorer />
+        </MemoryRouter>
+      </CommonStateContext.Provider>
+    );
+  }
+  const page = render(<Page failed />);
+  expect(screen.getByTestId('search')).toHaveTextContent(search);
+  expect(await screen.findByText('failed')).toBeInTheDocument();
+  page.rerender(<Page failed={false} />);
+  await waitFor(() => expect(screen.getByTestId('search')).toBeEmptyDOMElement());
 });

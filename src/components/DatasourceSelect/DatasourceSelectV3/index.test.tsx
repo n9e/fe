@@ -18,16 +18,36 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/components/AdvancedWrap/utils', () => ({
   __esModule: true,
+  allCates: [],
   getCateDisplayLabel: () => undefined,
 }));
-jest.mock('../EmptyDatasourcePopover', () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+jest.mock('@/utils/constant', () => ({ IS_ENT: false, IS_PLUS: false }));
 
 import DatasourceSelectV3 from './index';
+import EmptyDatasourcePopover from '../EmptyDatasourcePopover';
 
 describe('DatasourceSelectV3', () => {
+  it('only shows the empty datasource popover when explicitly enabled', async () => {
+    const { rerender } = render(<DatasourceSelectV3 datasourceList={[]} />);
+
+    expect(screen.getByRole('combobox')).toBeEnabled();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    rerender(<DatasourceSelectV3 datasourceList={[]} showEmptyDatasourcePopover />);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('common:datasource.empty_modal.title');
+  });
+
+  it('also keeps directly wrapped controls usable without opening the popover', () => {
+    render(
+      <EmptyDatasourcePopover datasourceList={[]}>
+        <button>Query</button>
+      </EmptyDatasourcePopover>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Query' })).toBeEnabled();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   it('keeps an injected datasource variable value instead of marking it as deleted', () => {
     render(
       <DatasourceSelectV3
