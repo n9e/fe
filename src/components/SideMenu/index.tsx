@@ -30,7 +30,7 @@ import QuickMenu from './QuickMenu';
 import OnboardingProgressBadge from '@/components/OnboardingProgress';
 import { MenuItem, DefaultLogos } from './types';
 import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
-import { getSidebarProfileDisplay } from './profile';
+import { getProfileMenuOpenKeys, getSidebarProfileDisplay } from './profile';
 import './menu.less';
 import './locale';
 import '@/components/pageLayout/locale';
@@ -392,7 +392,7 @@ const SideMenu = (props: SideMenuProps) => {
       className={profileMenuClassName}
       selectable={false}
       openKeys={profileMenuOpenKeys}
-      onOpenChange={setProfileMenuOpenKeys}
+      onOpenChange={(keys) => setProfileMenuOpenKeys(getProfileMenuOpenKeys(keys))}
       onClick={({ key }) => {
         if (!['theme', 'language'].includes(String(key))) {
           handleProfileMenuVisibleChange(false);
