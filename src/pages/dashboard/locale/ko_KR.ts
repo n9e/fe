@@ -20,6 +20,8 @@ const ko_KR = {
     collect_templates: '수집 템플릿 연결',
     collect_templates_placeholder: '수집 템플릿을 선택하세요',
     collect_templates_no_permission: '수집 템플릿을 볼 권한이 없습니다',
+    clear_binding: '연결 해제',
+    collect_template_invalid: '수집 템플릿이 구성 요소와 일치하는지 확인할 수 없습니다. 연결을 해제하거나 템플릿을 다시 선택하세요.',
     collect_templates_failed: '수집 템플릿을 불러오지 못했습니다',
     component: '대상 구성 요소',
     component_required: '대상 구성 요소를 선택하세요',

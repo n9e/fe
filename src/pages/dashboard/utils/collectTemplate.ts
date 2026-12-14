@@ -1,6 +1,13 @@
 const COLLECT_TAG_PREFIX = '__collect__:';
 
-export function splitSnmpTemplateTags(tags: string[] = []) {
+export type CollectTemplateCate = 'snmp' | 'zabbix';
+
+export function getCollectTemplateCate(value?: string): CollectTemplateCate | undefined {
+  const cate = typeof value === 'string' ? value.toLowerCase() : undefined;
+  return cate === 'snmp' || cate === 'zabbix' ? cate : undefined;
+}
+
+export function splitCollectTemplateTags(tags: string[] = []) {
   const normalTags: string[] = [];
   const templateNames: string[] = [];
   for (const tag of tags) {
@@ -12,13 +19,13 @@ export function splitSnmpTemplateTags(tags: string[] = []) {
     try {
       templateNames.push(decodeURIComponent(name));
     } catch {
-      // Preserve legacy template names containing a literal or malformed percent escape.
-      templateNames.push(name);
+      // An invalid escape cannot identify a template.
+      continue;
     }
   }
   return { normalTags, templateNames: Array.from(new Set(templateNames)) };
 }
 
-export function mergeSnmpTemplateTags(tags: string[], templateName?: string) {
+export function mergeCollectTemplateTags(tags: string[], templateName?: string) {
   return Array.from(new Set([...tags, ...(templateName ? [`${COLLECT_TAG_PREFIX}${encodeURIComponent(templateName)}`] : [])]));
 }
