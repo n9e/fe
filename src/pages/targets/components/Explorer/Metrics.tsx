@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import _ from 'lodash';
 import { useAntdTable, useDebounceFn } from 'ahooks';
 import { useTranslation } from 'react-i18next';
@@ -13,21 +13,28 @@ import { escapePromQLString } from '@/pages/dashboard/VariableConfig/utils';
 
 interface Props {
   selectedIdents: string[];
-  setExplorerDrawerData: (data: Record) => void;
+  setExplorerDrawerData: (data: Record | Record[]) => void;
+  inline?: boolean;
 }
 
 const FILTER_SESSION_STORAGE_KEY = 'hosts-metricsBuiltin-filter';
 
 export default function Metrics(props: Props) {
-  const { selectedIdents, setExplorerDrawerData } = props;
+  const { selectedIdents, setExplorerDrawerData, inline } = props;
   const { t, i18n } = useTranslation('metricsBuiltin');
-  const pagination = usePagination({ PAGESIZE_KEY: 'hosts-metricsBuiltin-pagesize' });
+  const filterStorageKey = inline ? 'firemap-hosts-metricsBuiltin-filter' : FILTER_SESSION_STORAGE_KEY;
+  const pagination = usePagination({
+    PAGESIZE_KEY: inline ? 'firemap-hosts-metricsBuiltin-pagesize' : 'hosts-metricsBuiltin-pagesize',
+    defaultPageSize: inline ? 20 : undefined,
+  });
+  const defaultSelectionStarted = useRef(false);
+  const selectRequestIdRef = useRef(0);
   let defaultFilter = {
     typ: 'Linux',
   } as Filter;
   try {
-    if (window.localStorage.getItem(FILTER_SESSION_STORAGE_KEY)) {
-      defaultFilter = JSON.parse(window.localStorage.getItem(FILTER_SESSION_STORAGE_KEY) || '{}');
+    if (window.localStorage.getItem(filterStorageKey)) {
+      defaultFilter = JSON.parse(window.localStorage.getItem(filterStorageKey) || '{}');
     }
   } catch (e) {
     console.error(e);
@@ -37,6 +44,7 @@ export default function Metrics(props: Props) {
   const [typsMeta, setTypsMeta] = useState<Component[]>([]);
   const [typesList, setTypesList] = useState<string[]>([]);
   const [collectorsList, setCollectorsList] = useState<string[]>([]);
+  const [selectedMetricId, setSelectedMetricId] = useState<number>();
   const { tableProps } = useAntdTable(
     ({
       current,
@@ -52,6 +60,46 @@ export default function Metrics(props: Props) {
       defaultPageSize: pagination.pageSize,
     },
   );
+  const buildSelectedMetric = useCallback(
+    (record: Record): Promise<Record> => {
+      const selectedMetric = _.cloneDeep(record);
+      const labelFilter =
+        selectedIdents.length === 1
+          ? `{ident=${JSON.stringify(selectedIdents[0])}}`
+          : `{ident=~"${_.join(
+              _.map(selectedIdents, (item) => escapePromQLString(item)),
+              '|',
+            )}"}`;
+      return buildLabelFilterAndExpression({ label_filter: labelFilter, promql: record.expression })
+        .then((expression) => ({ ...selectedMetric, expression }))
+        .catch(() => {
+          message.warning(t('filter.build_labelfilter_and_expression_error'));
+          return selectedMetric;
+        });
+    },
+    [selectedIdents, t],
+  );
+
+  const handleSelectMetric = useCallback(
+    (record: Record) => {
+      const requestId = ++selectRequestIdRef.current;
+      setSelectedMetricId(record.id);
+      void buildSelectedMetric(record).then((selected) => {
+        if (!inline || requestId === selectRequestIdRef.current) {
+          setExplorerDrawerData(selected);
+        }
+      });
+    },
+    [buildSelectedMetric, inline, setExplorerDrawerData],
+  );
+
+  useEffect(() => {
+    if (!inline || defaultSelectionStarted.current || !tableProps.dataSource?.length) return;
+    defaultSelectionStarted.current = true;
+    const firstMetric = tableProps.dataSource[0];
+    handleSelectMetric(firstMetric);
+  }, [inline, tableProps.dataSource, handleSelectMetric]);
+
   const columns: (ColumnType<Record> & { RC_TABLE_INTERNAL_COL_DEFINE?: any })[] = [
     {
       title: t('typ'),
@@ -78,33 +126,12 @@ export default function Metrics(props: Props) {
       title: t('name'),
       dataIndex: 'name',
       render: (val, record) => {
-        const recordClone = _.cloneDeep(record);
         return (
           <Tooltip overlayClassName='ant-tooltip-max-width-600 ant-tooltip-with-link' title={record.note ? <Markdown content={record.note} inTooltip /> : undefined}>
             <a
-              onClick={() => {
-                const label_filter = `{ident=~"${_.join(
-                  _.map(selectedIdents, (item) => {
-                    return escapePromQLString(item);
-                  }),
-                  '|',
-                )}"}`;
-                if (label_filter) {
-                  buildLabelFilterAndExpression({
-                    label_filter,
-                    promql: record.expression,
-                  })
-                    .then((res) => {
-                      recordClone.expression = res;
-                      setExplorerDrawerData(recordClone);
-                    })
-                    .catch(() => {
-                      message.warning(t('filter.build_labelfilter_and_expression_error'));
-                      setExplorerDrawerData(recordClone);
-                    });
-                } else {
-                  setExplorerDrawerData(recordClone);
-                }
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSelectMetric(record);
               }}
             >
               {val}
@@ -119,7 +146,7 @@ export default function Metrics(props: Props) {
     (query) => {
       const newFilter = { ...filter, query };
       setFilter(newFilter);
-      window.localStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
+      window.localStorage.setItem(filterStorageKey, JSON.stringify(newFilter));
     },
     {
       wait: 500,
@@ -151,7 +178,7 @@ export default function Metrics(props: Props) {
               onChange={(val) => {
                 const newFilter = { ...filter, typ: val };
                 setFilter(newFilter);
-                window.localStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
+                window.localStorage.setItem(filterStorageKey, JSON.stringify(newFilter));
               }}
               options={_.map(typesList, (item) => {
                 return {
@@ -180,7 +207,7 @@ export default function Metrics(props: Props) {
               onChange={(val) => {
                 const newFilter = { ...filter, collector: val };
                 setFilter(newFilter);
-                window.localStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
+                window.localStorage.setItem(filterStorageKey, JSON.stringify(newFilter));
               }}
               options={_.map(collectorsList, (item) => {
                 return {
@@ -218,6 +245,14 @@ export default function Metrics(props: Props) {
         tableLayout='auto'
         size='small'
         rowKey='id'
+        rowClassName={(record) => (inline ? (record.id === selectedMetricId ? 'n9e-hosts-explorer-metrics-row-selected' : 'n9e-hosts-explorer-metrics-row-selectable') : '')}
+        onRow={
+          inline
+            ? (record) => ({
+                onClick: () => handleSelectMetric(record),
+              })
+            : undefined
+        }
         {...tableProps}
         columns={columns}
         pagination={{

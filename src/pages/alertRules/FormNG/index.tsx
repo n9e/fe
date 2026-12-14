@@ -9,7 +9,7 @@ import { CommonStateContext } from '@/App';
 import AffixWrapper from '@/components/AffixWrapper';
 import DataSourceTypeList from '@/components/DataSourceSelection/DataSourceTypeList';
 import KVTagSelect, { validatorOfKVTagSelect } from '@/components/KVTagSelect';
-import { getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
+import { allCates, getCateByValue, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
 import { addStrategy, EditStrategy } from '@/services/warning';
 import { scrollToFirstError } from '@/utils';
 import { IS_PLUS } from '@/utils/constant';
@@ -40,6 +40,9 @@ interface IProps {
   type?: number; // 空: 新增 1:编辑 2:克隆 3:查看
   initialValues?: any;
   editable?: boolean;
+  lockDatasourceType?: boolean;
+  onCancel?: () => void;
+  onSuccess?: () => void;
 }
 
 export const FormStateContext = createContext({
@@ -72,7 +75,7 @@ function AdvancedSettingsSection(props: {
 }
 
 export default function FormNG(props: IProps) {
-  const { type, initialValues, editable = true } = props;
+  const { type, initialValues, editable = true, lockDatasourceType = false, onCancel, onSuccess } = props;
   const history = useHistory();
   const location = useLocation();
   const { bgid } = useParams<{ bgid: string }>();
@@ -86,6 +89,7 @@ export default function FormNG(props: IProps) {
   const cate = Form.useWatch('cate', form);
   const notifyVersion = Form.useWatch('notify_version', form);
   const showAdvanced = shouldShowAdvancedSettings(notifyVersion, cate);
+  const datasourceless = !!getCateByValue(cate)?.datasourceless;
   const [sidebarVisible, setSidebarVisible] = useState(() => localStorage.getItem('alert_rule_form_ng_sidebar_visible') !== 'false');
 
   const alertDatasourceCates = useMemo(() => {
@@ -106,6 +110,7 @@ export default function FormNG(props: IProps) {
       'aliyun-sls',
       'tencent-cls',
       'volc-tls',
+      'guance',
       'huawei-lts',
       'bce-bls',
       'tdengine',
@@ -117,9 +122,12 @@ export default function FormNG(props: IProps) {
       const index = sortedCateValues.indexOf(item.value);
       return index === -1 ? 999 : index;
     });
+    // datasourceCateOptions 只含已有数据源实例的类型，不需要数据源的类型（如商业版 AI 应用）从全量类型里补上
+    const datasourcelessCates = allCates.filter((item) => item.datasourceless && item.alertRule && (item.alertPro ? IS_PLUS : true));
 
     return [
       ...sortedCates,
+      ...datasourcelessCates,
       {
         value: 'host',
         label: 'Host',
@@ -250,9 +258,13 @@ export default function FormNG(props: IProps) {
   const leaveAfterSave = useCallback(() => {
     allowNextRouteRef.current = true;
     setAllowedLeave(true);
+    if (onSuccess) {
+      onSuccess();
+      return;
+    }
     // 新增/编辑保存后回列表第一页（不带 page 参数，URL 默认第一页）
     history.push('/alert-rules');
-  }, [history]);
+  }, [history, onSuccess]);
 
   const handleCheck = (values) => {
     if (values.cate === 'prometheus') {
@@ -486,7 +498,7 @@ export default function FormNG(props: IProps) {
                   <Form.Item label={t('form_ng.cate')} name='cate' rules={[{ required: true }]}>
                     <DataSourceTypeList
                       types={alertDatasourceTypes}
-                      disabled={disabled}
+                      disabled={disabled || lockDatasourceType}
                       showLabel={false}
                       onChange={(val) => {
                         const record = _.find(alertDatasourceCates, { value: val });
@@ -526,7 +538,7 @@ export default function FormNG(props: IProps) {
                       }}
                     />
                   </Form.Item>
-                  {prod !== 'host' && (
+                  {prod !== 'host' && !datasourceless && (
                     <DatasourceValueSelect datasourceList={groupedDatasourceList[cate] || []} reloadGroupedDatasourceList={reloadGroupedDatasourceList} showExtra />
                   )}
                 </SectionCard>
@@ -615,9 +627,13 @@ export default function FormNG(props: IProps) {
                         {t('common:btn.save')}
                       </Button>
                       <TestFireModal bgid={initialValues?.group_id || Number(bgid)} buttonDisabled={editable === false} />
-                      <Link to={{ pathname: '/alert-rules', search: `?page=${getPageFromSearch(location.search)}` }}>
-                        <Button>{t('common:btn.cancel')}</Button>
-                      </Link>
+                      {onCancel ? (
+                        <Button onClick={onCancel}>{t('common:btn.cancel')}</Button>
+                      ) : (
+                        <Link to={{ pathname: '/alert-rules', search: `?page=${getPageFromSearch(location.search)}` }}>
+                          <Button>{t('common:btn.cancel')}</Button>
+                        </Link>
+                      )}
                     </Space>
                   )}
                 </Card>

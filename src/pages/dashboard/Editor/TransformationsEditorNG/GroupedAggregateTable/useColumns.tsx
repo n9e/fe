@@ -19,7 +19,7 @@ export default function useColumns({ fieldName }: { fieldName: number }) {
       };
     }
     return {
-      columns: data[0].columns,
+      columns: data[0]?.columns ?? [],
     };
   }
 

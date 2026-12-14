@@ -1,4 +1,5 @@
 const ja_JP = {
+  ident_meta_tip: '識別子をクリックするとホストのメタ情報を表示します',
   title: 'ホスト一覧',
   default_filter: 'プリセットフィルター',
   ungrouped_targets: '未グループ化ホスト',
@@ -12,7 +13,7 @@ const ja_JP = {
   cpu_usage_tip: '異なるCPU使用率範囲内のホスト数を表示',
   versions: 'バージョン分布',
   other_versions: 'その他のバージョン',
-  no_data: '未上報',
+  no_data: '未報告',
   search_placeholder: '複数キーワードをスペースで区切って検索、関係は"AND"',
   cores: 'Cores',
   tags_popover_title: '{{count}} 個',

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
+import { BASE_URL } from '../../fixture';
 import { selectAntSelectOption } from '../../helpers';
 import type { AiTap, AiWaitFor } from '../../types';
 import type { NormalizedAlertRuleConfig, NormalizedRelabelConfig } from '../types';
@@ -11,6 +12,85 @@ async function selectPipeline(page: Page, pipelineName: string) {
   await expect(menu, `pipeline dropdown for ${pipelineName}`).toBeVisible();
   await menu.getByText(pipelineName, { exact: true }).click();
   await expect(page.getByText(pipelineName).first(), `selected pipeline ${pipelineName}`).toBeVisible();
+}
+
+async function saveRuleAndCheckPipelines(page: Page, groupId: number, ruleId: number, headers: Record<string, string>, expected: Record<string, unknown>[]) {
+  const [saved] = await Promise.all([
+    page.waitForResponse((res) => res.request().method() === 'PUT' && new URL(res.url()).pathname.endsWith(`/busi-group/${groupId}/alert-rule/${ruleId}`)),
+    page.getByRole('button', { name: /^保\s*存$/ }).click(),
+  ]);
+  expect(saved.ok()).toBeTruthy();
+  expect((await saved.json()).err).toBeFalsy();
+  expect(saved.request().postDataJSON().pipeline_configs).toMatchObject(expected);
+  const rule = await page.request.get(`${BASE_URL}/api/n9e/alert-rule/${ruleId}`, { headers });
+  expect(rule.ok()).toBeTruthy();
+  expect((await rule.json()).dat.pipeline_configs).toMatchObject(expected);
+}
+
+/** 检查已有规则的空处理器编辑器，再添加、更新处理器并回读整条规则。 */
+export async function assertInlineProcessorSave(page: Page, groupId: number, ruleId: number) {
+  const section = await openFormNgSection(page, 'pipeline', '事件处理');
+  const saveProcessor = section.getByRole('button', { name: '保存处理器', exact: true });
+  const saveRule = page.getByRole('button', { name: /^保\s*存$/ });
+  const headers = { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem('access_token'))}` };
+  let workflowId: number | undefined;
+
+  const addProcessor = section.getByRole('button', { name: /添加处理器/ });
+  await expect(addProcessor).toBeVisible();
+  await expect(saveProcessor).toBeDisabled();
+  await expect(section.getByRole('switch')).not.toBeChecked();
+  await saveRuleAndCheckPipelines(page, groupId, ruleId, headers, []);
+
+  await page.goto(`${BASE_URL}/alert-rules/edit/${ruleId}`);
+  await openFormNgSection(page, 'pipeline', '事件处理');
+  await addProcessor.click();
+  try {
+    for (const [typ, label] of [
+      ['event_update', '事件更新'],
+      ['callback', 'Webhook 回调'],
+    ]) {
+      const url = `https://example.invalid/${typ}`;
+      const workflowName = `e2e-inline-${ruleId}-${typ}`;
+      await selectAntSelectOption(page, section.getByRole('combobox', { name: /类型/ }), label);
+      const urlInput = section.getByRole('textbox', { name: /URL$/ });
+      await urlInput.fill(url);
+      await expect(saveProcessor).toBeEnabled();
+      await saveRule.click();
+      await expect(page.getByText('处理器配置未保存', { exact: true })).toBeVisible();
+
+      await saveProcessor.click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox').fill(workflowName);
+      const method = workflowId === undefined ? 'POST' : 'PUT';
+      const [saved] = await Promise.all([
+        page.waitForResponse((res) => res.request().method() === method && new URL(res.url()).pathname.endsWith('/event-pipeline')),
+        dialog.getByRole('button', { name: /确\s*定/ }).click(),
+      ]);
+      const body = await saved.json();
+      if (method === 'POST') workflowId = body.dat?.id ?? body.dat;
+      expect(saved.ok()).toBeTruthy();
+      expect(body.err).toBeFalsy();
+      expect(typeof workflowId).toBe('number');
+      // 每次保存使用新名称，等引用标签刷新后再检查按钮，避免在接口回填前提前通过。
+      await expect(section.getByText(workflowName, { exact: false })).toBeVisible();
+      await expect(saveProcessor).toBeDisabled();
+      const workflow = await page.request.get(`${BASE_URL}/api/n9e/event-pipeline/${workflowId}`, { headers });
+      expect((await workflow.json()).dat).toMatchObject({ name: workflowName, processors: [{ typ, config: { url, timeout: 10000 } }] });
+
+      await urlInput.fill(url + '/changed');
+      await expect(saveProcessor).toBeEnabled();
+      await urlInput.fill(url);
+      await expect(saveProcessor).toBeDisabled();
+    }
+
+    await saveRuleAndCheckPipelines(page, groupId, ruleId, headers, [{ pipeline_id: workflowId, enable: true }]);
+  } finally {
+    if (typeof workflowId === 'number') {
+      const removed = await page.request.delete(`${BASE_URL}/api/n9e/event-pipelines`, { headers, data: { ids: [workflowId] } });
+      expect(removed.ok()).toBeTruthy();
+      expect((await removed.json()).err).toBeFalsy();
+    }
+  }
 }
 
 async function fillRelabelConfig(page: Page, relabel: NormalizedRelabelConfig, index: number) {

@@ -8,6 +8,7 @@ import { FormInstance } from 'antd/lib/form/Form';
 
 import { SIZE } from '@/utils/constant';
 import PromGraph from '@/components/PromGraphCpt';
+import { TooltipPinningContext } from '@/components/UPlotChart/TooltipPinningContext';
 import { IRawTimeRange, timeRangeUnix, isMathString } from '@/components/TimeRangePicker';
 import { getHistoryEventsById } from '@/services/warning';
 
@@ -37,6 +38,8 @@ interface IProps {
   defaultType?: IMode; // 受控的 mode 和 querystring (mode) 是互斥的
   onDefaultTypeChange?: (newMode: IMode) => void;
   defaultTime?: IRawTimeRange; // 受控的 time 和 allowReplaceHistory 的 querystring (start, end) 是互斥的
+  /** 外部下钻时间范围（单向同步，不与 onDefaultTimeChange 形成多面板回流） */
+  externalRange?: IRawTimeRange;
   onDefaultTimeChange?: (newRange: IRawTimeRange) => void;
 }
 
@@ -59,6 +62,7 @@ export default function Prometheus(props: IProps) {
     defaultType,
     onDefaultTypeChange,
     defaultTime,
+    externalRange,
     onDefaultTimeChange,
   } = props;
   const history = useHistory();
@@ -92,7 +96,8 @@ export default function Prometheus(props: IProps) {
   }, [query.__event_id, defaultPromQL]);
 
   useEffect(() => {
-    if (!defaultTime) {
+    const initialTime = externalRange ?? defaultTime;
+    if (!initialTime) {
       if (typeof query.start === 'string' && typeof query.end === 'string') {
         setDefaultTimeState({
           start: isMathString(query.start) ? query.start : moment.unix(_.toNumber(query.start)),
@@ -100,12 +105,18 @@ export default function Prometheus(props: IProps) {
         });
       }
     } else {
-      setDefaultTimeState(defaultTime);
+      setDefaultTimeState(initialTime);
     }
   }, []);
 
+  useEffect(() => {
+    if (externalRange?.start && externalRange?.end) {
+      setDefaultTimeState(externalRange);
+    }
+  }, [externalRange]);
+
   return (
-    <>
+    <TooltipPinningContext.Provider value={false}>
       <PromGraph
         controlRef={ai.controlRef}
         onUserContextChange={ai.onUserContextChange}
@@ -182,6 +193,6 @@ export default function Prometheus(props: IProps) {
         }
         showExportButton
       />
-    </>
+    </TooltipPinningContext.Provider>
   );
 }

@@ -78,6 +78,9 @@ const ja_JP = {
     enabled: '有効',
     disabled: '無効',
   },
+  prom_status_link: 'ステータス',
+  prom_status_tip: 'この Prometheus のランタイムとビルド情報を表示',
+  prom_status_open: '新しいウィンドウで開く',
   form: {
     advanced_settings: '詳細設定',
     other: 'その他',
@@ -116,12 +119,12 @@ const ja_JP = {
       write_addr_tip: '記録ルールが生成するデータの書き込みアドレスの例（時系列データベースの設定例）',
       read_addr: '時系列データベースの内網アドレス',
       read_addr_tip:
-        '通常は、エッジ機房でのアラートエンジンの下沉部署シナリオで使用されます。このフィールドが空でない場合、n9e-edgeはこのアドレスを使用して時系列データベースにアクセスします。このフィールドが空の場合、n9e-edgeは上記のURLを使用して時系列データベースにアクセスします',
+        '通常は、エッジデータセンターにアラートエンジンを配置するシナリオで使用されます。このフィールドが空でない場合、n9e-edgeはこのアドレスを使用して時系列データベースにアクセスします。このフィールドが空の場合、n9e-edgeは上記のURLを使用して時系列データベースにアクセスします',
       url_tip: '時系列データベースの設定例（PrometheusクエリAPIとの互換性あり）',
       help_content: '時系列データベースを展開していませんか？<a>インストールマニュアル</a>を参照してインストールしてください',
       prom_installation_title: 'インストールマニュアル',
       prom_installation:
-        '夜莺を展開するマシン上で、以下のコマンドを実行してPrometheus時系列データベースをインストールします。生産環境では、VictoriaMetricsのクラスターバージョンを展開することをお勧めします。<a>公式ドキュメント</a>を参照してください',
+        'Nightingale を展開するマシン上で、以下のコマンドを実行してPrometheus時系列データベースをインストールします。生産環境では、VictoriaMetricsのクラスターバージョンを展開することをお勧めします。<a>公式ドキュメント</a>を参照してください',
       tsdb_type: '時系列データベースタイプ',
     },
     es: {
@@ -253,6 +256,13 @@ const ja_JP = {
     group_option: '{{name}}（{{count}} 件）',
     selected_count: '{{checked}} / {{total}} 件選択中',
     datasource_bound: 'インポート時にデータソース「{{name}}」を自動でバインドします',
+    coverage: 'カバー率 {{hit}}/{{total}}',
+    coverage_covered: 'カバー済みメトリクス：',
+    coverage_missing: '不足している指標：',
+    recommended_tip: '選択した収集テンプレートの指標カバー率順に並べ、おすすめ項目を選択しました',
+    coverage_unavailable: '指標カバー率を計算できません。テンプレートは未選択のままです。',
+    no_covered_dashboards: '選択した収集テンプレートの指標に一致するダッシュボードテンプレートはありません。',
+    no_covered_alerts: '選択した収集テンプレートの指標に一致するアラートルールテンプレートはありません。',
   },
 };
 

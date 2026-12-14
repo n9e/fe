@@ -5,6 +5,7 @@ import { LoadingOutlined, PauseCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { CornerDownLeft, SendHorizontal, Square } from 'lucide-react';
 
+import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
 import IconFont from '@/components/IconFont';
 
 import { cancelMessage, createChat, getMessageDetail, getMessageHistory, sendMessage } from './services';
@@ -35,6 +36,11 @@ const POLLING_INTERVAL = 3000;
 const STREAM_RENDER_INTERVAL = 50;
 
 export default function ChatPanel(props: IAiChatProps) {
+  const canAccess = useCanAccessFlashAiChat();
+  return canAccess ? <ChatPanelContent {...props} /> : null;
+}
+
+function ChatPanelContent(props: IAiChatProps) {
   const { t } = useTranslation(NAME_SPACE);
   const {
     placeholder,
@@ -44,6 +50,7 @@ export default function ChatPanel(props: IAiChatProps) {
     queryAction,
     promptList,
     initialMessage,
+    buttonLaunch,
     continuationMessage,
     initialSkill,
     onChatChange,
@@ -520,6 +527,13 @@ export default function ChatPanel(props: IAiChatProps) {
       const generation = ++turnGenerationRef.current;
       const pending = { scope: prepareTurn?.(), content, locator: undefined as IAiChatMessageLocator | undefined };
       pendingTurnRef.current = pending;
+      // Ends this turn's scope at most once: paths that bump the generation
+      // (reset, stop, unmount) have already cancelled it and cleared the ref.
+      const endScope = (how: 'cancel' | 'finish') => {
+        if (pendingTurnRef.current !== pending) return;
+        pendingTurnRef.current = undefined;
+        pending.scope?.[how]?.();
+      };
       const pageFrom = currentPageFrom();
       setSubmitting(true);
       setPendingContent(content);
@@ -529,11 +543,12 @@ export default function ChatPanel(props: IAiChatProps) {
         const currentChat = chatId && activeChat?.chat_id !== chatId ? undefined : activeChat;
         const chat = currentChat || (chatId ? { chat_id: chatId, title: '', last_update: 0, page_from: currentPageFrom() } : await createNewChat(generation));
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           return;
         }
         if (!chat) {
           setInputValue((draft) => draft || content);
-          pendingTurnRef.current = undefined;
+          endScope('finish');
           setSubmitting(false);
           setPendingContent(undefined);
           return;
@@ -567,6 +582,7 @@ export default function ChatPanel(props: IAiChatProps) {
         // Acceptance survives closing the dock before the response arrives.
         acceptedChatIdsRef.current.add(chat.chat_id);
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           void cancelMessage({ chat_id: result.chat_id, seq_id: result.seq_id }).catch(handleError);
           return;
         }
@@ -605,10 +621,10 @@ export default function ChatPanel(props: IAiChatProps) {
         }
       } catch (error) {
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           return;
         }
-        pendingTurnRef.current?.scope?.finish?.();
-        pendingTurnRef.current = undefined;
+        endScope('finish');
         setSubmitting(false);
         setPendingContent(undefined);
         if (!pending.locator) setInputValue((draft) => draft || content);
@@ -642,6 +658,27 @@ export default function ChatPanel(props: IAiChatProps) {
       sendUserMessage(undefined, initialMessage);
     }
   }, [initialMessage, sendUserMessage]);
+
+  const [buttonQueue, setButtonQueue] = useState<Array<{ id: number; content: string }>>([]);
+  const seenButtonLaunches = useRef(new Set<number>());
+  useEffect(() => {
+    if (!buttonLaunch || seenButtonLaunches.current.has(buttonLaunch.id)) return;
+    seenButtonLaunches.current.add(buttonLaunch.id);
+    if (!buttonLaunch.content) return;
+    if (buttonLaunch.autoExecute) {
+      setButtonQueue((queue) => [...queue, { id: buttonLaunch.id, content: buttonLaunch.content }]);
+    } else {
+      setInputValue(buttonLaunch.content);
+      composerRef.current?.focus();
+    }
+  }, [buttonLaunch]);
+
+  useEffect(() => {
+    const next = buttonQueue[0];
+    if (!next || submitting || pendingTurnRef.current || !activeRef.current) return;
+    setButtonQueue((queue) => queue.slice(1));
+    void sendUserMessage(undefined, next.content);
+  }, [buttonQueue, sendUserMessage, submitting]);
 
   useEffect(() => {
     if (!continuationMessage?.content.trim() || sentContinuationIdsRef.current.has(continuationMessage.id) || submitting || pendingTurnRef.current || !activeRef.current) {

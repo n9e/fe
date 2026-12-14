@@ -7,6 +7,7 @@ import { UpdateAccessToken } from '@/services/login';
 import { N9E_PATHNAME, AccessTokenKey } from '@/utils/constant';
 import i18next from 'i18next';
 import { basePrefix } from '@/App';
+import { addAppBasePrefix } from '@/utils/appUrl';
 import ErrorWithDetail from '@/components/ErrorWithDetail';
 import { normalizeError } from '@/utils/appError';
 import { reportPageError } from '@/utils/pageError';
@@ -291,8 +292,9 @@ request.interceptors.response.use(
           };
         });
     } else if (status === 598) {
-      if (location.pathname !== '/system/license-management') {
-        location.href = `${basePrefix}/system/license-management`;
+      const licensePath = addAppBasePrefix('/system/license-management', basePrefix);
+      if (location.pathname.replace(/\/+$/, '') !== licensePath) {
+        location.href = licensePath;
       } else {
         return response
           .clone()

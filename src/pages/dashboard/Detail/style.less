@@ -7,11 +7,14 @@
 .dashboard-detail-header {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 10px 10px 10px 10px;
 
   &-left {
     display: flex;
     align-items: center;
+    max-width: 100%;
 
     .back_icon {
       font-size: 14px;
@@ -37,6 +40,8 @@
 
   &-right {
     display: flex;
+    flex-shrink: 0;
+    margin-left: auto;
     height: 32px;
 
     & > button {
@@ -65,6 +70,15 @@
   position: absolute !important;
   top: 50%;
   left: 50%;
+}
+
+.dashboard-detail-embedded {
+  height: max(360px, calc(100vh - 380px));
+  min-width: 0;
+
+  .dashboard-detail-content-header-container {
+    flex-shrink: 0;
+  }
 }
 
 .dashboard-detail-content {

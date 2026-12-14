@@ -52,6 +52,7 @@ const en_US = {
     cancel: 'Cancel',
     close: 'Close',
     view: 'View',
+    view_operation_history: 'View operation history',
     more: 'More',
     back: 'Back',
     edit: 'Edit',
@@ -102,8 +103,7 @@ const en_US = {
     preview: 'Data source preview',
     empty_modal: {
       title: 'Please contact the administrator to configure the data source',
-      title_with_types:
-        'Only {{types}} data source types are currently supported. Please contact the administrator to configure the data source',
+      title_with_types: 'Only {{types}} data source types are currently supported. Please contact the administrator to configure the data source',
       btn1: 'Go to configure',
       btn2: 'OK',
     },
@@ -121,6 +121,7 @@ const en_US = {
   },
   confirm: {
     delete: 'Are you sure you want to delete?',
+    delete_with_name: 'Are you sure you want to delete “{{name}}”?',
     clone: 'Are you sure you want to clone?',
     save: 'Are you sure you want to save?',
     close_without_saving: 'Your changes have not been saved. Are you sure you want to close?',
@@ -276,7 +277,6 @@ const en_US = {
 
   copy_success: 'Copied {{num}} items',
   request_fail_msg: 'Request failed, please try again later',
-  trim_validator_msg: 'Leading or trailing spaces detected, please remove them manually',
   tags_popover_title: '{{count}} items',
 };
 export default en_US;

@@ -4,6 +4,10 @@ export default function PlusePlaceholder() {
   return null;
 }
 
+// 通知媒介商业扩展在开源版中不改变表单数据。
+export const normalizeChannelFormValues = <T,>(values: T): T => values;
+export const normalizeChannelInitialValues = <T,>(values: T): T => values;
+
 function AlertRule() {
   return null;
 }
@@ -47,6 +51,7 @@ const getN9eConfig = async () => {
   return {};
 };
 const getDefaultValuesByCate = () => {};
+const getInitialValuesBySearch = () => undefined;
 const autoDatasourcetype = [];
 const AuthList = [];
 const extraColumns = () => {};
@@ -109,6 +114,7 @@ export {
   getLicense,
   getN9eConfig,
   getDefaultValuesByCate,
+  getInitialValuesBySearch,
   autoDatasourcetype,
   AuthList,
   extraColumns,

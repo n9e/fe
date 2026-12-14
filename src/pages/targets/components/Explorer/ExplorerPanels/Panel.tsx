@@ -14,6 +14,7 @@ import { Record } from './index';
 import '@/pages/explorer/index.less';
 
 interface Props {
+  defaultDatasourceId?: number;
   panel: Record;
   panels: Record[];
   setPanels: (panels: Record[]) => void;
@@ -21,13 +22,14 @@ interface Props {
   defaultType?: 'table' | 'graph';
   onDefaultTypeChange?: (newMode: 'table' | 'graph') => void;
   defaultTime?: IRawTimeRange;
+  externalRange?: IRawTimeRange;
   onDefaultTimeChange?: (newRange: IRawTimeRange) => void;
 }
 
 export default function Panel(props: Props) {
   const { t } = useTranslation('metricsBuiltin');
   const { groupedDatasourceList } = useContext(CommonStateContext);
-  const { panel, panels, setPanels, onChange, defaultType, onDefaultTypeChange, defaultTime, onDefaultTimeChange } = props;
+  const { panel, panels, setPanels, onChange, defaultType, onDefaultTypeChange, defaultTime, externalRange, onDefaultTimeChange } = props;
   const [form] = Form.useForm();
   const headerExtraRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +40,7 @@ export default function Panel(props: Props) {
           form={form}
           initialValues={{
             datasourceCate: 'prometheus',
-            datasourceValue: getDefaultDatasourceValue('prometheus', groupedDatasourceList),
+            datasourceValue: props.defaultDatasourceId ?? getDefaultDatasourceValue('prometheus', groupedDatasourceList),
           }}
         >
           <div className='explorer-content'>
@@ -146,6 +148,7 @@ export default function Panel(props: Props) {
                       defaultType={defaultType}
                       onDefaultTypeChange={onDefaultTypeChange}
                       defaultTime={defaultTime}
+                      externalRange={externalRange}
                       onDefaultTimeChange={onDefaultTimeChange}
                     />
                   );

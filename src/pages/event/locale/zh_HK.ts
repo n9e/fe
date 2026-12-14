@@ -70,6 +70,7 @@ const zh_HK = {
     runbook_url: '預案連結',
     notify_rules: '通知規則',
     detail_url: '詳情連結',
+    condition_edit_url: '異常條件',
     host: {
       trigger: '觸發',
     },

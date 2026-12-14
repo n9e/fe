@@ -1,85 +1,84 @@
-import React, { useContext, useState, useEffect } from 'react';
-import { Form, Input, Space, Tooltip, Row, Col, AutoComplete } from 'antd';
+import React, { useContext, useEffect, useRef } from 'react';
+import { AutoComplete, Col, Form, Input, Row, Select, Space, Tooltip } from 'antd';
 import { QuestionCircleOutlined } from '@ant-design/icons';
+import { useRequest } from 'ahooks';
 import { useTranslation } from 'react-i18next';
-import _ from 'lodash';
-import { useDebounceFn } from 'ahooks';
 
 import { CommonStateContext } from '@/App';
 import DocumentDrawer from '@/components/DocumentDrawer';
 import UsageDocs from '@/components/UsageDocs';
 import IndexSelect from '@/pages/dashboard/Editor/QueryEditor/Elasticsearch/IndexSelect';
-import { getFullFields, Field } from '@/pages/explorer/Elasticsearch/services';
+import { getFullFields } from '@/pages/explorer/Elasticsearch/services';
 import { replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 import type { IVariable } from '@/pages/dashboard/Variables/types';
 
-/**
- * ES/OpenSearch 变量查询构造器。
- *
- * `variables` 由外层 Querybuilder 传入（所属仪表盘实例的运行时变量）：
- * 数据源值写成 `${datasource}` 时必须靠它解析出真实数据源 id，否则索引/时间字段无法加载。
- */
-export default function VariableQuerybuilder({ variables }: { variables?: IVariable[] }) {
-  const { t, i18n } = useTranslation('dashboard');
-  const { darkMode, datasourceList } = useContext(CommonStateContext);
-  const [dateFields, setDateFields] = useState<Field[]>([]);
-  const form = Form.useFormInstance();
-  const datasourceValue = Form.useWatch(['datasource', 'value']);
-  const definition = Form.useWatch(['definition']);
-  const indexValue = Form.useWatch(['config', 'index']);
-  const currentdatasourceValue = replaceDatasourceVariables(datasourceValue, {
-    datasourceList,
-    variables,
-  });
+const queryTypePath = ['query', 'query_type'];
 
-  const { run: onIndexChange } = useDebounceFn(
-    (val) => {
-      if (currentdatasourceValue && val) {
-        getFullFields(currentdatasourceValue, val, {
-          type: 'date',
-        }).then((res) => {
-          setDateFields(res.fields);
-          const config = form.getFieldValue('config');
-          const dateField = _.find(res.fields, { name: config.date_field })?.name;
-          const defaultDateField = _.find(res.fields, { name: '@timestamp' })?.name || res.fields[0]?.name;
-          form.setFieldsValue({
-            config: {
-              ...config,
-              date_field: config.date_field || dateField || defaultDateField,
-            },
-          });
-        });
+export default function VariableQuerybuilder({ variables }: { variables?: IVariable[] }) {
+  const { t } = useTranslation('dashboard');
+  const { datasourceList } = useContext(CommonStateContext);
+  const form = Form.useFormInstance();
+  const queryType = Form.useWatch(queryTypePath, form) ?? form.getFieldValue(queryTypePath) ?? 'raw';
+  const datasourceValue = Form.useWatch(['datasource', 'value']);
+  const datasourceId = replaceDatasourceVariables(datasourceValue, { datasourceList, variables });
+  const rawDraft = useRef<Pick<IVariable, 'definition' | 'config'>>();
+  useEffect(() => {
+    rawDraft.current = undefined;
+  }, [datasourceId]);
+
+  return (
+    <>
+      <Form.Item label={t('elasticsearch:query.type')} name={queryTypePath} initialValue='raw' getValueProps={(value) => ({ value: value ?? 'raw' })}>
+        <Select
+          options={[
+            { value: 'raw', label: t('log_explorer:mode.raw_logs') },
+            { value: 'index', label: t('datasource:es.index') },
+            { value: 'index_pattern', label: t('datasource:es.indexPattern') },
+          ]}
+          onChange={(value) => {
+            if (queryType === 'raw') {
+              rawDraft.current = form.getFieldsValue(['definition', ['config', 'index'], ['config', 'date_field']]);
+            } else if (value === 'raw' && rawDraft.current) {
+              form.setFieldsValue(rawDraft.current);
+            }
+          }}
+        />
+      </Form.Item>
+      {queryType === 'raw' && <RawLogQuery datasourceValue={datasourceId} />}
+    </>
+  );
+}
+
+function RawLogQuery({ datasourceValue }: { datasourceValue?: number }) {
+  const { t, i18n } = useTranslation('dashboard');
+  const { darkMode } = useContext(CommonStateContext);
+  const form = Form.useFormInstance();
+  const indexValue = Form.useWatch(['config', 'index']);
+  const { data, run, cancel } = useRequest(getFullFields, {
+    manual: true,
+    debounceWait: 500,
+    onSuccess: ({ fields }) => {
+      const dateField = fields.find((field) => field.name === '@timestamp') ?? fields[0];
+      if (dateField && !form.getFieldValue(['config', 'date_field'])) {
+        form.setFields([{ name: ['config', 'date_field'], value: dateField.name }]);
       }
     },
-    {
-      wait: 500,
-    },
-  );
+  });
 
   useEffect(() => {
-    if (indexValue) {
-      onIndexChange(indexValue);
-    }
-  }, [indexValue]);
+    if (datasourceValue && indexValue) run(datasourceValue, indexValue, { type: 'date' });
+    return cancel;
+  }, [datasourceValue, indexValue, run, cancel]);
 
   return (
     <>
       <Row gutter={16}>
         <Col span={12}>
-          <IndexSelect name={['config', 'index']} cate='elasticsearch' datasourceValue={currentdatasourceValue} />
+          <IndexSelect name={['config', 'index']} cate='elasticsearch' datasourceValue={datasourceValue} />
         </Col>
         <Col span={12}>
           <Form.Item label={t('datasource:es.date_field')} name={['config', 'date_field']} rules={[{ required: true, message: t('datasource:es.date_field_msg') }]}>
-            <AutoComplete
-              dropdownMatchSelectWidth={false}
-              showSearch
-              options={_.map(dateFields, (item) => {
-                return {
-                  label: item.name,
-                  value: item.name,
-                };
-              })}
-            />
+            <AutoComplete dropdownMatchSelectWidth={false} showSearch options={data?.fields.map(({ name }) => ({ value: name }))} />
           </Form.Item>
         </Col>
       </Row>
@@ -105,22 +104,19 @@ export default function VariableQuerybuilder({ variables }: { variables?: IVaria
         }
         name='definition'
         rules={[
-          () => ({
-            validator(_) {
-              if (definition) {
+          { required: true, message: t('var.definition_msg1') },
+          {
+            async validator(_, value) {
+              if (value) {
                 try {
-                  JSON.parse(definition);
-                  return Promise.resolve();
-                } catch (e) {
-                  return Promise.reject(t('var.definition_msg2'));
+                  JSON.parse(value);
+                } catch {
+                  throw new Error(t('var.definition_msg2'));
                 }
-              } else {
-                return Promise.reject(new Error(t('var.definition_msg1')));
               }
             },
-          }),
+          },
         ]}
-        required
       >
         <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} />
       </Form.Item>

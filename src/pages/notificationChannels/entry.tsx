@@ -1,10 +1,14 @@
 import React from 'react';
 
+import { IS_ENT } from '@/utils/constant';
+// @ts-ignore 商业版模块由 plusResolve 解析，开源版复用默认占位。
+import NotificationChannelAdd from 'plus:/parcels/NotificationChannels/ChannelAdd';
+
 import './locale';
 import { NS } from './constants';
+import Add from './pages/Add';
 
 const ListNG = React.lazy(() => import('./pages/ListNG'));
-const Add = React.lazy(() => import('./pages/Add'));
 const Edit = React.lazy(() => import('./pages/Edit'));
 
 export default {
@@ -16,7 +20,7 @@ export default {
     },
     {
       path: `/${NS}/add`,
-      component: Add,
+      component: IS_ENT ? NotificationChannelAdd : Add,
       exact: true,
     },
     {

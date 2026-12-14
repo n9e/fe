@@ -59,7 +59,7 @@ export default function index(props: SelectProps & Props) {
     renderOptionIcon,
     isOptionDisabled,
     renderOptionExtra,
-    showEmptyDatasourcePopover = true,
+    showEmptyDatasourcePopover,
     className,
   } = props;
   const { t, i18n } = useTranslation('datasourceSelect');
@@ -90,8 +90,7 @@ export default function index(props: SelectProps & Props) {
     const normalizeValue = (item: DatasourceValue | { value: DatasourceValue }) => {
       const rawValue = getRawValue(item);
       // 业务过滤仅影响下拉可选项，不能将原始数据源列表或调用方注入的选项标记为已删除。
-      const exists =
-        _.some(resolvedDatasourceList, { id: rawValue }) || _.some(adjustedDatasourceList, { id: rawValue }) || preservedOptionValues.has(rawValue);
+      const exists = _.some(resolvedDatasourceList, { id: rawValue }) || _.some(adjustedDatasourceList, { id: rawValue }) || preservedOptionValues.has(rawValue);
 
       return exists
         ? { value: rawValue }
@@ -213,10 +212,8 @@ export default function index(props: SelectProps & Props) {
     />
   );
 
-  if (!showEmptyDatasourcePopover) return select;
-
   return (
-    <EmptyDatasourcePopover type={type} datasourceList={currentDatasourceList}>
+    <EmptyDatasourcePopover enabled={showEmptyDatasourcePopover} type={type} datasourceList={currentDatasourceList}>
       {select}
     </EmptyDatasourcePopover>
   );

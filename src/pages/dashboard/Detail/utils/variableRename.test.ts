@@ -1,41 +1,25 @@
-import type { IDashboardConfig } from '../../types';
+import { createDashboardConfig } from '../../test/fixtures/dashboardConfig';
 import type { IVariable } from '../../Variables/types';
 import { prepareVariableRename } from './variableRename';
 
 describe('prepareVariableRename', () => {
   it('updates persisted config and returns the same rewritten panels for immediate rendering', () => {
-    const config = {
-      version: '4.1.0',
-      var: [{ name: 'old', type: 'custom', definition: 'one,two' }],
-      panels: [
-        {
-          id: 'panel-1',
-          name: 'Panel for $old',
-          description: '',
-          type: 'timeseries',
-          targets: [{ refId: 'A', expr: 'metric{host="${old}"}' }],
-          options: {},
-          custom: {},
-          overrides: [],
-          layout: { i: 'panel-1', x: 0, y: 0, w: 12, h: 4 },
-        },
-      ],
-    } as IDashboardConfig;
-    const variables = [
+    const config = createDashboardConfig([{ name: 'Panel for $old', targets: [{ refId: 'A', expr: 'metric{host="${old}"}' }] }], [{ name: 'old', definition: 'one,two' }]);
+    const variables: IVariable[] = [
       {
         name: 'renamed',
         type: 'custom',
-        definition: 'one,two',
+        definition: 'one,two,three',
         value: 'one',
         options: [{ label: 'one', value: 'one' }],
         datasource: { cate: 'prometheus' },
       },
-    ] as IVariable[];
+    ];
 
     const result = prepareVariableRename(config, 'old', 'renamed', variables);
 
     expect(result.changes).toHaveLength(2);
-    expect(result.configs.var).toEqual([{ name: 'renamed', type: 'custom', definition: 'one,two', datasource: { cate: 'prometheus' } }]);
+    expect(result.configs.var).toEqual([{ name: 'renamed', type: 'custom', definition: 'one,two,three', datasource: { cate: 'prometheus' } }]);
     expect(result.configs.panels?.[0].name).toBe('Panel for $renamed');
     expect(result.configs.panels?.[0].targets?.[0].expr).toBe('metric{host="${renamed}"}');
     expect(result.panels?.[0].name).toBe('Panel for $renamed');
@@ -45,16 +29,16 @@ describe('prepareVariableRename', () => {
   });
 
   it('returns no runtime panel state when the config has no panels', () => {
-    const result = prepareVariableRename({ version: '4.1.0', var: [] } as IDashboardConfig, 'old', 'renamed', []);
+    const { panels, ...legacyConfig } = createDashboardConfig();
+    const result = prepareVariableRename(legacyConfig, 'old', 'renamed', []);
 
     expect(result.panels).toBeUndefined();
+    expect(result.configs).not.toHaveProperty('panels');
   });
 
   it('rebuilds repeated panel instances using the renamed variable', () => {
-    const config = {
-      version: '4.1.0',
-      var: [{ name: 'old', type: 'custom', definition: 'one,two' }],
-      panels: [
+    const config = createDashboardConfig(
+      [
         {
           id: 'row-1',
           name: 'Row',
@@ -65,17 +49,13 @@ describe('prepareVariableRename', () => {
         {
           id: 'panel-1',
           name: 'Panel',
-          description: '',
-          type: 'timeseries',
           targets: [{ refId: 'A', expr: 'metric{host="$old"}' }],
-          options: {},
-          custom: {},
-          overrides: [],
           layout: { i: 'panel-1', x: 0, y: 1, w: 12, h: 4 },
         },
       ],
-    } as IDashboardConfig;
-    const variables = [
+      [{ name: 'old', definition: 'one,two' }],
+    );
+    const variables: IVariable[] = [
       {
         name: 'renamed',
         type: 'custom',
@@ -83,7 +63,7 @@ describe('prepareVariableRename', () => {
         value: ['one', 'two'],
         datasource: { cate: 'prometheus' },
       },
-    ] as IVariable[];
+    ];
 
     const result = prepareVariableRename(config, 'old', 'renamed', variables);
 

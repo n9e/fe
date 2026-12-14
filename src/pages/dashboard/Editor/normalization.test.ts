@@ -7,7 +7,7 @@ describe('dashboard panel persistence normalization', () => {
         {
           refId: 'A',
           datasource: { cate: 'elasticsearch', id: 1 },
-          query: { syntax: 'sql', sql: 'SELECT 1', index: 'logs-*', values: [{ func: 'count' }] },
+          query: { syntax: 'sql', sql: 'SELECT 1', index: 'logs-*', values: [{ func: 'count' }], interval: 1, interval_unit: 'hour' },
         },
         {
           refId: 'B',

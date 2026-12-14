@@ -52,6 +52,7 @@ const ja_JP = {
     cancel: 'キャンセル',
     close: '閉じる',
     view: '表示',
+    view_operation_history: '操作履歴を表示',
     more: 'その他の操作',
     back: '戻る',
     edit: '編集',
@@ -121,6 +122,7 @@ const ja_JP = {
   },
   confirm: {
     delete: '削除しますか？',
+    delete_with_name: '「{{name}}」を削除しますか？',
     clone: 'クローンしますか？',
     save: '保存しますか？',
     close_without_saving: '設定未保存、閉じてもよろしいですか？',
@@ -273,7 +275,6 @@ const ja_JP = {
   'msg.sort.success': 'ソート成功',
   copy_success: 'コピー成功 {{num}} 件のレコード',
   request_fail_msg: 'ネットワークリクエストタイムアウト、しばらくしてから再試行してください',
-  trim_validator_msg: '前後にスペースがあります。手動で削除してください',
   tags_popover_title: '{{count}} 個',
 };
 
