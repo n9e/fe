@@ -42,6 +42,8 @@ export const GRAFANA_REFRESH_OPTIONS = {
 interface IProps {
   /** The whole control group keeps this edge fixed while the label expands. */
   align?: 'start' | 'end';
+  /** Reserve room for the refreshing label. Defaults to true. */
+  reserveSpace?: boolean;
   mode?: 'live' | 'settings';
   before?: React.ReactNode;
   after?: React.ReactNode;
@@ -225,7 +227,7 @@ function Refresh(props: IProps, ref) {
         </span>
       </Tooltip>
       {props.after && <span className='auto-refresh-adjacent auto-refresh-adjacent--after'>{props.after}</span>}
-      {!settings && (
+      {!settings && props.reserveSpace !== false && (
         <span className='auto-refresh-reserve' aria-hidden='true'>
           <span>
             <span>{t('refreshing')}</span>
