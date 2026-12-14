@@ -95,7 +95,7 @@ describe('SideMenu hover panel styles', () => {
 
     expect(indexContent).not.toContain('getProfileMenuPopupContainer');
     expect(indexContent).toContain('openKeys={profileMenuOpenKeys}');
-    expect(indexContent).toContain('onOpenChange={setProfileMenuOpenKeys}');
+    expect(indexContent).toContain('onOpenChange={(keys) => setProfileMenuOpenKeys(getProfileMenuOpenKeys(keys))}');
     expect(indexContent).toMatch(/if \(!open\) \{\s*setProfileMenuOpenKeys\(\[\]\);\s*\}/);
     expect(indexContent).toContain('destroyPopupOnHide');
   });
