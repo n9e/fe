@@ -20,6 +20,8 @@ const id_ID = {
     collect_templates: 'Tautkan templat pengumpulan',
     collect_templates_placeholder: 'Pilih templat pengumpulan',
     collect_templates_no_permission: 'Anda tidak memiliki izin untuk melihat templat pengumpulan',
+    clear_binding: 'Hapus tautan',
+    collect_template_invalid: 'Kecocokan templat dengan komponen ini tidak dapat diverifikasi. Hapus tautan atau pilih templat lagi.',
     collect_templates_failed: 'Gagal memuat templat pengumpulan',
     component: 'Komponen tujuan',
     component_required: 'Pilih komponen tujuan',
