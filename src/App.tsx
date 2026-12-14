@@ -150,6 +150,8 @@ export interface ICommonState {
   dashboardDefaultRangeIndex?: string;
   esIndexMode: string;
   perms?: string[];
+  /** 开源 App 不赋值。企业整合的 Context 可用来表示权限是否已经加载完成。 */
+  permsLoaded?: boolean;
   screenTemplates?: string[];
   tablePaginationPosition?: string; // 表格分页位置
   installTs: number; // 安装时间戳
