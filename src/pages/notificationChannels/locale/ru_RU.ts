@@ -23,6 +23,7 @@ const ru_RU = {
   advanced_settings: 'Расширенные настройки',
   alert_screenshot_settings: 'Настройки снимков экрана для оповещений',
   alert_screenshot_settings_tip: 'Для отправки снимков экрана следуйте <doc>руководству по настройке</doc>.',
+  alert_screenshot_curve_guide: 'Чтобы отправить снимок графика метрики оповещения, следуйте <doc>руководству по настройке</doc>.',
   variable_configuration: {
     title: 'Настройка переменных',
     contact_key: 'Способ связи',
@@ -293,7 +294,8 @@ const ru_RU = {
   dingtalkapp_request_config: {
     app_key: 'Ключ приложения',
     app_secret: 'Секрет приложения',
-    alert_shot_tip: 'Если нужно отправлять изображения в уведомлениях, оформите DingTalk App по документации и заполните соответствующие данные',
+    client_id_tip: 'Укажите Client ID приложения DingTalk',
+    client_secret_tip: 'Укажите Client Secret приложения DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID корпорации',
@@ -301,6 +303,10 @@ const ru_RU = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Укажите App ID приложения Feishu',
+    lark_card_app_id_tip: 'Укажите App ID приложения Lark',
+    card_app_secret_tip: 'Укажите App Secret приложения Feishu',
+    lark_card_app_secret_tip: 'Укажите App Secret приложения Lark',
     app_id: 'ID приложения',
     app_secret: 'Секрет приложения',
     receive_id_type: 'Тип ID получателя',
