@@ -22,6 +22,7 @@ const zh_CN = {
   advanced_settings: '高级设置',
   alert_screenshot_settings: '告警截图配置',
   alert_screenshot_settings_tip: '如需发送告警截图，请按<doc>配置文档</doc>设置。',
+  alert_screenshot_curve_guide: '如需发送告警指标对应的曲线截图，请参考<doc>配置文档</doc>设置。',
   variable_configuration: {
     title: '变量配置',
     contact_key: '联系方式',
@@ -278,7 +279,8 @@ const zh_CN = {
   dingtalkapp_request_config: {
     app_key: '应用唯一标识',
     app_secret: '应用密钥',
-    alert_shot_tip: '如果需要在告警中发送图片，请按说明文档申请钉钉应用，并填写相关信息',
+    client_id_tip: '填写钉钉应用的 Client ID',
+    client_secret_tip: '填写钉钉应用的 Client Secret',
   },
   wecomapp_request_config: {
     corp_id: '企业 ID',
@@ -286,6 +288,10 @@ const zh_CN = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: '填写飞书应用的 App ID',
+    lark_card_app_id_tip: '填写Lark 应用的 App ID',
+    card_app_secret_tip: '填写飞书应用的 App Secret',
+    lark_card_app_secret_tip: '填写Lark 应用的 App Secret',
     app_id: '应用 ID',
     app_secret: '应用密钥',
     receive_id_type: '接收者 ID 类型',
