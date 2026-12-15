@@ -1,15 +1,22 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Form, Input, Space, Tooltip, InputNumber } from 'antd';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
+import { CommonStateContext } from '@/App';
+
 import { NS } from '../../constants';
+
+// Where integrations are created when no Flashduty console address is configured.
+const DEFAULT_CONSOLE = 'https://console.flashcat.cloud';
 
 export default function Flashduty() {
   const { t } = useTranslation(NS);
   const names = ['request_config', 'flashduty_request_config'];
   const request_type = Form.useWatch('request_type');
   const isRequired = request_type === 'flashduty';
+  const { oncallAddress } = useContext(CommonStateContext);
+  const integrationCreateUrl = `${(oncallAddress || DEFAULT_CONSOLE).replace(/\/+$/, '')}/settings/source/alert/add/n9e`;
 
   return (
     <div
@@ -21,7 +28,11 @@ export default function Flashduty() {
         label={
           <Space size={4}>
             {t('flashduty_request_config.integration_url')}
-            <Tooltip className='n9e-ant-from-item-tooltip' overlayClassName='ant-tooltip-max-width-600' title={t('flashduty_request_config.integration_url_tip')}>
+            <Tooltip
+              className='n9e-ant-from-item-tooltip'
+              overlayClassName='ant-tooltip-max-width-600'
+              title={t('flashduty_request_config.integration_url_tip', { url: integrationCreateUrl })}
+            >
               <QuestionCircleOutlined />
             </Tooltip>
           </Space>
