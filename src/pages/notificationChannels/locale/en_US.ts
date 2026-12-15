@@ -23,6 +23,7 @@ const en_US = {
   advanced_settings: 'Advanced settings',
   alert_screenshot_settings: 'Alert screenshot settings',
   alert_screenshot_settings_tip: 'To send alert screenshots, follow the <doc>setup guide</doc>.',
+  alert_screenshot_curve_guide: 'To send a screenshot of the alert metric’s chart, follow the <doc>setup guide</doc>.',
   variable_configuration: {
     title: 'Variable configuration',
     contact_key: 'Contact',
@@ -292,7 +293,8 @@ const en_US = {
   dingtalkapp_request_config: {
     app_key: 'App Key',
     app_secret: 'App Secret',
-    alert_shot_tip: 'If you need to send images in alerts, please apply for a DingTalk app according to the documentation and fill in the relevant information',
+    client_id_tip: 'Enter the DingTalk app’s Client ID',
+    client_secret_tip: 'Enter the DingTalk app’s Client Secret',
   },
   wecomapp_request_config: {
     corp_id: 'Corp ID',
@@ -300,6 +302,10 @@ const en_US = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Enter the Feishu app’s App ID',
+    lark_card_app_id_tip: 'Enter the Lark app’s App ID',
+    card_app_secret_tip: 'Enter the Feishu app’s App Secret',
+    lark_card_app_secret_tip: 'Enter the Lark app’s App Secret',
     app_id: 'App ID',
     app_secret: 'App Secret',
     receive_id_type: 'Receiver ID type',

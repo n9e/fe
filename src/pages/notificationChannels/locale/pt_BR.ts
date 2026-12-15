@@ -23,6 +23,7 @@ const pt_BR = {
   advanced_settings: 'Configurações avançadas',
   alert_screenshot_settings: 'Configurações de captura de tela dos alertas',
   alert_screenshot_settings_tip: 'Para enviar capturas de tela de alertas, siga o <doc>guia de configuração</doc>.',
+  alert_screenshot_curve_guide: 'Para enviar uma captura do gráfico da métrica do alerta, siga o <doc>guia de configuração</doc>.',
   variable_configuration: {
     title: 'Configuração de variáveis',
     contact_key: 'Contato',
@@ -288,7 +289,8 @@ const pt_BR = {
   dingtalkapp_request_config: {
     app_key: 'Identificador único do aplicativo',
     app_secret: 'Chave secreta do aplicativo',
-    alert_shot_tip: 'Para enviar imagens nos alertas, crie um aplicativo do DingTalk conforme a documentação e preencha os dados aqui',
+    client_id_tip: 'Informe o Client ID do aplicativo do DingTalk',
+    client_secret_tip: 'Informe o Client Secret do aplicativo do DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID da empresa',
@@ -296,6 +298,10 @@ const pt_BR = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Informe o App ID do aplicativo do Feishu',
+    lark_card_app_id_tip: 'Informe o App ID do aplicativo do Lark',
+    card_app_secret_tip: 'Informe o App Secret do aplicativo do Feishu',
+    lark_card_app_secret_tip: 'Informe o App Secret do aplicativo do Lark',
     app_id: 'ID do aplicativo',
     app_secret: 'Chave secreta do aplicativo',
     receive_id_type: 'Tipo de ID do destinatário',
