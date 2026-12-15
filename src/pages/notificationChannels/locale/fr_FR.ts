@@ -21,6 +21,8 @@ const fr_FR = {
   note_tip: "Notez ici des précisions sur ce média ou ses cas d'usage, utiles pour la maintenance et le travail en équipe",
   enable_tip: "Détermine si cette configuration de média est active. Désactivée, elle cesse temporairement d'agir et plus aucune notification n'est envoyée",
   advanced_settings: 'Réglages avancés',
+  alert_screenshot_settings: 'Paramètres de capture d’écran des alertes',
+  alert_screenshot_settings_tip: 'Pour envoyer des captures d’écran d’alerte, suivez le <doc>guide de configuration</doc>.',
   variable_configuration: {
     title: 'Configuration des variables',
     contact_key: 'Moyen de contact',
