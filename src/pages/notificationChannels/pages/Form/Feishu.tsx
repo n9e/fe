@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Collapse, Form, Input } from 'antd';
 
 import { NS } from '../../constants';
+import AlertScreenshotHeader from './AlertScreenshotHeader';
 
 interface Props {
   ident: 'feishu' | 'feishucard' | 'lark' | 'larkcard';
@@ -22,7 +23,13 @@ export default function Feishu(props: Props) {
 
   return (
     <Collapse ghost className='n9e-collapse-advanced-settings'>
-      <Collapse.Panel key='advanced' header={t('advanced_settings')} forceRender>
+      <Collapse.Panel
+        key='advanced'
+        header={
+          ident === 'feishucard' || ident === 'larkcard' ? <AlertScreenshotHeader documentPath='/docs/content/flashcat/tool/screenshot/feishucard/' /> : t('advanced_settings')
+        }
+        forceRender
+      >
         <Form.Item label={t('feishuapp_request_config.app_id')} tooltip={alert_shot_tip} name={[...names, 'app_id']}>
           <Input />
         </Form.Item>

@@ -21,6 +21,8 @@ const es_ES = {
   note_tip: 'Usa este campo para describir el medio de notificación o sus casos de uso, algo que ayuda en el mantenimiento y el trabajo en equipo',
   enable_tip: 'Define si esta configuración está activa. Desactivada, deja de aplicarse y no se envía ninguna notificación por ella',
   advanced_settings: 'Ajustes avanzados',
+  alert_screenshot_settings: 'Configuración de capturas de pantalla de alertas',
+  alert_screenshot_settings_tip: 'Para enviar capturas de alertas, sigue la <doc>guía de configuración</doc>.',
   variable_configuration: {
     title: 'Configuración de variables',
     contact_key: 'Contacto',

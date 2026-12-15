@@ -20,6 +20,8 @@ const zh_HK = {
   note_tip: '可填寫對該通知媒介的補充說明或使用場景，方便後續維護或協作時查看',
   enable_tip: '是否啟用此通知媒介的配置。關閉後，該配置將暫時失效，不會再發送通知',
   advanced_settings: '高級配置',
+  alert_screenshot_settings: '告警截圖配置',
+  alert_screenshot_settings_tip: '如需傳送告警截圖，請按<doc>配置文件</doc>設定。',
   variable_configuration: {
     title: '變量配置',
     contact_key: '聯繫方式',

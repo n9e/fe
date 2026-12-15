@@ -21,6 +21,8 @@ const ja_JP = {
   note_tip: '通知チャネルに関する補足説明や使用シナリオを記入して、後続のメンテナンスや協力時に表示しやすくします',
   enable_tip: 'この通知チャネルの設定を有効にするかどうか。無効にすると、この設定は一時的に無効になり、通知が送信されなくなります',
   advanced_settings: '高度な設定',
+  alert_screenshot_settings: 'アラートのスクリーンショット設定',
+  alert_screenshot_settings_tip: 'アラートのスクリーンショットを送るには、<doc>設定ガイド</doc>をご覧ください。',
   variable_configuration: {
     title: '変数設定',
     contact_key: '連絡先',

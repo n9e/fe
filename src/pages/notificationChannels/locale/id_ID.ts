@@ -21,6 +21,8 @@ const id_ID = {
   note_tip: 'Tempat menuliskan keterangan tambahan atau skenario pemakaian media ini, agar mudah dipahami saat dirawat atau dikerjakan bersama',
   enable_tip: 'Menentukan apakah konfigurasi media notifikasi ini aktif. Bila dimatikan, konfigurasinya berhenti berlaku sementara dan tidak ada notifikasi yang dikirim',
   advanced_settings: 'Pengaturan lanjutan',
+  alert_screenshot_settings: 'Pengaturan tangkapan layar peringatan',
+  alert_screenshot_settings_tip: 'Untuk mengirim tangkapan layar peringatan, ikuti <doc>panduan konfigurasi</doc>.',
   variable_configuration: {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',

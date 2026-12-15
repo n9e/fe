@@ -20,6 +20,8 @@ const zh_CN = {
   note_tip: '可填写对该通知媒介的补充说明或使用场景，方便后续维护或协作时查看',
   enable_tip: '是否启用此通知媒介的配置。关闭后，该配置将暂时失效，不会再发送通知',
   advanced_settings: '高级设置',
+  alert_screenshot_settings: '告警截图配置',
+  alert_screenshot_settings_tip: '如需发送告警截图，请按<doc>配置文档</doc>设置。',
   variable_configuration: {
     title: '变量配置',
     contact_key: '联系方式',
