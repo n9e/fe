@@ -21,6 +21,8 @@ const en_US = {
   note_tip: 'Supplementary notes or usage scenarios for this media type, useful for later maintenance and collaboration',
   enable_tip: 'Whether to enable this media type. When disabled, the configuration is temporarily inactive and no notifications are sent',
   advanced_settings: 'Advanced settings',
+  alert_screenshot_settings: 'Alert screenshot settings',
+  alert_screenshot_settings_tip: 'To send alert screenshots, follow the <doc>setup guide</doc>.',
   variable_configuration: {
     title: 'Variable configuration',
     contact_key: 'Contact',

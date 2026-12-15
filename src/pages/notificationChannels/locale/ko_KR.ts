@@ -21,6 +21,8 @@ const ko_KR = {
   note_tip: '이 통지 매체에 대한 보충 설명이나 쓰임새를 적어 두면 나중에 관리하거나 함께 일할 때 도움이 됩니다',
   enable_tip: '이 통지 매체 설정을 쓸지 정합니다. 끄면 설정이 잠시 멈춰 통지를 보내지 않습니다',
   advanced_settings: '고급 설정',
+  alert_screenshot_settings: '알림 스크린샷 설정',
+  alert_screenshot_settings_tip: '알림 스크린샷을 보내려면 <doc>설정 가이드</doc>를 따르세요.',
   variable_configuration: {
     title: '변수 설정',
     contact_key: '연락 수단',
