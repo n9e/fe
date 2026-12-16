@@ -24,7 +24,7 @@ import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns'
 import TableColumnSelect, { buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import Tags from '@/components/TableTags/Tags';
-import EnhancedTable, { getEnabledStatusColumn } from '@/components/EnhancedTable';
+import EnhancedTable, { getEnabledStatusColumn, type ColumnWidths } from '@/components/EnhancedTable';
 import { dateColumn, updateByColumn } from '@/components/EnhancedTable/columns';
 import localeCompare from '@/pages/dashboard/Renderer/utils/localeCompare';
 import { getItems as getNotificationRules, RuleItem as NotificationRuleItem } from '@/pages/notificationRules/services';
@@ -126,6 +126,7 @@ export default function AlertRules(props: Props) {
   };
   const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
   const { visibleColumns, setVisibleColumns } = columnsState;
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const pagination = usePagination({ PAGESIZE_KEY: 'alert-rules-pagesize' });
   const [eventsDrawerProps, setEventsDrawerProps] = useState<EventsDrawerProps>({
     visible: false,
@@ -292,15 +293,15 @@ export default function AlertRules(props: Props) {
             logoSrc = '/image/logos/host.png';
           }
           return (
-            <Space>
+            <div className='flex items-center gap-2'>
               {logoSrc && (
                 <Tooltip title={cateLabel}>
-                  <img alt={record.cate} src={logoSrc} height={18} />
+                  <img className='shrink-0' alt={record.cate} src={logoSrc} height={18} />
                 </Tooltip>
               )}
               <Tags
                 type='outline'
-                maxWidth={180}
+                maxWidth={columnWidths.datasource_ids ?? 180}
                 data={_.compact(
                   _.map(value, (item) => {
                     if (item === 0) return '$all';
@@ -310,7 +311,7 @@ export default function AlertRules(props: Props) {
                   }),
                 )}
               />
-            </Space>
+            </div>
           );
         },
       },
@@ -318,14 +319,14 @@ export default function AlertRules(props: Props) {
         title: t('table.append_tags'),
         dataIndex: 'append_tags',
         render(value) {
-          return <Tags type='outline' maxWidth={360} data={value} />;
+          return <Tags type='outline' maxWidth={columnWidths.append_tags ?? 360} data={value} />;
         },
       },
       {
         title: t('table.notify_groups_obj'),
         dataIndex: 'notify_groups_obj',
         render: (data) => {
-          return <Tags type='outline' maxWidth={360} data={_.map(data, (user) => user.nickname || user.username || user.name)} />;
+          return <Tags type='outline' maxWidth={columnWidths.notify_groups_obj ?? 360} data={_.map(data, (user) => user.nickname || user.username || user.name)} />;
         },
       },
       {
@@ -335,7 +336,7 @@ export default function AlertRules(props: Props) {
           return (
             <Tags<number>
               type='outline'
-              maxWidth={360}
+              maxWidth={columnWidths.notify_rule_ids ?? 360}
               data={data}
               getKey={(id) => id}
               getLabel={(id) => _.find(notificationRules, { id })?.name || _.toString(id)}
@@ -351,7 +352,14 @@ export default function AlertRules(props: Props) {
           );
         },
       },
-      dateColumn({ title: t('common:table.update_at'), dataIndex: 'update_at', unix: true, sortable: true, defaultSortOrder: 'descend' }),
+      dateColumn({
+        title: t('common:table.update_at'),
+        dataIndex: 'update_at',
+        unix: true,
+        sortable: true,
+        defaultSortOrder: 'descend',
+        multiline: columnWidths.update_at ? 'auto' : false,
+      }),
       updateByColumn({ title: t('common:table.update_by'), dataIndex: 'update_by', nickname: 'update_by_nickname' }),
     ],
     readonly
@@ -654,6 +662,7 @@ export default function AlertRules(props: Props) {
           if (col.dataIndex === 'operator') return true;
           return visibleColumns.includes(col.dataIndex as string);
         })}
+        columnResize={readonly ? undefined : { widths: columnWidths, onChange: setColumnWidths }}
         rowActions={
           readonly
             ? undefined
