@@ -23,10 +23,10 @@ export default function Feishu(props: Props) {
 
   const fields = (
     <>
-      <Form.Item label={t('feishuapp_request_config.app_id')} tooltip={appIdTip} name={[...names, 'app_id']}>
+      <Form.Item label={isCard ? 'App ID' : t('feishuapp_request_config.app_id')} tooltip={appIdTip} name={[...names, 'app_id']}>
         <Input />
       </Form.Item>
-      <Form.Item label={t('feishuapp_request_config.app_secret')} tooltip={appSecretTip} name={[...names, 'app_secret']}>
+      <Form.Item label={isCard ? 'App Secret' : t('feishuapp_request_config.app_secret')} tooltip={appSecretTip} name={[...names, 'app_secret']}>
         <Input.Password />
       </Form.Item>
     </>

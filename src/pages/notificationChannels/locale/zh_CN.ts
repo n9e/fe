@@ -22,7 +22,7 @@ const zh_CN = {
   advanced_settings: '高级设置',
   alert_screenshot_settings: '告警截图配置',
   alert_screenshot_settings_tip: '如需发送告警截图，请按<doc>配置文档</doc>设置。',
-  alert_screenshot_curve_guide: '如需发送告警指标对应的曲线截图，请参考<doc>配置文档</doc>设置。',
+  alert_screenshot_curve_guide: '如需告警消息中带上指标截图，请参考<doc>配置文档</doc>完成设置。',
   variable_configuration: {
     title: '变量配置',
     contact_key: '联系方式',
