@@ -20,6 +20,8 @@ const zh_CN = {
     collect_templates: '绑定采集模板',
     collect_templates_placeholder: '请选择采集模板',
     collect_templates_no_permission: '暂无采集模板查看权限',
+    clear_binding: '清除绑定',
+    collect_template_invalid: '无法确认采集模板与组件匹配，请清除绑定或重新选择。',
     collect_templates_failed: '采集模板加载失败',
     component: '目标组件',
     component_required: '请选择目标组件',
