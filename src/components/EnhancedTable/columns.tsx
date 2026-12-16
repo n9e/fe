@@ -159,15 +159,14 @@ function getDateSorter<T>(dataIndex: ColumnType<T>['dataIndex'], unix?: boolean)
   };
 }
 
-// Date column: one line by default (date + time, no wrap); pass `multiline` to
-// stack date over time on two lines. `format` accepts a single string or a
-// [date, time] tuple (the tuple is joined for one line / split for two lines).
+// Date column: one line by default. Set multiline to true to stack date and time,
+// or 'auto' to wrap between them only when the column is too narrow.
 export function dateColumn<T = any>(
   opts: {
     title: React.ReactNode;
     dataIndex: ColumnType<T>['dataIndex'];
     unix?: boolean;
-    multiline?: boolean;
+    multiline?: boolean | 'auto';
     format?: string | [string, string];
     sortable?: boolean;
   } & Partial<ColumnType<T>>,
@@ -176,13 +175,13 @@ export function dateColumn<T = any>(
   const parts = Array.isArray(format) ? format : [format];
   return {
     dataIndex,
-    width: multiline ? 180 : 160,
+    width: multiline === true ? 180 : 160,
     render: (value: any) => {
       if (!value) return '-';
       const m = unix ? moment.unix(value) : moment(value);
       if (multiline) {
         return (
-          <div>
+          <div className={multiline === 'auto' ? 'flex flex-wrap gap-x-1' : undefined}>
             {parts.map((f, i) => (
               <div key={i}>{m.format(f)}</div>
             ))}
