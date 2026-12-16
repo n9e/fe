@@ -128,7 +128,7 @@ const zh_CN = {
   batch: {
     import: '导入夜莺仪表盘 JSON',
     label: '仪表盘 JSON',
-    import_grafana: '导入 Grafana 仪表盘（不推荐）',
+    import_grafana: '导入 Grafana 仪表盘',
     import_grafana_tip: '只支持导入 Prometheus 类型数据源的仪表盘，以及夜莺支持的图表类型和功能 <a>问题反馈</a>',
     import_grafana_url: 'Grafana 仪表盘链接（推荐）',
     import_grafana_url_label: 'Grafana 仪表盘链接',

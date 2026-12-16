@@ -28,8 +28,9 @@ import { convertDashboardGrafanaToN9EWithReport } from '@/pages/dashboard/utils/
 import { getValidImportData, JSONParse } from '../utils';
 import ImportBuiltinContent from './ImportBuiltinContent';
 import ImportGrafanaReport from './ImportGrafanaReport';
+import ImportKibana from './ImportKibana';
 
-export type ModalType = 'Import' | 'ImportGrafana' | 'ImportBuiltin' | 'ImportGrafanaURL';
+export type ModalType = 'Import' | 'ImportGrafana' | 'ImportBuiltin' | 'ImportGrafanaURL' | 'ImportKibana';
 interface IProps {
   visible: boolean;
   onOk: () => void;
@@ -59,6 +60,12 @@ const BetaSvg = () => (
   </svg>
 );
 const BetaIcon = (props: React.ComponentProps<typeof Icon>) => <Icon component={BetaSvg} {...props} />;
+const BetaTabLabel = ({ label }: { label: string }) => (
+  <span className='relative inline-block pr-7'>
+    {label}
+    <BetaIcon aria-label='Beta' className='absolute -top-3 right-0' style={{ fontSize: 24, marginRight: 0 }} />
+  </span>
+);
 
 export default function Import(props: IProps) {
   const { t } = useTranslation('dashboard');
@@ -134,25 +141,8 @@ export default function Import(props: IProps) {
           <TabPane tab={t('batch.import_builtin')} key='ImportBuiltin'></TabPane>
           <TabPane tab={t('batch.import_grafana_url')} key='ImportGrafanaURL'></TabPane>
           <TabPane tab={t('batch.import')} key='Import'></TabPane>
-          <TabPane
-            tab={
-              <div
-                style={{
-                  position: 'relative',
-                }}
-              >
-                {t('batch.import_grafana')}
-                <BetaIcon
-                  style={{
-                    fontSize: 24,
-                    position: 'absolute',
-                    top: -12,
-                  }}
-                />
-              </div>
-            }
-            key='ImportGrafana'
-          ></TabPane>
+          <TabPane tab={<BetaTabLabel label={t('batch.import_grafana')} />} key='ImportGrafana' />
+          <TabPane tab={<BetaTabLabel label={t('kibana_import:title')} />} key='ImportKibana' />
         </Tabs>
       }
       visible={visible}
@@ -207,6 +197,7 @@ export default function Import(props: IProps) {
           }}
         />
       ) : null}
+      {visible && modalType === 'ImportKibana' && <ImportKibana busiId={busiId} datasources={groupedDatasourceList.elasticsearch ?? []} onOk={onOk} />}
       {modalType === 'ImportGrafana' ? (
         grafanaReport ? (
           <ImportGrafanaReport

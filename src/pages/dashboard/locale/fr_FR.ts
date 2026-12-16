@@ -131,7 +131,7 @@ const fr_FR = {
   batch: {
     import: 'Importer un JSON de tableau de bord Nightingale',
     label: 'JSON du tableau de bord',
-    import_grafana: 'Importer un tableau de bord Grafana (déconseillé)',
+    import_grafana: 'Importer un tableau de bord Grafana',
     import_grafana_tip:
       'Seuls les tableaux de bord reposant sur une source Prometheus sont importables, et uniquement dans la limite des types de graphiques et fonctions pris en charge par Nightingale <a>Signaler un problème</a>',
     import_grafana_tip_version_error: 'Les configurations de tableau de bord antérieures à la v7 ne peuvent pas être importées',
