@@ -237,6 +237,15 @@ request.interceptors.response.use(
           }
         });
     } else if (status === 401 && !_.includes(response.url, '/api/n9e-plus/proxy') && !_.includes(response.url, '/api/n9e/proxy')) {
+      // FlashAI 初始化失败由 useAiInit 局部处理，避免刷新凭证后重载整页并再次触发初始化。
+      if (options.silence && new URL(response.url).pathname === `${basePrefix}/api/fc-model/ai-model/list`) {
+        throw {
+          message: response.statusText,
+          silence: true,
+          response,
+          status,
+        };
+      }
       if (response.url.indexOf('/api/n9e/auth/refresh') > 0) {
         redirectToLogin();
       } else {
