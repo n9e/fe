@@ -21,6 +21,9 @@ const ja_JP = {
   note_tip: '通知チャネルに関する補足説明や使用シナリオを記入して、後続のメンテナンスや協力時に表示しやすくします',
   enable_tip: 'この通知チャネルの設定を有効にするかどうか。無効にすると、この設定は一時的に無効になり、通知が送信されなくなります',
   advanced_settings: '高度な設定',
+  alert_screenshot_settings: 'アラートのスクリーンショット設定',
+  alert_screenshot_settings_tip: 'アラートのスクリーンショットを送るには、<doc>設定ガイド</doc>をご覧ください。',
+  alert_screenshot_curve_guide: 'アラートメッセージにメトリクスのスクリーンショットを添付するには、<doc>設定ガイド</doc>に従って設定してください。',
   variable_configuration: {
     title: '変数設定',
     contact_key: '連絡先',
@@ -287,7 +290,8 @@ const ja_JP = {
   dingtalkapp_request_config: {
     app_key: 'アプリキー',
     app_secret: 'アプリシークレット',
-    alert_shot_tip: 'アラートで画像を送信する必要がある場合は、ドキュメントに従って DingTalk アプリを申請し、関連情報を入力してください',
+    client_id_tip: 'DingTalk アプリの Client ID を入力',
+    client_secret_tip: 'DingTalk アプリの Client Secret を入力',
   },
   wecomapp_request_config: {
     corp_id: '企業 ID',
@@ -295,6 +299,10 @@ const ja_JP = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Feishu アプリの App ID を入力',
+    lark_card_app_id_tip: 'Lark アプリの App ID を入力',
+    card_app_secret_tip: 'Feishu アプリの App Secret を入力',
+    lark_card_app_secret_tip: 'Lark アプリの App Secret を入力',
     app_id: 'アプリ ID',
     app_secret: 'アプリシークレット',
     receive_id_type: '受信者 ID タイプ',

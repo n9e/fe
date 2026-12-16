@@ -21,6 +21,9 @@ const fr_FR = {
   note_tip: "Notez ici des précisions sur ce média ou ses cas d'usage, utiles pour la maintenance et le travail en équipe",
   enable_tip: "Détermine si cette configuration de média est active. Désactivée, elle cesse temporairement d'agir et plus aucune notification n'est envoyée",
   advanced_settings: 'Réglages avancés',
+  alert_screenshot_settings: 'Paramètres de capture d’écran des alertes',
+  alert_screenshot_settings_tip: 'Pour envoyer des captures d’écran d’alerte, suivez le <doc>guide de configuration</doc>.',
+  alert_screenshot_curve_guide: 'Pour joindre des captures d’écran des métriques aux messages d’alerte, suivez le <doc>guide de configuration</doc>.',
   variable_configuration: {
     title: 'Configuration des variables',
     contact_key: 'Moyen de contact',
@@ -289,7 +292,8 @@ const fr_FR = {
   dingtalkapp_request_config: {
     app_key: "Identifiant unique de l'application",
     app_secret: "Clé secrète de l'application",
-    alert_shot_tip: 'Pour joindre des images aux alertes, créez une application DingTalk en suivant la documentation, puis renseignez ses informations ici',
+    client_id_tip: 'Saisissez le Client ID de l’application DingTalk',
+    client_secret_tip: 'Saisissez le Client Secret de l’application DingTalk',
   },
   wecomapp_request_config: {
     corp_id: "ID de l'entreprise",
@@ -297,6 +301,10 @@ const fr_FR = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Saisissez l’App ID de l’application Feishu',
+    lark_card_app_id_tip: 'Saisissez l’App ID de l’application Lark',
+    card_app_secret_tip: 'Saisissez l’App Secret de l’application Feishu',
+    lark_card_app_secret_tip: 'Saisissez l’App Secret de l’application Lark',
     app_id: "ID de l'application",
     app_secret: "Clé secrète de l'application",
     receive_id_type: "Type d'identifiant du destinataire",

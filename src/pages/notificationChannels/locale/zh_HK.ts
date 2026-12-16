@@ -20,6 +20,9 @@ const zh_HK = {
   note_tip: '可填寫對該通知媒介的補充說明或使用場景，方便後續維護或協作時查看',
   enable_tip: '是否啟用此通知媒介的配置。關閉後，該配置將暫時失效，不會再發送通知',
   advanced_settings: '高級配置',
+  alert_screenshot_settings: '告警截圖配置',
+  alert_screenshot_settings_tip: '如需傳送告警截圖，請按<doc>配置文件</doc>設定。',
+  alert_screenshot_curve_guide: '如需在告警訊息中附上指標截圖，請參考<doc>設定文件</doc>完成設定。',
   variable_configuration: {
     title: '變量配置',
     contact_key: '聯繫方式',
@@ -276,7 +279,8 @@ const zh_HK = {
   dingtalkapp_request_config: {
     app_key: '應用唯一標識',
     app_secret: '應用密鑰',
-    alert_shot_tip: '如果需要在告警中發送圖片，請按說明文件申請釘釘應用，並填寫相關信息',
+    client_id_tip: '填寫釘釘應用的 Client ID',
+    client_secret_tip: '填寫釘釘應用的 Client Secret',
   },
   wecomapp_request_config: {
     corp_id: '企業 ID',
@@ -284,6 +288,10 @@ const zh_HK = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: '填寫飛書應用的 App ID',
+    lark_card_app_id_tip: '填寫Lark 應用的 App ID',
+    card_app_secret_tip: '填寫飛書應用的 App Secret',
+    lark_card_app_secret_tip: '填寫Lark 應用的 App Secret',
     app_id: '應用 ID',
     app_secret: '應用密鑰',
     receive_id_type: '接收者 ID 類型',

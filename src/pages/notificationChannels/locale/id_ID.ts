@@ -21,6 +21,9 @@ const id_ID = {
   note_tip: 'Tempat menuliskan keterangan tambahan atau skenario pemakaian media ini, agar mudah dipahami saat dirawat atau dikerjakan bersama',
   enable_tip: 'Menentukan apakah konfigurasi media notifikasi ini aktif. Bila dimatikan, konfigurasinya berhenti berlaku sementara dan tidak ada notifikasi yang dikirim',
   advanced_settings: 'Pengaturan lanjutan',
+  alert_screenshot_settings: 'Pengaturan tangkapan layar peringatan',
+  alert_screenshot_settings_tip: 'Untuk mengirim tangkapan layar peringatan, ikuti <doc>panduan konfigurasi</doc>.',
+  alert_screenshot_curve_guide: 'Untuk menyertakan tangkapan layar metrik dalam pesan peringatan, ikuti <doc>panduan konfigurasi</doc>.',
   variable_configuration: {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',
@@ -287,7 +290,8 @@ const id_ID = {
   dingtalkapp_request_config: {
     app_key: 'Identitas unik aplikasi',
     app_secret: 'Kunci rahasia aplikasi',
-    alert_shot_tip: 'Bila alert perlu menyertakan gambar, daftarkan aplikasi DingTalk sesuai dokumentasi lalu isi datanya di sini',
+    client_id_tip: 'Masukkan Client ID aplikasi DingTalk',
+    client_secret_tip: 'Masukkan Client Secret aplikasi DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID perusahaan',
@@ -295,6 +299,10 @@ const id_ID = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Masukkan App ID aplikasi Feishu',
+    lark_card_app_id_tip: 'Masukkan App ID aplikasi Lark',
+    card_app_secret_tip: 'Masukkan App Secret aplikasi Feishu',
+    lark_card_app_secret_tip: 'Masukkan App Secret aplikasi Lark',
     app_id: 'ID aplikasi',
     app_secret: 'Kunci rahasia aplikasi',
     receive_id_type: 'Jenis ID penerima',
