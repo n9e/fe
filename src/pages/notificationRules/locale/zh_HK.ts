@@ -122,6 +122,7 @@ const zh_HK = {
     },
     flashduty: {
       ids: '協作空間',
+      dedicated_integration_hint: '此媒介使用專屬整合，告警會傳送至綁定的協作空間。',
     },
     jira: {
       project: '專案',

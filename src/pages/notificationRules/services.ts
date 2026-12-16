@@ -64,6 +64,11 @@ export type CustomParamsValues = CustomParamValue[][];
 export function getFlashdutyChannelList(id: number): Promise<FlashDutyChannel[]> {
   return request(`/api/n9e/flashduty-channel-list/${id}`, {
     method: RequestMethod.Get,
+    silence: true,
+    // 协作空间字段负责展示查询失败，包括没有响应体的网络错误。
+    errorHandler: (error) => {
+      throw error;
+    },
   }).then((res) => {
     return res.dat ?? [];
   });
