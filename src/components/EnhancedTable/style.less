@@ -17,6 +17,15 @@
   }
 }
 
+// Keep the spacer collapsible even with the dark theme's small-table padding.
+.fc-enhanced-table .ant-table .ant-table-container .ant-table-cell.fc-table-column-spacer {
+  padding: 0;
+
+  &::before {
+    display: none;
+  }
+}
+
 .fc-table-action-cell {
   display: flex;
   align-items: center;
