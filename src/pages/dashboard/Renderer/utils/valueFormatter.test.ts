@@ -237,3 +237,22 @@ describe('valueFormatter', () => {
     });
   });
 });
+
+describe('Datetime ISO', () => {
+  const options = { unit: 'datetimeIso' };
+  const timestamp = Date.UTC(2026, 11, 7, 3, 4, 5, 123);
+  it.each(['2026-12-07T03:04:05.123Z', '2026-12-07T11:04:05.123+08:00', '2026-12-07T03:04:05.123', timestamp, String(timestamp)])('formats %s as the same instant', (input) => {
+    expect(valueFormatter(options, input)).toEqual(valueFormatter({ unit: 'datetimeMilliseconds' }, timestamp));
+    const dateFormat = 'HH:mm:ss.SSS Z';
+    expect(valueFormatter({ ...options, dateFormat }, input).text).toBe(valueFormatter({ unit: 'datetimeSeconds', dateFormat }, timestamp / 1000).text);
+  });
+  it.each([0, '0'])('recognizes the Unix epoch %p', (input) => {
+    expect(valueFormatter(options, input)).toEqual(valueFormatter({ unit: 'datetimeMilliseconds' }, 0));
+  });
+  it.each(['2026-02-30T12:00:00Z', 'not a date', '12/07/2026', 'service-42'])('preserves the invalid input %s', (input) => {
+    expect(valueFormatter(options, input).text).toBe(input);
+  });
+  it.each([undefined, null, ''])('displays a blank for %p', (input) => {
+    expect(valueFormatter(options, input).text).toBe('');
+  });
+});

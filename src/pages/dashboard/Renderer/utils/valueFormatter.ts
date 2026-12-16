@@ -18,6 +18,8 @@ import _ from 'lodash';
 import moment from 'moment';
 import i18next from 'i18next';
 import { getUnitSymbol, getUnitFn } from '@/pages/dashboard/Components/UnitPicker/utils';
+import { DEFAULT_SYSTEM_DATE_FORMAT } from '@/utils/datetime/formats';
+import { DATETIME_ISO, parseIsoTimestamp } from '@/utils/datetime/isoTimestamp';
 import { utilValMap } from '../config';
 import * as byteConverter from './byteConverter';
 import { toNanoSeconds, toMicroSeconds, toMilliSeconds, toSeconds } from './dateTimeFormatters';
@@ -62,7 +64,7 @@ interface ValueFormatterOptions {
   dateFormat?: string;
 }
 
-const valueFormatter = ({ unit, decimals = 6, dateFormat = 'YYYY-MM-DD HH:mm:ss' }: ValueFormatterOptions, val: number | string | null | undefined) => {
+const valueFormatter = ({ unit, decimals = 6, dateFormat = DEFAULT_SYSTEM_DATE_FORMAT }: ValueFormatterOptions, val: number | string | null | undefined) => {
   if (val === null || val === '' || val === undefined) {
     return {
       value: '',
@@ -72,6 +74,11 @@ const valueFormatter = ({ unit, decimals = 6, dateFormat = 'YYYY-MM-DD HH:mm:ss'
     };
   }
   if (decimals === null) decimals = 6;
+  if (unit === DATETIME_ISO) {
+    const timestamp = parseIsoTimestamp(val);
+    const text = timestamp === undefined ? String(val) : moment(timestamp).format(dateFormat || DEFAULT_SYSTEM_DATE_FORMAT);
+    return { value: text, unit: '', text, stat: timestamp ?? val };
+  }
   // val 可能是 number 或可转成数字的字符串，统一收窄为 number，供单位格式化使用
   const valNum = typeof val === 'number' ? val : _.toNumber(val);
   const fn = getUnitFn(unit as string);

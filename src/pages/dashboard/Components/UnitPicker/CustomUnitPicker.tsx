@@ -2,9 +2,11 @@ import React, { useRef, useState } from 'react';
 import { AutoComplete } from 'antd';
 import type { AutoCompleteProps } from 'antd';
 import i18next from 'i18next';
-import { buildUnitOptions, units } from './utils';
+import { buildUnitOptions, datetimeIsoOption, units } from './utils';
 import type { UnitOption } from './utils';
 import './locale';
+
+const knownUnits = [...units, datetimeIsoOption];
 
 interface Props {
   hideOptionLabel?: boolean;
@@ -72,11 +74,11 @@ export default function index(props: AutoCompleteProps & Props) {
   const unitOptions = buildUnitOptions(hideOptionLabel, hideSIOption, ajustUnitOptions);
   // 隐藏的内置选项仍可能存在于旧配置中，展示时回退到完整单位表。
   const visibleDisplayValue = getDisplayValue(value, unitOptions);
-  const selectedDisplayValue = visibleDisplayValue === value ? getDisplayValue(value, units) : visibleDisplayValue;
+  const selectedDisplayValue = visibleDisplayValue === value ? getDisplayValue(value, knownUnits) : visibleDisplayValue;
   const customUnit = searchValue.trim();
   const customUnitOptionLabel = customUnit ? i18next.t('unitPicker:useCustomUnit', { unit: customUnit }) : '';
   const options =
-    customUnit && !hasSelectableUnit(customUnit, unitOptions, units)
+    customUnit && !hasSelectableUnit(customUnit, unitOptions, knownUnits)
       ? [
           ...unitOptions,
           {

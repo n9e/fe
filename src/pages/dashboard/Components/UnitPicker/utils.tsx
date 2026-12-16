@@ -20,6 +20,7 @@ import i18next from 'i18next';
 
 import { binaryPrefix, SIPrefix, ValueFormatter } from '@/pages/dashboard/Renderer/utils/symbolFormatters';
 import { toFixedUnit } from '@/pages/dashboard/Renderer/utils/valueFormats';
+import { DATETIME_ISO } from '@/utils/datetime/isoTimestamp';
 
 export interface UnitOption {
   label: React.ReactNode;
@@ -32,6 +33,8 @@ export interface UnitOption {
   cleanLabelLink?: React.ReactNode;
   searchText?: string;
 }
+
+export const datetimeIsoOption: UnitOption = { label: 'Datetime ISO', value: DATETIME_ISO };
 
 export const units: UnitOption[] = [
   {

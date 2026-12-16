@@ -1,6 +1,7 @@
+import moment from 'moment';
 import getFormattedRowData from './getFormattedRowData';
 import type { TableData } from '@/pages/dashboard/transformations/types';
-import type { CellOptions, IOptions, IOverride } from '@/pages/dashboard/types';
+import type { IOverride } from '@/pages/dashboard/types';
 
 type RowData = {
   [key: string]: string | number | null;
@@ -22,10 +23,10 @@ function createTableData(rows: RowData[]): TableData & { id: string; columns: st
   };
 }
 
-const basePanelParams = {
-  cellOptions: { type: 'none' } as CellOptions,
-  options: {} as IOptions,
-  overrides: [] as IOverride[],
+const basePanelParams: Parameters<typeof getFormattedRowData>[1] = {
+  cellOptions: { type: 'color-text', mode: 'basic', wrapText: false, valueDisplayMode: 'text' },
+  options: {},
+  overrides: [],
 };
 
 describe('TableNG getFormattedRowData', () => {
@@ -70,4 +71,30 @@ describe('TableNG getFormattedRowData', () => {
     expect(result[0].message.stat).toBeDefined();
     expect(result[0].message.value).toBe('request completed');
   });
+});
+
+test('列覆盖按本地时区显示日期，保留原始行、排序值和其它字段', () => {
+  const raw = '2026-12-07T11:04:05.123+08:00';
+  const table = createTableData([{ created: raw, message: raw }, { created: '2026-12-07T03:04:06Z' }]);
+  const params = { ...basePanelParams, overrides: [{ matcher: { id: 'byName', value: 'created' }, properties: { standardOptions: { unit: 'datetimeIso' } } }] as IOverride[] };
+  const [first, second] = getFormattedRowData(table, params);
+  expect(first.created.text).toBe(moment(Date.UTC(2026, 11, 7, 3, 4, 5, 123)).format('YYYY-MM-DD HH:mm:ss'));
+  expect(first.created.stat).toBeLessThan(second.created.stat as number);
+  expect(first.message.value).toBe(raw);
+  expect(table.rows[0].created).toBe(raw);
+});
+
+test('面板的日期单位支持空值和原文映射，列覆盖可以指定日期格式', () => {
+  const raw = '2026-12-07T03:04:05.123Z';
+  const [row] = getFormattedRowData(createTableData([{ created: raw, mapped: raw, empty: null }]), {
+    ...basePanelParams,
+    options: { standardOptions: { unit: 'datetimeIso' } },
+    overrides: [
+      { matcher: { id: 'byName', value: 'created' }, properties: { standardOptions: { unit: 'datetimeIso', dateFormat: 'HH:mm:ss.SSS' } } },
+      { matcher: { id: 'byName', value: 'mapped' }, properties: { valueMappings: [{ type: 'textValue', match: { textValue: raw }, result: { text: '部署完成' } }] } },
+    ],
+  });
+  expect(row.created.text).toBe(moment(Date.UTC(2026, 11, 7, 3, 4, 5, 123)).format('HH:mm:ss.SSS'));
+  expect(row.mapped.text).toBe('部署完成');
+  expect(row.empty.text).toBe('');
 });

@@ -55,6 +55,7 @@ const fr_FR = {
     humantimeMilliseconds: 'Unité de temps : milliseconde. Cette unité va disparaître ; utilisez milliseconds',
     datetimeSeconds: "Horodatage en secondes : 1612345678 s'affiche 2021-02-03 04:05:06",
     datetimeMilliseconds: "Horodatage en millisecondes : 1612345678000 s'affiche 2021-02-03 04:05:06",
+    datetimeIso: 'Afficher une date ISO 8601 ou un horodatage Unix en millisecondes sous forme de date et heure',
     cps: 'Comptages par seconde',
     cpm: 'Comptages par minute',
     ops: 'Opérations par seconde',
