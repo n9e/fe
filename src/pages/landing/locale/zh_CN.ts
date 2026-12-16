@@ -128,6 +128,44 @@ const zh_CN = {
     capabilities: ['自然语言查询', '告警根因分析', 'PromQL / LogQL 生成', '文档智能问答'],
     action: '立即体验 AI 助手',
   },
+  workspace: {
+    title: '概览',
+    updatedAt: '更新于 {{time}}',
+    refresh: '刷新',
+    docs: '文档',
+    viewAll: '查看全部',
+    loadFailed: '加载失败',
+    stats: {
+      hosts: '在线主机',
+      hostsOffline: '{{count}} 台离线',
+      hostsAllOnline: '全部在线',
+      hostsNone: '还没有主机上报',
+      alerts: '活跃告警',
+      alertsNone: '当前没有活跃告警',
+      dashboards: '仪表盘',
+      datasources: '数据源',
+    },
+    alerts: {
+      title: '活跃告警',
+      subtitle: '按级别从高到低',
+      empty: '当前没有活跃告警',
+    },
+    dashboards: {
+      title: '仪表盘',
+      subtitle: '最近更新',
+      empty: '还没有仪表盘',
+    },
+    ai: {
+      title: '问 AI 助手',
+      placeholder: '问问告警、主机或指标的情况',
+      send: '提问',
+      suggestions: ['总结当前的活跃告警', '哪些主机的 CPU 使用率最高？', '最近有哪些主机失联了？'],
+    },
+    overview: {
+      title: '产品概览',
+      hint: '功能矩阵与快速上手文档',
+    },
+  },
 };
 
 export default zh_CN;

@@ -50,7 +50,7 @@ interface Props {
 export default function OnboardingProgressBadge({ collapsed, isCustomBg }: Props) {
   const { t } = useTranslation('n9e-landing');
   const onStepClick = useOnboardingStepClick();
-  const { loaded, doneCount, total, doneMap, dismiss } = useOnboardingProgress();
+  const { loaded, doneCount, total, doneMap, visibleMap, dismiss } = useOnboardingProgress();
   const [open, setOpen] = useState(false);
 
   // 加载中、或已全部完成时不展示
@@ -94,6 +94,7 @@ export default function OnboardingProgressBadge({ collapsed, isCustomBg }: Props
         content={
           <OnboardingPopoverContent
             doneMap={doneMap}
+            visibleMap={visibleMap}
             doneCount={doneCount}
             total={total}
             onStepClick={handleStepClick}

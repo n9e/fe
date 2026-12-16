@@ -128,6 +128,44 @@ const en_US = {
     capabilities: ['Natural language queries', 'Root-cause analysis', 'PromQL / LogQL generation', 'Documentation Q&A'],
     action: 'Try the AI Assistant',
   },
+  workspace: {
+    title: 'Overview',
+    updatedAt: 'Updated at {{time}}',
+    refresh: 'Refresh',
+    docs: 'Docs',
+    viewAll: 'View all',
+    loadFailed: 'Failed to load',
+    stats: {
+      hosts: 'Hosts online',
+      hostsOffline: '{{count}} offline',
+      hostsAllOnline: 'All online',
+      hostsNone: 'No hosts reporting yet',
+      alerts: 'Active alerts',
+      alertsNone: 'No active alerts',
+      dashboards: 'Dashboards',
+      datasources: 'Data sources',
+    },
+    alerts: {
+      title: 'Active alerts',
+      subtitle: 'Highest severity first',
+      empty: 'No active alerts',
+    },
+    dashboards: {
+      title: 'Dashboards',
+      subtitle: 'Recently updated',
+      empty: 'No dashboards yet',
+    },
+    ai: {
+      title: 'Ask the AI assistant',
+      placeholder: 'Ask about alerts, hosts or metrics',
+      send: 'Ask',
+      suggestions: ['Summarize the current active alerts', 'Which hosts have the highest CPU usage?', 'Which hosts went offline recently?'],
+    },
+    overview: {
+      title: 'Product overview',
+      hint: 'Feature matrix and getting-started docs',
+    },
+  },
 };
 
 export default en_US;

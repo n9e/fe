@@ -193,7 +193,45 @@ const ko_KR = {
       "문서 기반 질의응답"
     ],
     "action": "AI 어시스턴트 바로 써 보기"
-  }
+  },
+  "workspace": {
+    "title": "개요",
+    "updatedAt": "{{time}} 업데이트",
+    "refresh": "새로고침",
+    "docs": "문서",
+    "viewAll": "전체 보기",
+    "loadFailed": "불러오지 못했습니다",
+    "stats": {
+      "hosts": "온라인 호스트",
+      "hostsOffline": "오프라인 {{count}}대",
+      "hostsAllOnline": "모두 온라인",
+      "hostsNone": "아직 데이터를 보내는 호스트가 없습니다",
+      "alerts": "활성 알림",
+      "alertsNone": "활성 알림이 없습니다",
+      "dashboards": "대시보드",
+      "datasources": "데이터 소스",
+    },
+    "alerts": {
+      "title": "활성 알림",
+      "subtitle": "심각도 높은 순",
+      "empty": "활성 알림이 없습니다",
+    },
+    "dashboards": {
+      "title": "대시보드",
+      "subtitle": "최근 업데이트",
+      "empty": "아직 대시보드가 없습니다",
+    },
+    "ai": {
+      "title": "AI 어시스턴트에게 질문",
+      "placeholder": "알림, 호스트, 메트릭에 대해 질문하세요",
+      "send": "질문",
+      "suggestions": ["현재 활성 알림을 요약해 줘", "CPU 사용률이 가장 높은 호스트는?", "최근 오프라인이 된 호스트는?"],
+    },
+    "overview": {
+      "title": "제품 개요",
+      "hint": "기능 매트릭스와 시작 가이드 문서",
+    },
+  },
 };
 
 export default ko_KR;

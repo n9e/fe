@@ -4,9 +4,10 @@ import { RuleItem, NotifyStatistics } from './types';
 
 export type { RuleItem, NotifyStatistics };
 
-export function getItems(): Promise<RuleItem[]> {
+export function getItems(options?: { silence?: boolean }): Promise<RuleItem[]> {
   return request('/api/n9e/notify-rules', {
     method: RequestMethod.Get,
+    silence: options?.silence,
   }).then((res) => {
     return res.dat ?? [];
   });
