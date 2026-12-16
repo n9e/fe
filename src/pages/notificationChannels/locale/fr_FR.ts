@@ -23,7 +23,7 @@ const fr_FR = {
   advanced_settings: 'Réglages avancés',
   alert_screenshot_settings: 'Paramètres de capture d’écran des alertes',
   alert_screenshot_settings_tip: 'Pour envoyer des captures d’écran d’alerte, suivez le <doc>guide de configuration</doc>.',
-  alert_screenshot_curve_guide: 'Pour envoyer une capture du graphique de la métrique d’alerte, suivez le <doc>guide de configuration</doc>.',
+  alert_screenshot_curve_guide: 'Pour joindre des captures d’écran des métriques aux messages d’alerte, suivez le <doc>guide de configuration</doc>.',
   variable_configuration: {
     title: 'Configuration des variables',
     contact_key: 'Moyen de contact',

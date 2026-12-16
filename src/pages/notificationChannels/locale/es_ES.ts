@@ -23,7 +23,7 @@ const es_ES = {
   advanced_settings: 'Ajustes avanzados',
   alert_screenshot_settings: 'Configuración de capturas de pantalla de alertas',
   alert_screenshot_settings_tip: 'Para enviar capturas de alertas, sigue la <doc>guía de configuración</doc>.',
-  alert_screenshot_curve_guide: 'Para enviar una captura del gráfico de la métrica de alerta, sigue la <doc>guía de configuración</doc>.',
+  alert_screenshot_curve_guide: 'Para incluir capturas de pantalla de las métricas en los mensajes de alerta, sigue la <doc>guía de configuración</doc>.',
   variable_configuration: {
     title: 'Configuración de variables',
     contact_key: 'Contacto',

@@ -23,7 +23,7 @@ const ru_RU = {
   advanced_settings: 'Расширенные настройки',
   alert_screenshot_settings: 'Настройки снимков экрана для оповещений',
   alert_screenshot_settings_tip: 'Для отправки снимков экрана следуйте <doc>руководству по настройке</doc>.',
-  alert_screenshot_curve_guide: 'Чтобы отправить снимок графика метрики оповещения, следуйте <doc>руководству по настройке</doc>.',
+  alert_screenshot_curve_guide: 'Чтобы добавлять снимки экрана с метриками в сообщения об оповещениях, следуйте <doc>руководству по настройке</doc>.',
   variable_configuration: {
     title: 'Настройка переменных',
     contact_key: 'Способ связи',

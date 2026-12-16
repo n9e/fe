@@ -23,7 +23,7 @@ const id_ID = {
   advanced_settings: 'Pengaturan lanjutan',
   alert_screenshot_settings: 'Pengaturan tangkapan layar peringatan',
   alert_screenshot_settings_tip: 'Untuk mengirim tangkapan layar peringatan, ikuti <doc>panduan konfigurasi</doc>.',
-  alert_screenshot_curve_guide: 'Untuk mengirim tangkapan layar grafik metrik peringatan, ikuti <doc>panduan konfigurasi</doc>.',
+  alert_screenshot_curve_guide: 'Untuk menyertakan tangkapan layar metrik dalam pesan peringatan, ikuti <doc>panduan konfigurasi</doc>.',
   variable_configuration: {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',

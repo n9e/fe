@@ -23,7 +23,7 @@ const ja_JP = {
   advanced_settings: '高度な設定',
   alert_screenshot_settings: 'アラートのスクリーンショット設定',
   alert_screenshot_settings_tip: 'アラートのスクリーンショットを送るには、<doc>設定ガイド</doc>をご覧ください。',
-  alert_screenshot_curve_guide: 'アラートのメトリクスのグラフを画像で送信するには、<doc>設定ガイド</doc>に従って設定してください。',
+  alert_screenshot_curve_guide: 'アラートメッセージにメトリクスのスクリーンショットを添付するには、<doc>設定ガイド</doc>に従って設定してください。',
   variable_configuration: {
     title: '変数設定',
     contact_key: '連絡先',
