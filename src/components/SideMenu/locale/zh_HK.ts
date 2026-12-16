@@ -18,6 +18,7 @@ const zh_HK = {
     network_devices: '網絡設備',
     mobile_device: '移動設備',
     kubernetes: 'Kubernetes',
+    database: '資料庫',
     dashboards: '儀表盤',
     reports: '巡檢報告',
     heartbeat: '撥測',

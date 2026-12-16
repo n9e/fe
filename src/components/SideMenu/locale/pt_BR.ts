@@ -10,6 +10,7 @@ const pt_BR = {
   "recentUsed": "Usados recentemente",
   "personalCollection": "Favoritos",
   "menu": {
+    "database": "Bancos de dados",
     "infrastructure": "Infraestrutura",
     "business_group": "Grupo de negócio",
     "devices": "Lista de dispositivos",
