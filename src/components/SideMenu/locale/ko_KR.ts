@@ -10,6 +10,7 @@ const ko_KR = {
   "recentUsed": "최근 사용",
   "personalCollection": "즐겨찾기",
   "menu": {
+    "database": "데이터베이스",
     "infrastructure": "인프라",
     "business_group": "비즈니스 그룹",
     "devices": "장비 목록",

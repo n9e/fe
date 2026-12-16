@@ -18,6 +18,7 @@ const ru_RU = {
     network_devices: 'Сетевые устройства',
     mobile_device: 'Мобильные устройства',
     kubernetes: 'Kubernetes',
+    database: 'Базы данных',
     dashboards: 'Панели мониторинга',
     reports: 'Отчёты мониторинга',
     heartbeat: 'Тестирование',
