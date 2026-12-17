@@ -16,6 +16,9 @@
     inset: 0 3px 0 auto;
     width: 2px;
     border-radius: 2px;
+    // 只移动参考线，手柄的命中区域始终留在列边界。
+    pointer-events: none;
+    transform: translateX(var(--fc-resize-offset, 0px));
   }
 
   &:hover::after,
