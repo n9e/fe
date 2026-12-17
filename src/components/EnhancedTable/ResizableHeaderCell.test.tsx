@@ -11,7 +11,8 @@ function setupDrag(cell: HTMLElement, width: number) {
   const handle = cell.querySelector<HTMLElement>('.fc-table-resize-handle')!;
   handle.setPointerCapture = jest.fn();
   // jsdom 缺少 PointerEvent，补上本组件依赖的 pointerId。
-  const pointer = (type: string, clientX: number, pointerId = 1) => fireEvent(handle, Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerId }));
+  const pointer = (type: string, clientX: number, pointerId = 1, target: HTMLElement = handle) =>
+    fireEvent(target, Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerId }));
   return { handle, measure, pointer };
 }
 
@@ -28,10 +29,15 @@ function setup(width = 240) {
           <ResizableHeaderCell>Actions</ResizableHeaderCell>
         </tr>
       </thead>
+      <tbody>
+        <tr>
+          <td>Example</td>
+        </tr>
+      </tbody>
     </table>,
   );
   const cell = getByText('Name');
-  return { cell, actions: getByText('Actions'), ...setupDrag(cell, width), onWidthChange, onSort };
+  return { cell, bodyCell: getByText('Example'), actions: getByText('Actions'), ...setupDrag(cell, width), onWidthChange, onSort };
 }
 
 it('keeps custom header cells and measures the table cell even when its contents are wrapped', () => {
@@ -77,12 +83,52 @@ it('measures on demand, previews the drag and commits just the final width', () 
   pointer('pointerdown', 350);
   expect(handle.setPointerCapture).toHaveBeenCalledWith(1);
   pointer('pointermove', 390);
-  expect(handle.style.transform).toBe('translateX(40px)');
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('40px');
   expect(onWidthChange).not.toHaveBeenCalled();
   pointer('pointerup', 400);
   expect(onWidthChange.mock.calls).toEqual([[290]]);
-  expect(handle.style.transform).toBe('');
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('');
   expect(measure).toHaveBeenCalledTimes(1);
+});
+
+it('finishes once when the pointer moves and is released over a body cell', () => {
+  const { bodyCell, handle, pointer, onWidthChange } = setup();
+  bodyCell.addEventListener('pointerup', (event) => event.stopPropagation());
+  pointer('pointerdown', 350);
+  pointer('pointermove', 390, 1, bodyCell);
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('40px');
+  pointer('pointerup', 400, 1, bodyCell);
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('');
+  pointer('pointermove', 410);
+  pointer('pointerup', 420);
+  expect(onWidthChange.mock.calls).toEqual([[290]]);
+});
+
+it('keeps the handle at the column edge and allows consecutive body releases', () => {
+  const { bodyCell, handle, pointer, measure, onWidthChange } = setup(185);
+  pointer('pointerdown', 733);
+  pointer('pointermove', 648, 1, bodyCell);
+  expect(handle.style.transform).toBe('');
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('-85px');
+  pointer('pointerup', 648, 1, bodyCell);
+  measure.mockReturnValue({ width: 100 } as DOMRect);
+  pointer('pointerdown', 648);
+  pointer('pointermove', 714, 1, bodyCell);
+  pointer('pointerup', 714, 1, bodyCell);
+  expect(onWidthChange.mock.calls).toEqual([[100], [166]]);
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('');
+});
+
+it('clears the drag on window blur and allows another resize', () => {
+  const { handle, pointer, onWidthChange } = setup();
+  pointer('pointerdown', 350);
+  pointer('pointermove', 380);
+  fireEvent.blur(window);
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('');
+  pointer('pointerup', 390);
+  pointer('pointerdown', 350);
+  pointer('pointerup', 360);
+  expect(onWidthChange.mock.calls).toEqual([[250]]);
 });
 
 it('clamps to the minimum without expanding a narrow automatic column', () => {
@@ -101,9 +147,9 @@ it.each(['pointercancel', 'lostpointercapture'])('discards the preview on %s', (
   pointer('pointerdown', 350);
   pointer('pointermove', 370);
   pointer('pointerup', 390, 2);
-  expect(handle.style.transform).toBe('translateX(20px)');
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('20px');
   pointer(type, 370);
-  expect(handle.style.transform).toBe('');
+  expect(handle.style.getPropertyValue('--fc-resize-offset')).toBe('');
   pointer('pointerup', 370);
   expect(onWidthChange).not.toHaveBeenCalled();
 });
