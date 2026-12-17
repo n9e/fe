@@ -23,7 +23,7 @@ const en_US = {
   advanced_settings: 'Advanced settings',
   alert_screenshot_settings: 'Alert screenshot settings',
   alert_screenshot_settings_tip: 'To send alert screenshots, follow the <doc>setup guide</doc>.',
-  alert_screenshot_curve_guide: 'To send a screenshot of the alert metric’s chart, follow the <doc>setup guide</doc>.',
+  alert_screenshot_curve_guide: 'To include metric screenshots in alert messages, follow the <doc>setup guide</doc>.',
   variable_configuration: {
     title: 'Variable configuration',
     contact_key: 'Contact',

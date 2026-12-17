@@ -20,8 +20,6 @@ const fr_FR = {
     collect_templates: 'Associer un modèle de collecte',
     collect_templates_placeholder: 'Sélectionnez un modèle de collecte',
     collect_templates_no_permission: "Vous n'avez pas l'autorisation de consulter les modèles de collecte",
-    clear_binding: 'Dissocier',
-    collect_template_invalid: 'Impossible de vérifier si le modèle correspond à ce composant. Supprimez le lien ou sélectionnez un modèle.',
     collect_templates_failed: 'Échec du chargement des modèles de collecte',
     component: 'Composant cible',
     component_required: 'Sélectionnez un composant cible',

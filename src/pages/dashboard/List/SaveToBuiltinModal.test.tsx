@@ -35,11 +35,9 @@ const mockRequest = jest.mocked(request);
 const mockIsAuthorized = jest.mocked(useIsAuthorized);
 const component: Component = { id: 7, ident: 'Linux', logo: '', readme: '', disabled: 0 };
 const snmpComponent: Component = { ...component, id: 9, ident: 'SNMP' };
-const zabbixComponent: Component = { ...component, id: 10, ident: 'Zabbix' };
 const collectTemplates = [
-  { id: 1, name: 'ArubaOS-AC', cate: 'snmp', device_type: 'wireless', brand: 'Aruba', models: ['9240'] },
-  { id: 2, name: '华为 CE 设备', cate: 'snmp', device_type: 'switch', brand: 'Huawei', models: ['S5735', 'CE6865'] },
-  { id: 3, name: 'Zabbix 路由器', cate: 'zabbix', device_type: 'router', brand: 'Huawei', models: ['AR'] },
+  { id: 1, name: 'ArubaOS-AC', device_type: 'wireless', brand: 'Aruba', models: ['9240'] },
+  { id: 2, name: '华为 CE 设备', device_type: 'switch', brand: 'Huawei', models: ['S5735', 'CE6865'] },
 ];
 const configs = {
   version: '4.0.0',
@@ -65,7 +63,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  mockGetComponents.mockReset().mockResolvedValue([component, { ...component, id: 8, ident: 'PostgreSQL', disabled: 1 }, snmpComponent, zabbixComponent]);
+  mockGetComponents.mockReset().mockResolvedValue([component, { ...component, id: 8, ident: 'PostgreSQL', disabled: 1 }, snmpComponent]);
   mockGetDashboard.mockReset().mockResolvedValue(detail);
   mockPostPayloads.mockReset().mockResolvedValue({});
   mockRequest.mockReset().mockResolvedValue({ dat: collectTemplates });
@@ -112,10 +110,8 @@ test('requires a component and a nonblank name, and searches disabled components
   await user.clear(screen.getByRole('textbox', { name: 'Name' }));
   await user.type(screen.getByRole('textbox', { name: 'Name' }), '   ');
   await user.click(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() => {
-    expect(screen.getByText('Enter a dashboard name')).toBeVisible();
-    expect(screen.getByText('Select a target component', { selector: '.ant-form-item-explain-error' })).toBeVisible();
-  });
+  expect(await screen.findByText('Enter a dashboard name')).toBeVisible();
+  expect(await screen.findByText('Select a target component', { selector: '.ant-form-item-explain-error' })).toBeVisible();
   expect(mockGetDashboard).not.toHaveBeenCalled();
   await user.click(screen.getByRole('combobox', { name: 'Target component' }));
   await user.type(screen.getByRole('combobox', { name: 'Target component' }), 'postgres', { skipClick: true });
@@ -375,105 +371,30 @@ test('switching between SNMP and other components preserves template bindings an
   expect(screen.queryByText('__collect__:ArubaOS-AC', { selector: '.ant-select-selection-item-content' })).not.toBeInTheDocument();
 });
 
-test('does not guess the type or submit an unverified binding without template permission', async () => {
+test('keeps existing bindings without requesting the catalog when the user cannot view collect templates', async () => {
   mockIsAuthorized.mockReturnValue(false);
   const { onClose } = renderModal({ ...detail, tags: 'host __collect__:ArubaOS-AC' });
-  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Target component' })).toBeEnabled());
-  expect(screen.queryByRole('combobox', { name: 'Bind collect template' })).not.toBeInTheDocument();
   const user = await selectComponent('SNMP');
   expect(screen.getByRole('combobox', { name: 'Bind collect template' })).toBeDisabled();
   expect(mockRequest).not.toHaveBeenCalled();
   expect(collectTemplateSelect()).toHaveTextContent('ArubaOS-AC');
-  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'Clear binding' }));
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  expect(mockPostPayloads.mock.calls[0][0][0].tags).toBe('host');
+  expect(mockPostPayloads.mock.calls[0][0][0].tags).toBe('host __collect__:ArubaOS-AC');
 });
 
-test('blocks saving unknown template types across a catalog load failure and retry', async () => {
+test('retains missing legacy template names across a catalog load failure and retry', async () => {
   mockRequest.mockRejectedValueOnce(new Error('catalog failed'));
-  renderModal({ ...detail, tags: 'host __collect__:Legacy%20Template' });
+  const { onClose } = renderModal({ ...detail, tags: 'host __collect__:Legacy%20Template' });
   const user = await selectComponent('SNMP');
   expect(await screen.findByText('Failed to load collect templates')).toBeVisible();
   expect(collectTemplateSelect()).toHaveTextContent('Legacy Template');
   await user.click(screen.getByRole('button', { name: 'Retry' }));
   await waitFor(() => expect(screen.queryByText('Failed to load collect templates')).not.toBeInTheDocument());
   expect(collectTemplateSelect()).toHaveTextContent('Legacy Template');
-  expect(await screen.findByText(en_US.save_builtin.collect_template_invalid)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  expect(mockPostPayloads).not.toHaveBeenCalled();
-});
-
-test('restores a mixed case Zabbix component and saves its encoded binding in both copies', async () => {
-  const tags = `host __collect__:${encodeURIComponent(collectTemplates[2].name)}`;
-  mockGetComponents.mockResolvedValueOnce([snmpComponent, { ...zabbixComponent, ident: 'ZaBbIx' }]);
-  const { onClose } = renderModal({ ...detail, tags });
-  const user = userEvent.setup();
-  await screen.findByRole('combobox', { name: 'Bind collect template' });
-  expect(screen.getByRole('combobox', { name: 'Target component' }).closest('.ant-select')).toHaveTextContent('ZaBbIx');
-  expect(collectTemplateSelect()).toHaveTextContent(collectTemplates[2].name);
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  const [payload] = mockPostPayloads.mock.calls[0][0];
-  expect(payload).toMatchObject({ component_id: zabbixComponent.id, tags, cate: '' });
-  expect(JSON.parse(payload.content)).toMatchObject({ tags, configs });
-});
-
-test('leaves the component empty for a template with no type instead of assuming SNMP', async () => {
-  mockRequest.mockResolvedValueOnce({ dat: [{ id: 1, name: 'Unknown' }] });
-  renderModal({ ...detail, tags: 'host __collect__:Unknown' });
-  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
-  expect(screen.getByRole('combobox', { name: 'Target component' }).closest('.ant-select')).toHaveTextContent('Select a target component');
-  expect(screen.queryByRole('combobox', { name: 'Bind collect template' })).not.toBeInTheDocument();
-});
-
-test('retries automatic binding lookup before a component is selected', async () => {
-  mockRequest.mockRejectedValueOnce(new Error('catalog failed'));
-  renderModal({ ...detail, tags: `host __collect__:${encodeURIComponent(collectTemplates[2].name)}` });
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: 'Retry' }));
-  await screen.findByRole('combobox', { name: 'Bind collect template' });
-  expect(screen.getByRole('combobox', { name: 'Target component' }).closest('.ant-select')).toHaveTextContent('Zabbix');
-  expect(collectTemplateSelect()).toHaveTextContent('Zabbix 路由器');
-});
-
-test('switching network components clears the binding, filters templates and preserves regular tags', async () => {
-  mockRequest.mockResolvedValueOnce({ dat: [...collectTemplates, { id: 4, name: 'Unknown' }, { id: 5, name: 'Unsupported', cate: 'other' }] });
-  const { onClose } = renderModal({ ...detail, tags: 'host __collect__:ArubaOS-AC' });
-  const user = userEvent.setup();
-  const binding = await screen.findByRole('combobox', { name: 'Bind collect template' });
-  await user.click(binding);
-  const choices = () =>
-    Array.from(document.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-content > div > span:first-child')).map(
-      (el) => el.textContent,
-    );
-  await waitFor(() => expect(choices()).toEqual(['ArubaOS-AC', '华为 CE 设备']));
-  await user.keyboard('{Escape}');
-  await selectComponent('Zabbix');
-  expect(collectTemplateSelect()).not.toHaveTextContent('ArubaOS-AC');
-  await user.click(binding);
-  await waitFor(() => expect(choices()).toEqual(['Zabbix 路由器']));
-  await user.click(screen.getByText('Zabbix 路由器', { selector: '.ant-select-item-option-content span' }));
-  expect(mockRequest).toHaveBeenCalledTimes(1);
-  await user.type(screen.getByRole('combobox', { name: 'Tags' }), '__collect__:ArubaOS-AC{Enter}');
-  await user.click(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  expect(mockPostPayloads.mock.calls[0][0][0]).toMatchObject({ component_id: zabbixComponent.id, tags: `host __collect__:${encodeURIComponent('Zabbix 路由器')}` });
-});
-
-test('a late catalog cannot override a manual component choice or rebind a different type', async () => {
-  let resolveTemplates!: (value: { dat: typeof collectTemplates }) => void;
-  mockRequest.mockReturnValueOnce(new Promise((resolve) => (resolveTemplates = resolve)));
-  const { onClose } = renderModal({ ...detail, tags: 'host __collect__:ArubaOS-AC' });
-  const user = await selectComponent('Zabbix');
-  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  await act(async () => resolveTemplates({ dat: collectTemplates }));
-  expect(screen.getByRole('combobox', { name: 'Target component' }).closest('.ant-select')).toHaveTextContent('Zabbix');
-  expect(collectTemplateSelect()).not.toHaveTextContent('ArubaOS-AC');
-  await user.click(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  expect(mockPostPayloads.mock.calls[0][0][0]).toMatchObject({ component_id: zabbixComponent.id, tags: 'host' });
+  expect(mockPostPayloads.mock.calls[0][0][0].tags).toBe('host __collect__:Legacy%20Template');
 });
 
 test('a delayed collect template response does not restore a binding the user cleared', async () => {

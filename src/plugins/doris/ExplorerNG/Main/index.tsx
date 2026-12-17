@@ -53,8 +53,8 @@ interface Props {
 /** Render doris query controls and the active result mode inside the pinned page region. */
 export default function index(props: Props) {
   const { t, i18n } = useTranslation(NAME_SPACE);
-  const { logsDefaultRange, darkMode } = useContext(CommonStateContext);
   const showUsageDocs = useShowUsageDocs();
+  const { logsDefaultRange, darkMode } = useContext(CommonStateContext);
 
   const {
     tabKey,

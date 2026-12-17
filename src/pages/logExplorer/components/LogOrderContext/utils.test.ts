@@ -69,6 +69,7 @@ describe('log order utils', () => {
     expect(filterLogOrderFields(fields)).toEqual([{ field: 'message' }, { field: '@timestamp' }]);
     expect(filterLogOrderFields([])).toEqual([]);
   });
+
   it('merges a page into loaded context by row index and moves only that side', () => {
     const row = (i: number) => ({ __index_number__: i, message: `m${i}` });
     const cur = (i: number) => ({ time: 't', seq: String(100 + i), index: i });

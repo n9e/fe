@@ -57,7 +57,7 @@ const en_US = {
     data_collection: 'Data collection',
     log_conversion: 'Log conversion',
     label_mapping: 'Label mappings',
-    embedded_products: 'Embedded',
+    embedded_products: 'Embedded products',
     organization: 'Organization',
     users: 'Users',
     teams: 'Teams',

@@ -28,7 +28,6 @@ interface IProps {
   setErrorContent: (content: string) => void;
   contentMaxHeight?: number;
   timestamp?: number;
-  showCurrentTime?: boolean;
   relativeRange?: IRawTimeRange;
   setTimestamp: (timestamp?: number) => void;
   refreshFlag?: string;
@@ -126,7 +125,6 @@ export default function Table(props: IProps) {
     setErrorContent,
     contentMaxHeight,
     timestamp,
-    showCurrentTime = true,
     relativeRange,
     setTimestamp,
     refreshFlag,
@@ -151,7 +149,6 @@ export default function Table(props: IProps) {
     result: [],
   });
   const [evaluationTime, setEvaluationTime] = useState(() => timestamp ?? moment().unix());
-  const displayedTimestamp = timestamp ?? (showCurrentTime ? evaluationTime : undefined);
   const [unit, setUnit] = useState(defaultUnit || 'sishort');
   const [internalSeriesFilterText, setInternalSeriesFilterText] = useState('');
   const [seriesFilterVisible, setSeriesFilterVisible] = useState(false);
@@ -167,7 +164,7 @@ export default function Table(props: IProps) {
     <Space>
       <InputGroupWithFormItem label={t('promGraphCpt:time')}>
         <TimePointPicker
-          value={displayedTimestamp === undefined ? undefined : moment.unix(displayedTimestamp)}
+          value={moment.unix(timestamp ?? evaluationTime)}
           allowClear={timestamp !== undefined}
           onChange={(val) => {
             setTimestamp(val ? val.unix() : undefined);

@@ -4,7 +4,6 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { scrollToFirstError } from '@/utils';
-import { IS_PRO } from '@/utils/constant';
 import Name from '../../components/items/Name';
 import HTTP from '../../components/items/HTTP';
 import BasicAuth from '../../components/items/BasicAuth';
@@ -13,14 +12,11 @@ import Headers from '../../components/items/Headers';
 import Description from '../../components/items/Description';
 import Footer from '../../components/items/Footer';
 import Cluster from '../../components/items/Cluster';
-import EdgeQuerySwitch from '../../components/items/EdgeQuerySwitch';
 
 export default function FormCpt({ action, data, onFinish, submitLoading }: any) {
   const { t } = useTranslation('datasourceManage');
   const [form] = Form.useForm();
   const clusterRef = useRef<any>();
-  const useEdgeValue = Form.useWatch(['settings', 'use_edge'], form);
-  const useEdge = IS_PRO && useEdgeValue === true;
 
   return (
     <Form
@@ -32,14 +28,14 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
       onFinishFailed={() => {
         scrollToFirstError();
       }}
-      initialValues={IS_PRO ? { ...data, settings: { ...data?.settings, use_edge: data?.settings?.use_edge ?? false } } : data}
+      initialValues={data}
       className='settings-source-form'
     >
       <Card title={t(`${action}_title`)}>
         <Name />
         <HTTP placeholder='http://localhost:9200' multipleUrls />
         <BasicAuth />
-        <SkipTLSVerify size='small' />
+        <SkipTLSVerify />
         <Headers />
         <div className='page-title' style={{ marginTop: 0 }}>
           {t('form.other')}
@@ -50,7 +46,7 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
               label={
                 <>
                   <span>{t('form.es.version')}</span>
-                  <Tooltip title={t(useEdge ? 'form.es.version_edge_tip' : 'form.es.version_tip')}>
+                  <Tooltip title={t('form.es.version_tip')}>
                     <InfoCircleOutlined className='ml-2' />
                   </Tooltip>
                 </>
@@ -58,7 +54,7 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
               name={['settings', 'version']}
               rules={[]}
             >
-              <Input placeholder={t(useEdge ? 'form.es.version_edge_placeholder' : 'form.es.version_placeholder')} />
+              <Input placeholder={t('form.es.version_placeholder')} />
             </Form.Item>
           </Col>
           <Col span={8}>
@@ -87,14 +83,13 @@ export default function FormCpt({ action, data, onFinish, submitLoading }: any) 
         <Space className='mb-2'>
           <span>{t('form.es.enable_write')}</span>
           <Form.Item name={['settings', `enable_write`]} valuePropName='checked' noStyle>
-            <Switch size='small' />
+            <Switch />
           </Form.Item>
         </Space>
-        <EdgeQuerySwitch form={form} />
-        <Cluster form={form} clusterRef={clusterRef} requireValidCluster={useEdge} />
+        <Cluster form={form} clusterRef={clusterRef} />
         <Description />
       </Card>
-      <Footer id={data?.id} submitLoading={submitLoading} disableTestAndSave={useEdge} />
+      <Footer id={data?.id} submitLoading={submitLoading} />
     </Form>
   );
 }

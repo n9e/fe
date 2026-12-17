@@ -11,7 +11,7 @@ import { formatBeautifyJson } from '../utils';
 import ImportDashboard from './Import';
 
 interface Props {
-  uuid: number;
+  uuid: string | number;
 }
 
 type Action = 'import' | 'export';

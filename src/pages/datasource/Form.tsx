@@ -2,14 +2,13 @@ import React, { useState, useEffect, useContext } from 'react';
 import { message, Spin, Modal, Space } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { useHistory, useLocation, useParams } from 'react-router-dom';
+import { useHistory, useParams } from 'react-router-dom';
 
 import { createGlobalState } from 'react-hooks-global-state';
 import PageLayout, { HelpLink } from '@/components/pageLayout';
 import BreadCrumb from '@/components/BreadCrumb';
 import { CommonStateContext } from '@/App';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
-import { IS_PRO } from '@/utils/constant';
 
 import { getDataSourceDetailById, getDataSourceList, submitRequest } from './services';
 import Form from './Datasources/Form';
@@ -36,8 +35,6 @@ export default function FormCpt() {
   const history = useHistory();
   const params = useParams<{ action: string; type: string; id: string }>();
   const { action } = params;
-  const { state } = useLocation<{ logGuide?: { type: string; initialValues: Record<string, any>; returnTo: { search: string; state: object } } }>();
-  const guide = action === 'add' && state?.logGuide?.type === params.type ? state.logGuide : undefined;
   const id = action === 'edit' ? params.id : undefined;
   const [type, setType] = useState(action === 'add' ? params.type : '');
   const [data, setData] = useState<any>();
@@ -77,7 +74,7 @@ export default function FormCpt() {
       plugin_type: type,
       id: data?.id,
       is_enable: data ? undefined : true,
-      force_save: saveMode === 'save' || (IS_PRO && values?.settings?.use_edge === true),
+      force_save: saveMode === 'save',
     })
       .then(async (dat) => {
         // 新数据源要立刻进全局列表，否则弹窗里点「探索这些数据」跳过去认不出这个 id
@@ -93,19 +90,6 @@ export default function FormCpt() {
           }
         }
 
-        if (guide) {
-          if (dat?.verification?.state === 'force_saved_failed') {
-            message.warning(t('result.force_saved_failed'));
-          } else {
-            message.success(t('common:success.add'));
-          }
-          history.replace({
-            pathname: '/integrations',
-            search: guide.returnTo.search,
-            state: { ...guide.returnTo.state, savedSource: { id: resolvedId, type, name: values.name } },
-          });
-          return;
-        }
         if (resolvedId) {
           setResult({ id: resolvedId, name: values.name, verification: _.get(dat, 'verification') });
           return;
@@ -138,7 +122,6 @@ export default function FormCpt() {
 
   return (
     <PageLayout
-      showBack={!!guide}
       title={
         <Space>
           <BreadCrumb
@@ -163,15 +146,14 @@ export default function FormCpt() {
         ) : (
           <Form
             action={action}
-            data={data ?? guide?.initialValues}
+            data={data}
             onFinish={(values, clusterInstance) => {
               if (
-                !(IS_PRO && values?.settings?.use_edge === true) &&
-                ((type === 'prometheus' && !values.cluster_name) ||
-                  (type === 'elasticsearch' && !values.cluster_name && isPlus) ||
-                  (type === 'influxdb' && !values.cluster_name) ||
-                  (type === 'ck' && !values.cluster_name) ||
-                  (type === 'aliyun-sls' && !values.cluster_name))
+                (type === 'prometheus' && !values.cluster_name) ||
+                (type === 'elasticsearch' && !values.cluster_name && isPlus) ||
+                (type === 'influxdb' && !values.cluster_name) ||
+                (type === 'ck' && !values.cluster_name) ||
+                (type === 'aliyun-sls' && !values.cluster_name)
               ) {
                 Modal.confirm({
                   title: t('form.cluster_confirm'),

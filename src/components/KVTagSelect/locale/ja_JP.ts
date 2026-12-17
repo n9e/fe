@@ -7,7 +7,7 @@ const ja_JP = {
     key: {
       label: 'タグキー',
       msg: 'タグキーは必須です',
-      duplicate_error: '不允许填写相同的 key，会导致匹配不到事件',
+      duplicate_error: '同じ key は重複して入力できません。イベントがマッチしなくなります',
       placeholder: '入力または選択して、マッチングに使用するタグキーを指定してください（例：app / cluster / alertname）',
     },
     func: {

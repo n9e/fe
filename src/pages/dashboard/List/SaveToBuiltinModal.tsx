@@ -6,8 +6,8 @@ import { getDashboard } from '@/services/dashboardV2';
 import { getComponents, postPayloads } from '@/pages/builtInComponents/services';
 import { Component, TypeEnum } from '@/pages/builtInComponents/types';
 import { exportDataStringify } from './utils';
-import BuiltinDashboardTags, { useCollectTemplates } from './BuiltinDashboardTags';
-import { getCollectTemplateCate, mergeCollectTemplateTags, splitCollectTemplateTags } from '../utils/collectTemplate';
+import BuiltinDashboardTags from './BuiltinDashboardTags';
+import { mergeSnmpTemplateTags, splitSnmpTemplateTags } from './snmpTemplateTags';
 
 interface Props {
   dashboard: { id: number; name: string; tags?: string; note?: string };
@@ -32,13 +32,7 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
   const [saveError, setSaveError] = useState<string>();
   const active = useRef(true);
   const submitting = useRef(false);
-  const tags = Form.useWatch('tags', form);
-  const binding = splitCollectTemplateTags(tags).templateNames[0];
-  const cate = getCollectTemplateCate(components.find((component) => component.id === componentId)?.ident);
-  const shouldRestore = componentId == null && !!binding && components.some((component) => getCollectTemplateCate(component.ident));
-  const catalog = useCollectTemplates(!!cate || shouldRestore);
-  const bindingCate = getCollectTemplateCate(catalog.templates?.find((item) => item.name === binding)?.cate);
-  const invalidBinding = !!cate && !!binding && bindingCate !== cate;
+  const isSnmp = components.some((component) => component.id === componentId && component.ident.toLowerCase() === 'snmp');
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +40,13 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
     getComponents()
       .then((data) => {
         if (cancelled) return;
-        setComponents(Array.isArray(data) ? data : []);
+        const availableComponents: Component[] = Array.isArray(data) ? data : [];
+        setComponents(availableComponents);
+        const hasCollectTags = (dashboard.tags || '').split(/\s+/).some((tag) => tag === '__collect__' || tag.startsWith('__collect__:'));
+        if (hasCollectTags && form.getFieldValue('component_id') == null) {
+          const snmp = availableComponents.find((component) => component.ident.toLowerCase() === 'snmp');
+          if (snmp) form.setFieldsValue({ component_id: snmp.id });
+        }
       })
       .catch(() => {
         if (!cancelled) setComponentsLoadFailed(true);
@@ -59,19 +59,7 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
       active.current = false;
       form.resetFields();
     };
-  }, [form]);
-
-  useEffect(() => {
-    if (!bindingCate) return;
-    const currentId = form.getFieldValue('component_id');
-    if (currentId == null) {
-      const target = components.find((component) => getCollectTemplateCate(component.ident) === bindingCate);
-      if (target) form.setFieldsValue({ component_id: target.id });
-    } else if (cate && bindingCate !== cate) {
-      // A manual choice made while the catalog was loading takes precedence.
-      form.setFieldsValue({ tags: splitCollectTemplateTags(form.getFieldValue('tags')).normalTags });
-    }
-  }, [form, components, cate, bindingCate]);
+  }, [form, dashboard.tags]);
 
   const unavailable = componentsLoading || componentsLoadFailed || components.length === 0;
   const close = () => {
@@ -81,7 +69,7 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
   };
 
   const save = async (values: FormValues) => {
-    if (submitting.current || unavailable || invalidBinding || !active.current) return;
+    if (submitting.current || unavailable || !active.current) return;
     submitting.current = true;
     setSaving(true);
     setSaveError(undefined);
@@ -105,8 +93,8 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
       }
 
       const name = values.name.trim();
-      const { normalTags, templateNames } = splitCollectTemplateTags(values.tags);
-      const tags = (cate ? mergeCollectTemplateTags(normalTags, templateNames[0]) : values.tags || []).join(' ');
+      const { normalTags, templateNames } = splitSnmpTemplateTags(values.tags);
+      const tags = (isSnmp ? mergeSnmpTemplateTags(normalTags, templateNames[0]) : values.tags || []).join(' ');
       const note = values.note || '';
       const uuid = Date.now() * 1000;
       const errors: Record<string, string> = await postPayloads([
@@ -143,7 +131,7 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
       title={t('save_builtin.title')}
       okText={t('common:btn.save')}
       confirmLoading={saving}
-      okButtonProps={{ disabled: unavailable || invalidBinding }}
+      okButtonProps={{ disabled: unavailable }}
       cancelButtonProps={{ disabled: saving }}
       closable={!saving}
       maskClosable={!saving}
@@ -174,12 +162,6 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
             loading={componentsLoading}
             optionFilterProp='label'
             placeholder={t('save_builtin.component_required')}
-            onChange={(id) => {
-              const nextCate = getCollectTemplateCate(components.find((component) => component.id === id)?.ident);
-              if (cate && nextCate && cate !== nextCate) {
-                form.setFieldsValue({ tags: splitCollectTemplateTags(form.getFieldValue('tags')).normalTags });
-              }
-            }}
             options={components.map((item) => ({
               value: item.id,
               label: item.disabled === 1 ? t('save_builtin.disabled_component', { name: item.ident }) : item.ident,
@@ -190,7 +172,7 @@ export default function SaveToBuiltinModal({ dashboard, onClose }: Props) {
           <Input />
         </Form.Item>
         <Form.Item name='tags' noStyle>
-          <BuiltinDashboardTags cate={cate} catalog={catalog} invalidBinding={invalidBinding} />
+          <BuiltinDashboardTags isSnmp={isSnmp} />
         </Form.Item>
         <Form.Item name='note' label={t('common:table.note')}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} />

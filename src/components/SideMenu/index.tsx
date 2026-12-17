@@ -68,9 +68,25 @@ function clampSideMenuWidth(px: number): number {
   return Math.min(SIDE_MENU_MAX_WIDTH, Math.max(SIDE_MENU_MIN_WIDTH, Math.round(px)));
 }
 
+/**
+ * Default expanded width per language, sized so the longest open-source menu label fits.
+ * A sub item's label gets the width minus 70px, a group's minus 91px (icon and chevron).
+ * Russian needs 220: "Правила уведомлений" is ~145px wide in Windows fonts.
+ * Portuguese/Spanish/French labels reach ~145px in Inter (e.g. "Modelos de notificação"), Indonesian ~125px,
+ * Japanese is 8 CJK characters (104px). Unlisted languages get 172.
+ */
+const SIDE_MENU_DEFAULT_WIDTH: Record<string, number> = {
+  en_US: 200,
+  ru_RU: 220,
+  pt_BR: 220,
+  es_ES: 220,
+  fr_FR: 220,
+  id_ID: 200,
+  ja_JP: 180,
+};
+
 function getDefaultSideMenuWidthByLang(lang: string): number {
-  const def = lang === 'en_US' || lang === 'ru_RU' ? 200 : 172;
-  return clampSideMenuWidth(def);
+  return clampSideMenuWidth(SIDE_MENU_DEFAULT_WIDTH[lang] ?? 172);
 }
 
 /** 用户手动拖拽后才会写入 localStorage；无值时表示未自定义 */
@@ -219,6 +235,8 @@ const SideMenu = (props: SideMenuProps) => {
         }
         const filteredChildren = menu.children
           .map((child) => {
+            // Admin 保留灭火图入口；其它角色继续遵守各子菜单权限。
+            if (menu.key === 'firemap' && (profile?.admin || profile?.roles?.includes('Admin'))) return child;
             // Before the framed-page pass: the On-call Center group's pages may be framed, yet the group
             // stays behind its own permission point.
             if (menu.key === '/flashduty') {

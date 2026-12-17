@@ -214,11 +214,11 @@ export default function LogsViewer(props: Props) {
   const [histogramVisible, setHistogramVisible] = useState(true);
   const histogramId = React.useId();
   const histogramRef = React.useRef<HTMLDivElement>(null);
-  const [drilldownDrawerVisible, setDrilldownDrawerVisible] = useState(false);
-  const [drilldownInitialValues, setDrilldownInitialValues] = useState<DrilldownInitialValues | undefined>();
   const isClusteringEnabled = !!logClusting?.enabled;
   const logMode = options.logMode === 'clustering' && !isClusteringEnabled ? 'origin' : options.logMode;
   const viewerOptions = logMode === options.logMode ? options : { ...options, logMode };
+  const [drilldownDrawerVisible, setDrilldownDrawerVisible] = useState(false);
+  const [drilldownInitialValues, setDrilldownInitialValues] = useState<DrilldownInitialValues | undefined>();
 
   const updateOptions = (newOptions: any, reload?: boolean) => {
     onOptionsChange?.(newOptions, reload);

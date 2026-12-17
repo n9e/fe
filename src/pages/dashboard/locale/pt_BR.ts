@@ -20,8 +20,6 @@ const pt_BR = {
     collect_templates: 'Vincular modelo de coleta',
     collect_templates_placeholder: 'Selecione um modelo de coleta',
     collect_templates_no_permission: 'Você não tem permissão para visualizar os modelos de coleta',
-    clear_binding: 'Desvincular',
-    collect_template_invalid: 'Não foi possível verificar se o modelo corresponde ao componente. Remova o vínculo ou selecione um modelo.',
     collect_templates_failed: 'Falha ao carregar os modelos de coleta',
     component: 'Componente de destino',
     component_required: 'Selecione um componente de destino',

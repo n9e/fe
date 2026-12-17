@@ -164,7 +164,7 @@ export default function Tags<T>(props: Props<T>) {
     compute();
 
     return () => ro.disconnect();
-  }, [data, maxCount, maxWidth]);
+  }, [data, maxCount]);
 
   const { visibleCount, overflowCount } = layout;
 

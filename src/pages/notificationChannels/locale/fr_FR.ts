@@ -23,12 +23,12 @@ const fr_FR = {
   advanced_settings: 'Réglages avancés',
   alert_screenshot_settings: 'Paramètres de capture d’écran des alertes',
   alert_screenshot_settings_tip: 'Pour envoyer des captures d’écran d’alerte, suivez le <doc>guide de configuration</doc>.',
-  alert_screenshot_curve_guide: 'Pour envoyer une capture du graphique de la métrique d’alerte, suivez le <doc>guide de configuration</doc>.',
+  alert_screenshot_curve_guide: 'Pour joindre des captures d’écran des métriques aux messages d’alerte, suivez le <doc>guide de configuration</doc>.',
   variable_configuration: {
     title: 'Configuration des variables',
     contact_key: 'Moyen de contact',
     contact_key_tip:
-      "Correspond aux moyens de contact définis dans Personnes et organisation - Gestion des utilisateurs et sert à choisir par quel biais notifier : « Phone » transmet par exemple le numéro de téléphone de l'utilisateur à la requête ou au script de rappel. De nouveaux types se créent depuis la page Personnes et organisation - Moyens de contact",
+      "Correspond aux moyens de contact définis dans Organisation - Gestion des utilisateurs et sert à choisir par quel biais notifier : « Phone » transmet par exemple le numéro de téléphone de l'utilisateur à la requête ou au script de rappel. De nouveaux types se créent depuis la page Organisation - Moyens de contact",
     params: {
       title: 'Configuration des paramètres',
       title_tip:
@@ -69,7 +69,7 @@ const fr_FR = {
     method: 'Méthode de requête',
     header: 'En-têtes de requête',
     header_tip:
-      "En-têtes HTTP à joindre à la requête, comme des identifiants BasicAuth. L'URL, les en-têtes, les valeurs de paramètres et le corps peuvent tous référencer les variables de Configuration système - Configuration des variables via {{.nom_de_variable}}, ce qui évite d'inscrire ici en clair des jetons ou autres secrets",
+      "En-têtes HTTP à joindre à la requête, comme des identifiants BasicAuth. L'URL, les en-têtes, les valeurs de paramètres et le corps peuvent tous référencer les variables définies dans Système - Variables via {{.nom_de_variable}}, ce qui évite d'inscrire ici en clair des jetons ou autres secrets",
     header_key: 'Nom du paramètre',
     header_value: 'Valeur du paramètre',
     timeout: 'Délai maximal (millisecondes)',
@@ -142,7 +142,7 @@ const fr_FR = {
     email_tip: "L'e-mail du compte propriétaire du jeton. Pour un compte de service, copiez-le depuis sa page de détails (de la forme xxx@serviceaccount.atlassian.com).",
     api_token: "Jeton d'API",
     api_token_tip:
-      "Compte de service : ouvrez Credentials sur la page du compte de service et créez un jeton d'API (accordez read:jira-work et write:jira-work ; read:jira-user est facultatif). Compte personnel : https://id.atlassian.com/manage-profile/security/api-tokens. Le jeton n'est affiché qu'une fois. Vous pouvez référencer les Paramètres de variables avec {{.nom_variable}}. Vérifier les identifiants indique précisément quelle autorisation manque.",
+      "Compte de service : ouvrez Credentials sur la page du compte de service et créez un jeton d'API (accordez read:jira-work et write:jira-work ; read:jira-user est facultatif). Compte personnel : https://id.atlassian.com/manage-profile/security/api-tokens. Le jeton n'est affiché qu'une fois. Vous pouvez référencer les variables de Système - Variables avec {{.nom_variable}}. Vérifier les identifiants indique précisément quelle autorisation manque.",
     cloud_id: 'Cloud ID',
     cloud_id_tip:
       "Laissez-le généralement vide : il est obtenu automatiquement à partir de l'URL du site. En cas d'échec, ouvrez admin.atlassian.com et copiez le segment après /s/ dans la barre d'adresse (ce n'est pas l'Organization ID).",

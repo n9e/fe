@@ -21,14 +21,16 @@ import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 
 import PageLayout from '@/components/pageLayout';
+import { useExplorerDatasources } from '@/components/ExplorerDatasourceGuide';
 import { useAiChatContext } from '@/components/AiChatNG';
 import { IS_ENT } from '@/utils/constant';
 
 import Explorer from './Explorer';
 import './index.less';
 
-function MetricExplorerPageContent() {
+export default function MetricExplorerPage() {
   const { t } = useTranslation('explorer');
+  const { guide, datasources } = useExplorerDatasources('metric');
   const { queryPageFrom, closeAiChat } = useAiChatContext();
   const [panels, setPanels] = useState([
     {
@@ -36,19 +38,23 @@ function MetricExplorerPageContent() {
     },
   ]);
 
+  const pageProps = {
+    title: t('title'),
+    icon: <LineChartOutlined />,
+    doc: IS_ENT ? '/docs/content/flashcat/metric/explore/' : 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/',
+  };
+  if (guide) return <PageLayout {...pageProps}>{guide}</PageLayout>;
+
+  const defaultCate = datasources.some((source) => source.plugin_type === 'prometheus') ? 'prometheus' : datasources[0].plugin_type;
   return (
-    <PageLayout
-      title={t('title')}
-      icon={<LineChartOutlined />}
-      doc={IS_ENT ? '/docs/content/flashcat/metric/explore/' : 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/'}
-    >
+    <PageLayout {...pageProps}>
       <div className='n9e'>
         <div className='w-full h-full flex'>
           <div className='flex-1 min-w-0 h-full best-looking-scroll'>
             {_.map(panels, (panel, idx) => {
               return (
                 <div key={panel.uuid} className='bg-fc-100 fc-border rounded-lg p-4 mb-4 relative flex'>
-                  <Explorer tabKey={panel.uuid} type='metric' defaultCate='prometheus' panelIdx={idx} />
+                  <Explorer tabKey={panel.uuid} type='metric' defaultCate={defaultCate} panelIdx={idx} />
                   {panels.length > 1 && (
                     <CloseCircleOutlined
                       style={{
@@ -83,9 +89,3 @@ function MetricExplorerPageContent() {
     </PageLayout>
   );
 }
-
-const MetricExplorerPage = () => {
-  return <MetricExplorerPageContent />;
-};
-
-export default MetricExplorerPage;

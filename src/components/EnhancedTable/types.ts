@@ -31,16 +31,7 @@ export interface RowActions {
   menu?: RowAction[];
 }
 
-export type ColumnWidths = Partial<Record<string, number>>;
-
-export interface ColumnResizeConfig {
-  widths: ColumnWidths;
-  onChange: (widths: ColumnWidths) => void;
-}
-
 export interface EnhancedTableProps<RecordType> extends TableProps<RecordType> {
-  /** Opt in to resizing data columns. Only manually resized columns have a width override. */
-  columnResize?: ColumnResizeConfig;
   /** declarative row actions; auto-renders a fixed-right action column */
   rowActions?: (record: RecordType, index: number) => RowActions | null | undefined;
   /** overrides for the generated action column (title / width / …) */

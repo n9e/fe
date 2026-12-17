@@ -20,8 +20,6 @@ const es_ES = {
     collect_templates: 'Vincular plantilla de recopilación',
     collect_templates_placeholder: 'Selecciona una plantilla de recopilación',
     collect_templates_no_permission: 'No tienes permiso para ver las plantillas de recopilación',
-    clear_binding: 'Desvincular',
-    collect_template_invalid: 'No se pudo verificar si la plantilla corresponde al componente. Quite la vinculación o seleccione otra plantilla.',
     collect_templates_failed: 'No se pudieron cargar las plantillas de recopilación',
     component: 'Componente de destino',
     component_required: 'Selecciona un componente de destino',

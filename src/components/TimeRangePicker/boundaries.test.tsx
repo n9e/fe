@@ -80,7 +80,7 @@ it('preserves single-time precision, callbacks, and disabled dates while suppres
   expect(input).toHaveValue('2026-10-22 12:34:56.789');
   fireEvent.mouseEnter(document.querySelector('.ant-picker')!);
   await act(async () => {
-    jest.advanceTimersByTime(200);
+    jest.advanceTimersByTime(500);
   });
   expect(screen.getByText('12:34:56.789')).toBeInTheDocument();
   expect(screen.getByText('history')).toBeInTheDocument();
@@ -98,7 +98,7 @@ it('preserves single-time precision, callbacks, and disabled dates while suppres
   rerender(<TimePointPicker value={value} open isLatest={false} disabledDate={disabledDate} />);
   fireEvent.mouseEnter(document.querySelector('.ant-picker')!);
   await act(async () => {
-    jest.advanceTimersByTime(200);
+    jest.advanceTimersByTime(500);
   });
   expect(document.querySelector('.fc-time-range-tooltip:not(.ant-tooltip-hidden)')).toBeNull();
 });

@@ -241,7 +241,7 @@ const fr_FR = {
     tab_alerts: "Modèles de règle d'alerte ({{count}})",
     import_dashboards_btn: 'Importer {{count}} tableaux de bord',
     pick_busi_group: 'Sélectionnez un groupe métier',
-    no_busi_group: "Aucun groupe métier n'existe ; créez-en un depuis Personnes et organisation",
+    no_busi_group: "Aucun groupe métier n'existe ; créez-en un depuis Organisation",
     imported_dashboards: '{{count}} tableaux de bord importés.',
     goto_dashboards: 'Consulter',
     imported_alerts: "{{count}} règles d'alerte importées.",

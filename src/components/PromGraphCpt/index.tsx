@@ -434,7 +434,6 @@ export default function index(props: IProps) {
               setQueryStats={setQueryStats}
               setErrorContent={setErrorContent}
               timestamp={timestamp}
-              showCurrentTime={!resultsOnly}
               relativeRange={relativeRange}
               setTimestamp={(next) => {
                 invalidate();

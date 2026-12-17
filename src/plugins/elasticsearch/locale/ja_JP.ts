@@ -31,7 +31,7 @@ const ja_JP = {
     count: '件数',
     advancedSettings: {
       title: '高度な設定',
-      tags_placeholder: '回车输入多个',
+      tags_placeholder: 'Enter で複数入力',
       valueKey: '値フィールド',
       valueKey_tip: 'SQL クエリ結果には通常複数の列が含まれます。どの列の値をグラフに曲線として表示するかを指定できます',
       valueKey_required: '値フィールドは必須です',

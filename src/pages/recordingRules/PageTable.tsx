@@ -19,6 +19,7 @@ import { tagsColumn, dateColumn, updateByColumn } from '@/components/EnhancedTab
 import Tags from '@/components/TableTags/Tags';
 import usePagination from '@/components/usePagination';
 import EditModal from './components/editModal';
+import RecordingRulesEmptyGuide from './EmptyGuide';
 import Import from './components/Import';
 import Export from './components/Export';
 import { getPageFromSearch, setPageInSearch, removePageFromSearch } from '@/utils/urlPage';
@@ -89,6 +90,8 @@ const PageTable: React.FC<Props> = ({ gids, groupSwitchCount = 0 }) => {
   }, [query, datasourceIds, filterDisabled, currentStrategyDataAll]);
 
   const {
+    data: loadedRules,
+    error,
     loading,
     run: getRecordingRules,
     cancel,
@@ -445,6 +448,7 @@ const PageTable: React.FC<Props> = ({ gids, groupSwitchCount = 0 }) => {
           },
         }}
         loading={loading}
+        locale={gids && !loading && !error && loadedRules?.length === 0 ? { emptyText: <RecordingRulesEmptyGuide gids={gids} /> } : undefined}
         dataSource={currentStrategyData}
         rowSelection={{
           selectedRowKeys: selectedRows.map((item) => item.id),

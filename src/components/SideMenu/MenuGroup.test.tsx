@@ -159,14 +159,7 @@ describe('side menu icon colors', () => {
     ];
     const { container } = render(
       <MemoryRouter initialEntries={['/elsewhere']}>
-        <MenuList
-          list={list}
-          collapsed={collapsed}
-          selectedKeys={[]}
-          sideMenuBgColor='var(--fc-menu-dark-bg)'
-          isCustomBg
-          quickMenuRef={{ current: { open: () => {} } }}
-        />
+        <MenuList list={list} collapsed={collapsed} selectedKeys={[]} sideMenuBgColor='var(--fc-menu-dark-bg)' isCustomBg quickMenuRef={{ current: { open: () => {} } }} />
       </MemoryRouter>,
     );
 
@@ -199,14 +192,7 @@ describe('side menu icon colors', () => {
     ];
     const { container } = render(
       <MemoryRouter initialEntries={[selectedKey]}>
-        <MenuList
-          list={list}
-          collapsed
-          selectedKeys={[selectedKey]}
-          sideMenuBgColor='var(--fc-menu-dark-bg)'
-          isCustomBg
-          quickMenuRef={{ current: { open: () => {} } }}
-        />
+        <MenuList list={list} collapsed selectedKeys={[selectedKey]} sideMenuBgColor='var(--fc-menu-dark-bg)' isCustomBg quickMenuRef={{ current: { open: () => {} } }} />
       </MemoryRouter>,
     );
 

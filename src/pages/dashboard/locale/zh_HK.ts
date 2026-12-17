@@ -20,8 +20,6 @@ const zh_HK = {
     collect_templates: '綁定採集模板',
     collect_templates_placeholder: '請選擇採集模板',
     collect_templates_no_permission: '暫無採集模板檢視權限',
-    clear_binding: '清除綁定',
-    collect_template_invalid: '無法確認採集範本與組件相符，請清除綁定或重新選擇。',
     collect_templates_failed: '採集模板載入失敗',
     component: '目標組件',
     component_required: '請選擇目標組件',

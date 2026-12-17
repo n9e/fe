@@ -1,8 +1,8 @@
 import type { IType } from '../../types';
 import {
-  AiButtonPanel,
   BarChartPanel,
   BarGaugePanel,
+  AiButtonPanel,
   GaugePanel,
   HeatmapPanel,
   HexbinPanel,

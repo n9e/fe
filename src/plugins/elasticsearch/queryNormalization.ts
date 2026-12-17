@@ -40,7 +40,7 @@ export function isElasticsearchLike(cate: unknown): cate is 'elasticsearch' | 'o
 export function normalizeElasticsearchQueryConfigForPersist<T extends QueryConfig>(config: T, isDashboard = false): T {
   const withoutBuilderConfig = omitFields(config, ['builderConfig']);
   if (withoutBuilderConfig.syntax === 'sql') {
-    return omitFields(withoutBuilderConfig, DSL_ONLY_FIELDS);
+    return omitFields(withoutBuilderConfig, isDashboard ? [...DSL_ONLY_FIELDS, 'interval', 'interval_unit'] : DSL_ONLY_FIELDS);
   }
   const withoutSQLFields = omitFields(withoutBuilderConfig, [...SQL_ONLY_FIELDS, ...(isDashboard ? ['mode'] : [])]);
   return withoutSQLFields.index_type === 'index_pattern' ? omitFields(withoutSQLFields, ['index']) : omitFields(withoutSQLFields, ['index_pattern']);

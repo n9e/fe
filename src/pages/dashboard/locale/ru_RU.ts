@@ -20,8 +20,6 @@ const ru_RU = {
     collect_templates: 'Привязать шаблон сбора',
     collect_templates_placeholder: 'Выберите шаблон сбора',
     collect_templates_no_permission: 'Нет прав на просмотр шаблонов сбора',
-    clear_binding: 'Снять привязку',
-    collect_template_invalid: 'Не удалось подтвердить соответствие шаблона компоненту. Удалите привязку или выберите шаблон заново.',
     collect_templates_failed: 'Не удалось загрузить шаблоны сбора',
     component: 'Целевой компонент',
     component_required: 'Выберите целевой компонент',

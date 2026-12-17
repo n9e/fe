@@ -243,7 +243,7 @@ const es_ES = {
     tab_alerts: 'Plantillas de regla de alerta ({{count}})',
     import_dashboards_btn: 'Importar {{count}} dashboards',
     pick_busi_group: 'Selecciona el grupo de negocio',
-    no_busi_group: 'Aún no hay grupos de negocio; crea uno en «Personas y organización»',
+    no_busi_group: 'Aún no hay grupos de negocio; crea uno en «Organización»',
     imported_dashboards: '{{count}} dashboards importados.',
     goto_dashboards: 'Ver',
     imported_alerts: '{{count}} reglas de alerta importadas.',

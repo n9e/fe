@@ -23,7 +23,7 @@ const ko_KR = {
   advanced_settings: '고급 설정',
   alert_screenshot_settings: '알림 스크린샷 설정',
   alert_screenshot_settings_tip: '알림 스크린샷을 보내려면 <doc>설정 가이드</doc>를 따르세요.',
-  alert_screenshot_curve_guide: '알림 지표의 그래프 스크린샷을 보내려면 <doc>설정 가이드</doc>를 따르세요.',
+  alert_screenshot_curve_guide: '알림 메시지에 지표 스크린샷을 첨부하려면 <doc>설정 가이드</doc>를 따라 설정하세요.',
   variable_configuration: {
     title: '변수 설정',
     contact_key: '연락 수단',

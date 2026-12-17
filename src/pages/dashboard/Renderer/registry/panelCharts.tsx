@@ -68,7 +68,7 @@ export const TextPanel: PanelChartAdapter = (props) => <Text values={props.value
 /** iframe 面板：直接嵌入配置的地址。 */
 export const IframePanel: PanelChartAdapter = (props) => <Iframe values={props.values} series={props.series} />;
 
-/** AI 按钮面板：只承载唤起 AI 对话的按钮，不依赖查询结果。 */
+/** AI 按钮面板使用已计算的序列替换提示词中的变量。 */
 export const AiButtonPanel: PanelChartAdapter = (props) => <AiButton values={props.values} series={props.series} themeMode={props.themeMode} />;
 
 /** 饼图。 */

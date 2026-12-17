@@ -49,6 +49,7 @@ export function isLogContextPage(value: unknown): value is LogContextPage {
     typeof value.forward_scan_limited === 'boolean'
   );
 }
+
 export interface LogOrderAnchor {
   streamId: string;
   seq: string;
@@ -64,6 +65,7 @@ export function isLogOrderField(field: string) {
 export function filterLogOrderFields<T extends { field: string }>(fields: T[]): T[] {
   return _.filter(fields, (item) => !isLogOrderField(item.field));
 }
+
 export function getLogOrderAnchor(row: Record<string, any>, timeField: string): LogOrderAnchor | undefined {
   const streamId = row[LOG_STREAM_ID_FIELD];
   const seq = row[LOG_SEQ_FIELD];

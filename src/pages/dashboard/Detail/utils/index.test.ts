@@ -16,8 +16,8 @@ jest.mock('@/components/TimeRangePicker', () => ({
 
 import moment from 'moment';
 import { message } from 'antd';
+import { getDatasourceValue, getFullscreenDisplayOptions, isFullscreenExitDisabled, getDefaultTimeRange, getDefaultTimezone } from './index';
 import { getDefaultValue } from '@/components/TimeRangePicker';
-import { getDatasourceValue, getDefaultTimeRange, getDefaultTimezone, getFullscreenDisplayOptions, isFullscreenExitDisabled } from './index';
 
 test('embedded time settings use link parameters and defaults without reading dashboard caches', () => {
   localStorage.setItem('dashboard-timezone-value_42', 'Asia/Shanghai');

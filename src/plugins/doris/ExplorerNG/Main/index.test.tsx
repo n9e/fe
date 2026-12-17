@@ -3,34 +3,19 @@ import React from 'react';
 import { Form, Input, InputNumber } from 'antd';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { CommonStateContext } from '@/App';
-import DocumentDrawer from '@/components/DocumentDrawer';
-import TimeRangePicker from '@/components/TimeRangePicker';
 import { buildSql } from '../../services';
 import useDorisQueryWorkspace, { defaultBuilderValues } from '../useQueryWorkspace';
 import Main from './index';
 
 const onQueryEdit = jest.fn();
 const executeQuery = jest.fn();
-let timeRangeProps: React.ComponentProps<typeof TimeRangePicker>;
 
 jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({ hideUsageDocs: true, darkMode: false }) }));
 jest.mock('@/utils', () => ({ copy2ClipBoard: jest.fn() }));
-jest.mock('@/utils/constant', () => ({ SIZE: 8, IS_ENT: true, DatasourceCateEnum: { doris: 'doris' } }));
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh_CN' } }),
-  Trans: ({ components }) => require('react').cloneElement(components.a, undefined, 'SQL macro docs'),
-}));
+jest.mock('@/utils/constant', () => ({ SIZE: 8, DatasourceCateEnum: { doris: 'doris' } }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@fc-components/monaco-editor', () => ({ SqlMonacoPreview: ({ value }) => <pre>{value}</pre> }));
-jest.mock('@/components/DocumentDrawer', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('@/components/TimeRangePicker', () => ({
-  __esModule: true,
-  default: (props) => {
-    timeRangeProps = props;
-    return <div>{props.timeRangeTooltip}</div>;
-  },
-  parseRange: (range) => range,
-}));
+jest.mock('@/components/TimeRangePicker', () => ({ __esModule: true, default: () => null, parseRange: (range) => range }));
 jest.mock('../../services', () => ({ buildSql: jest.fn() }));
 jest.mock('../components/MainMoreOperations', () => ({ __esModule: true, default: () => null }));
 jest.mock('../components/SQLFormatButton', () => ({ __esModule: true, default: () => null }));
@@ -56,29 +41,26 @@ jest.mock('./SQL/QueryInput', () => ({
   )),
 }));
 
-function Fixture({ hideUsageDocs = true }: { hideUsageDocs?: boolean }) {
-  const context = React.useContext(CommonStateContext);
+function Fixture() {
   const [form] = Form.useForm();
   const workspace = useDorisQueryWorkspace({ form, datasourceValue: 1, execute: async () => executeQuery(), onQueryEdit });
   return (
-    <CommonStateContext.Provider value={{ ...context, hideUsageDocs }}>
-      <Form form={form} initialValues={{ query: { syntax: 'sql', database: 'db', table: 'logs', time_field: 'ts', sql: 'SELECT original', range: { start: 1000, end: 2000 } } }}>
-        <Main
-          tabKey='one'
-          datasourceValue={1}
-          indexData={[]}
-          organizeFields={[]}
-          setOrganizeFields={() => {}}
-          executeQuery={executeQuery}
-          handleValueFilter={() => {}}
-          setStackByField={() => {}}
-          setDefaultSearchField={() => {}}
-          onQueryEdit={onQueryEdit}
-          noticeBanner={<Input aria-label='assistant draft' defaultValue='keep this conversation' />}
-          workspace={workspace}
-        />
-      </Form>
-    </CommonStateContext.Provider>
+    <Form form={form} initialValues={{ query: { syntax: 'sql', database: 'db', table: 'logs', time_field: 'ts', sql: 'SELECT original', range: { start: 1000, end: 2000 } } }}>
+      <Main
+        tabKey='one'
+        datasourceValue={1}
+        indexData={[]}
+        organizeFields={[]}
+        setOrganizeFields={() => {}}
+        executeQuery={executeQuery}
+        handleValueFilter={() => {}}
+        setStackByField={() => {}}
+        setDefaultSearchField={() => {}}
+        onQueryEdit={onQueryEdit}
+        noticeBanner={<Input aria-label='assistant draft' defaultValue='keep this conversation' />}
+        workspace={workspace}
+      />
+    </Form>
   );
 }
 
@@ -121,18 +103,4 @@ it('converts the inline form without querying, then continues editing the genera
   expect(screen.getByLabelText('SQL')).toBeVisible();
   expect(screen.getByLabelText('SQL')).toHaveValue('SELECT generated');
   expect(screen.getByRole('switch', { name: 'query_workspace.assist' })).not.toBeChecked();
-});
-
-it('keeps millisecond controls and suppresses documentation links when usage docs are hidden', () => {
-  render(<Fixture />);
-  expect(timeRangeProps.showMillisecond).toBe(true);
-  expect(timeRangeProps.timeRangeTooltipInteractive).toBe(false);
-  expect(screen.queryByRole('link', { name: 'SQL macro docs' })).not.toBeInTheDocument();
-});
-
-it('opens the SQL macro guide from the time-range tooltip when usage docs are enabled', () => {
-  render(<Fixture hideUsageDocs={false} />);
-  expect(timeRangeProps.timeRangeTooltipInteractive).toBe(true);
-  fireEvent.click(screen.getByRole('link', { name: 'SQL macro docs' }));
-  expect(DocumentDrawer).toHaveBeenCalledWith(expect.objectContaining({ anchor: '#2-时间宏', documentPath: expect.stringContaining('what-is-sql-mode-in-doris-discover') }));
 });

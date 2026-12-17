@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { Alert, Button, Dropdown, Empty, Menu, Modal, Popconfirm, Spin, message } from 'antd';
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
@@ -25,6 +26,7 @@ import './style.less';
 
 export default function List() {
   const { t } = useTranslation(NS);
+  const skillName = new URLSearchParams(useLocation().search).get('skill');
 
   const [searchValue, setSearchValue] = useState('');
   const [selectedNodeKey, setSelectedNodeKey] = useState<string>();
@@ -97,12 +99,9 @@ export default function List() {
     }
 
     if (!selectedNodeKey || !selectedNode || !selectedSkill) {
-      const firstSkill = data[0];
-      const firstNodeKey = getSkillNodeKey(firstSkill.id);
-      setSelectedNodeKey(firstNodeKey);
-      setExpandedKeys((prev) => _.uniq([...prev, firstNodeKey]));
+      const linkedNode = skillName ? Object.values(allTree.nodeMap).find((node) => node.nodeType === 'skill' && node.title === skillName) : undefined;
+      handleSelectNode(linkedNode ?? allTree.treeData[0]);
       setMdFormat('formatted');
-      loadSkillDetail(firstSkill.id);
       return;
     }
 
@@ -110,7 +109,7 @@ export default function List() {
     if (!_.includes(expandedKeys, rootKey)) {
       setExpandedKeys((prev) => _.uniq([...prev, rootKey]));
     }
-  }, [data, loading, selectedNodeKey, selectedNode, selectedSkill]);
+  }, [allTree, data, loading, selectedNodeKey, selectedNode, selectedSkill, skillName]);
 
   function syncSkillToList(skill: Item) {
     mutate((prevData) => {

@@ -22,7 +22,7 @@ const zh_HK = {
   advanced_settings: '高級配置',
   alert_screenshot_settings: '告警截圖配置',
   alert_screenshot_settings_tip: '如需傳送告警截圖，請按<doc>配置文件</doc>設定。',
-  alert_screenshot_curve_guide: '如需傳送告警指標對應的曲線截圖，請參考<doc>配置文件</doc>設定。',
+  alert_screenshot_curve_guide: '如需在告警訊息中附上指標截圖，請參考<doc>設定文件</doc>完成設定。',
   variable_configuration: {
     title: '變量配置',
     contact_key: '聯繫方式',
