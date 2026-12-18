@@ -4,6 +4,8 @@ import { render } from '@testing-library/react';
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { TooltipPinningContext } from '@/components/UPlotChart/TooltipPinningContext';
+
 import Main from './Main';
 import { getGlobalState, setGlobalState } from '../../../globalState';
 import type { DashboardMeta } from '../../../globalState';
@@ -31,7 +33,7 @@ jest.mock('./components/Annotation/annotationsPlugin', () => ({
   Markers: () => null,
 }));
 
-const tooltipCalls: Array<{ graphTooltip?: string; id?: string }> = [];
+const tooltipCalls: Array<{ graphTooltip?: string; pinningEnabled?: boolean; id?: string }> = [];
 const renderedCharts: string[] = [];
 
 jest.mock('@/components/UPlotChart', () => {
@@ -39,7 +41,7 @@ jest.mock('@/components/UPlotChart', () => {
   return {
     ...actual,
     __esModule: true,
-    tooltipPlugin: (options: { graphTooltip?: string; id?: string }) => {
+    tooltipPlugin: (options: { graphTooltip?: string; pinningEnabled?: boolean; id?: string }) => {
       tooltipCalls.push(options);
       return actual.tooltipPlugin(options);
     },
@@ -57,7 +59,7 @@ const baseMeta = {
   graphZoom: 'default',
 } as DashboardMeta;
 
-function setup() {
+function setup(wrapper?: React.ComponentType<React.PropsWithChildren>) {
   return render(
     <MemoryRouter>
       <Main
@@ -72,6 +74,7 @@ function setup() {
         annotations={[]}
       />
     </MemoryRouter>,
+    { wrapper },
   );
 }
 
@@ -80,6 +83,16 @@ describe('graphTooltip runtime propagation to timeseries charts', () => {
     tooltipCalls.length = 0;
     renderedCharts.length = 0;
     setGlobalState('dashboardMeta', { ...baseMeta, graphTooltip: 'default' });
+  });
+
+  it('keeps click-to-pin and the annotation footer available by default', () => {
+    setup();
+    expect(tooltipCalls.at(-1)?.pinningEnabled).toBe(true);
+  });
+
+  it('disables click-to-pin in shared charts so the annotation footer is not mounted', () => {
+    setup(({ children }) => <TooltipPinningContext.Provider value={false}>{children}</TooltipPinningContext.Provider>);
+    expect(tooltipCalls.at(-1)?.pinningEnabled).toBe(false);
   });
 
   it('rebuilds the chart with the new mode when dashboardMeta.graphTooltip changes at runtime', () => {
