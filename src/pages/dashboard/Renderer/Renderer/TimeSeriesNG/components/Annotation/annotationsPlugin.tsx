@@ -7,6 +7,7 @@ import { message, Popover, Space, Tag } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
+import EllipsisText from '@/components/EllipsisText';
 import { deleteAnnotations } from '@/services/dashboardV2';
 import { dateTimeFormat } from '@/utils/datetime/formatter';
 import type { DashboardAnnotation } from '@/pages/dashboard/types';
@@ -96,13 +97,13 @@ function Marker({
         </div>
       }
       content={
-        <div>
-          <div>{description}</div>
-          <div className='mt-2'>
+        <div className='max-w-[300px]'>
+          <EllipsisText text={description} />
+          <div className='mt-2 flex flex-wrap gap-2'>
             {_.map(tags, (item, idx) => {
               return (
-                <Tag color='green' key={item + idx}>
-                  {item}
+                <Tag color='green' key={item + idx} className='mr-0 max-w-full'>
+                  <EllipsisText text={item} />
                 </Tag>
               );
             })}
