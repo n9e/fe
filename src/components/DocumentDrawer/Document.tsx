@@ -32,7 +32,7 @@ export default function index(props: Props) {
   if (type === 'iframe' && IS_ENT) {
     realDocumentPath = realDocumentPath.replace('https://flashcat.cloud', '');
   }
-  // 非中文界面优先内嵌新官网 n9e.github.io 的对应页面
+  // 非中文界面优先内嵌新官网 n9e.io 的对应页面
   const n9eSiteDocUrl = type === 'iframe' && !IS_ENT && !isChineseLanguage(i18n.language) ? getN9eSiteDocUrl(documentPath) : undefined;
 
   useEffect(() => {

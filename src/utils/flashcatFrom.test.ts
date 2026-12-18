@@ -37,11 +37,12 @@ describe('withFlashcatFrom', () => {
     );
   });
 
-  it('appends from=v9-n9e-user to n9e.github.io links', () => {
-    expect(withFlashcatFrom('https://n9e.github.io/')).toBe('https://n9e.github.io/?from=v9-n9e-user');
-    expect(withFlashcatFrom('https://n9e.github.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe(
-      'https://n9e.github.io/docs/security/sso?onlyContent&theme=dark&from=v9-n9e-user#cas',
+  it('appends from=v9-n9e-user to n9e.io and legacy n9e.github.io links', () => {
+    expect(withFlashcatFrom('https://n9e.io/')).toBe('https://n9e.io/?from=v9-n9e-user');
+    expect(withFlashcatFrom('https://n9e.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe(
+      'https://n9e.io/docs/security/sso?onlyContent&theme=dark&from=v9-n9e-user#cas',
     );
+    expect(withFlashcatFrom('https://n9e.github.io/')).toBe('https://n9e.github.io/?from=v9-n9e-user');
   });
 
   it('keeps links that already carry a from param', () => {
@@ -64,12 +65,12 @@ describe('initFlashcatFrom', () => {
     expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/prologue/introduction/?from=n9e-user');
   });
 
-  it('redirects mapped docs to n9e.github.io for non-Chinese languages', () => {
+  it('redirects mapped docs to n9e.io for non-Chinese languages', () => {
     let language = 'en_US';
     initFlashcatFrom({ getLanguage: () => language });
     const link = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines_en/', dataset: {} as Record<string, string> };
     listeners.click({ target: { closest: () => link } });
-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
+    expect(link.href).toBe('https://n9e.io/docs/events/pipelines?from=v9-n9e-user');
 
     language = 'zh_CN';
     const zhLink = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/', dataset: {} as Record<string, string> };
@@ -83,7 +84,7 @@ describe('initFlashcatFrom', () => {
     const original = 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/';
     const link = { href: original, dataset: {} as Record<string, string> };
     listeners.click({ target: { closest: () => link } });
-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
+    expect(link.href).toBe('https://n9e.io/docs/events/pipelines?from=v9-n9e-user');
 
     language = 'zh_CN';
     listeners.click({ target: { closest: () => link } });
@@ -91,7 +92,7 @@ describe('initFlashcatFrom', () => {
 
     language = 'en_US';
     listeners.click({ target: { closest: () => link } });
-    expect(link.href).toBe('https://n9e.github.io/docs/events/pipelines?from=v9-n9e-user');
+    expect(link.href).toBe('https://n9e.io/docs/events/pipelines?from=v9-n9e-user');
   });
 
   it('treats an href updated by React as the new original', () => {
@@ -103,7 +104,7 @@ describe('initFlashcatFrom', () => {
     expect(link.href).toBe('https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usecase/subscribe/?from=n9e-user');
   });
 
-  it('does not redirect to n9e.github.io in ENT', () => {
+  it('does not redirect to n9e.io in ENT', () => {
     initFlashcatFrom({ getLanguage: () => 'en_US', isEnt: true });
     const link = { href: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/event-pipelines/', dataset: {} as Record<string, string> };
     listeners.click({ target: { closest: () => link } });
