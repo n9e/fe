@@ -25,6 +25,7 @@ import DownloadModal from 'plus:/components/LogDownload/DownloadModal';
 
 interface IProps {
   sqlVizType: string;
+  onSwitchToTimeseries: () => void;
   tableSelector: {
     antd: string;
     rgd: string;
@@ -219,14 +220,7 @@ export default function Table(props: IProps) {
                   optionType='button'
                   size='small'
                   value={sqlVizType}
-                  onChange={(e) => {
-                    form.setFields([
-                      {
-                        name: ['query', 'sqlVizType'],
-                        value: e.target.value,
-                      },
-                    ]);
-                  }}
+                  onChange={props.onSwitchToTimeseries}
                 />
               }
               optionsExtraRender={
@@ -351,14 +345,7 @@ export default function Table(props: IProps) {
                   optionType='button'
                   size='small'
                   value={sqlVizType}
-                  onChange={(e) => {
-                    form.setFields([
-                      {
-                        name: ['query', 'sqlVizType'],
-                        value: e.target.value,
-                      },
-                    ]);
-                  }}
+                  onChange={props.onSwitchToTimeseries}
                 />
               </div>
               <div className='flex justify-center'>
@@ -391,14 +378,7 @@ export default function Table(props: IProps) {
               optionType='button'
               size='small'
               value={sqlVizType}
-              onChange={(e) => {
-                form.setFields([
-                  {
-                    name: ['query', 'sqlVizType'],
-                    value: e.target.value,
-                  },
-                ]);
-              }}
+              onChange={props.onSwitchToTimeseries}
             />
           </div>
           <div className='flex justify-center'>
