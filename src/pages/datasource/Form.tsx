@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { message, Spin, Modal, Space } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 
 import { createGlobalState } from 'react-hooks-global-state';
 import PageLayout, { HelpLink } from '@/components/pageLayout';
@@ -35,6 +35,8 @@ export default function FormCpt() {
   const history = useHistory();
   const params = useParams<{ action: string; type: string; id: string }>();
   const { action } = params;
+  const { state } = useLocation<{ logGuide?: { type: string; initialValues: Record<string, any>; returnTo: { search: string; state: object } } }>();
+  const guide = action === 'add' && state?.logGuide?.type === params.type ? state.logGuide : undefined;
   const id = action === 'edit' ? params.id : undefined;
   const [type, setType] = useState(action === 'add' ? params.type : '');
   const [data, setData] = useState<any>();
@@ -90,6 +92,19 @@ export default function FormCpt() {
           }
         }
 
+        if (guide) {
+          if (dat?.verification?.state === 'force_saved_failed') {
+            message.warning(t('result.force_saved_failed'));
+          } else {
+            message.success(t('common:success.add'));
+          }
+          history.replace({
+            pathname: '/integrations',
+            search: guide.returnTo.search,
+            state: { ...guide.returnTo.state, savedSource: { id: resolvedId, type, name: values.name } },
+          });
+          return;
+        }
         if (resolvedId) {
           setResult({ id: resolvedId, name: values.name, verification: _.get(dat, 'verification') });
           return;
@@ -122,6 +137,7 @@ export default function FormCpt() {
 
   return (
     <PageLayout
+      showBack={!!guide}
       title={
         <Space>
           <BreadCrumb
@@ -146,7 +162,7 @@ export default function FormCpt() {
         ) : (
           <Form
             action={action}
-            data={data}
+            data={data ?? guide?.initialValues}
             onFinish={(values, clusterInstance) => {
               if (
                 (type === 'prometheus' && !values.cluster_name) ||
