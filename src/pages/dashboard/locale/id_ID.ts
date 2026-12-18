@@ -786,18 +786,19 @@ const id_ID = {
     invalidPanelType: 'Jenis grafik tidak valid',
     fullscreen: {
       parameters: {
-        tooltip: `Parameter URL bawaan:
-viewMode=fullscreen: masuk ke tampilan layar penuh.
-__show_header=true: tampilkan header dan pemilih waktu dalam layar penuh.
-__show_variables=true: tampilkan variabel dasbor dalam layar penuh.
-__readonly=true: jadikan layar penuh hanya-baca; menonaktifkan pengeditan, seret/ubah ukuran, dan pemberitahuan migrasi.
-__disable_fullscreen_exit=true: nonaktifkan petunjuk dan keluar dengan Esc.
-__disable_variables=region,host: nonaktifkan kontrol variabel dengan nama tersebut.
-__from=...&__to=...: atur rentang waktu global.
-__refresh=30: atur interval penyegaran otomatis dalam detik.
-__timezone=Asia/Shanghai: atur zona waktu.
-themeMode=light|dark: atur tema.
-__variable_value_fixed=true: pertahankan nilai variabel dari URL tanpa menggantinya dari penyimpanan lokal atau nilai default opsi.`,
+        title: 'Parameter URL layar penuh',
+        enter: 'Masuk ke layar penuh',
+        header: 'Tampilkan header dan pemilih waktu',
+        variables: 'Tampilkan variabel',
+        readonly: 'Hanya baca, tanpa pemindahan, perubahan ukuran, atau pemberitahuan migrasi',
+        disableExit: 'Nonaktifkan Esc dan petunjuk keluar',
+        disableVariables: 'Nonaktifkan pemilih variabel tertentu',
+        fixedValues: 'Pertahankan nilai variabel dari URL',
+        range: 'Atur rentang waktu global',
+        refresh: 'Segarkan setiap 30 detik',
+        timezone: 'Atur zona waktu',
+        theme: 'Pilih tema terang atau gelap',
+        iframeExit: 'Untuk keluar dari layar penuh di iframe, hapus viewMode=fullscreen dari URL',
       },
       notification: {
         esc: 'Tekan ESC untuk keluar dari layar penuh',

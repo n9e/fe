@@ -22,7 +22,7 @@ import _ from 'lodash';
 import moment from 'moment';
 import { useTranslation } from 'react-i18next';
 import { Button, Space, Dropdown, Menu, Input, Modal, message, Tooltip } from 'antd';
-import { RollbackOutlined, SettingOutlined, FullscreenOutlined, DownOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { RollbackOutlined, SettingOutlined, DownOutlined, ShareAltOutlined } from '@ant-design/icons';
 
 import { RefreshToolbar, TimeRangePickerWithRefresh, IRawTimeRange, timeRangeUnix } from '@/components/TimeRangePicker';
 import { GRAFANA_REFRESH_OPTIONS } from '@/components/TimeRangePicker/AutoRefresh';
@@ -32,6 +32,7 @@ import { getBusiGroupsDashboards } from '@/services/dashboardV2';
 import { AiButton } from '@/components/AiChatNG/FlashAiButton';
 import { getDashboardDetailPrompts } from '@/components/AiChatNG/recommend';
 
+import FullscreenButton from './FullscreenButton';
 import { useGlobalState } from '../globalState';
 import DashboardLinks from '../DashboardLinks';
 import { AddPanelIcon } from '../config';
@@ -190,8 +191,6 @@ export default function Title(props: IProps) {
       onTimezoneChange={setTimezone}
     />
   );
-
-  const fullscreenParametersTooltip = <div className='max-w-[520px] whitespace-pre-line'>{t('detail.fullscreen.parameters.tooltip')}</div>;
 
   useEffect(() => {
     // __public__: true 为公开仪表盘，公开仪表盘不需要获取分组下的仪表盘列表
@@ -433,16 +432,7 @@ export default function Title(props: IProps) {
                   />
                 </Tooltip>
               )}
-              <Tooltip
-                title={
-                  <>
-                    {dashboard.configs?.mode === 'iframe' && <div className='mb-2'>{t('embeddedDashboards:exitFullScreen_tip')}</div>}
-                    {fullscreenParametersTooltip}
-                  </>
-                }
-              >
-                <Button onClick={onToggleFullscreen} icon={<FullscreenOutlined />} />
-              </Tooltip>
+              <FullscreenButton iframe={dashboard.configs?.mode === 'iframe'} onClick={onToggleFullscreen} />
             </Space>
           </RefreshToolbar>
         </div>

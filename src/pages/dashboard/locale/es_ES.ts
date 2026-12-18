@@ -789,18 +789,19 @@ const es_ES = {
     invalidPanelType: 'Tipo de gráfico no válido',
     fullscreen: {
       parameters: {
-        tooltip: `Parámetros de URL integrados:
-viewMode=fullscreen: abrir la vista a pantalla completa.
-__show_header=true: mostrar el encabezado y el selector de tiempo a pantalla completa.
-__show_variables=true: mostrar las variables del dashboard a pantalla completa.
-__readonly=true: hacer que la pantalla completa sea de solo lectura; desactiva la edición, el arrastre/cambio de tamaño y los avisos de migración.
-__disable_fullscreen_exit=true: desactivar el aviso y la salida con Esc.
-__disable_variables=region,host: desactivar los controles de las variables indicadas.
-__from=...&__to=...: establecer el intervalo de tiempo global.
-__refresh=30: establecer el intervalo de actualización automática en segundos.
-__timezone=Asia/Shanghai: establecer la zona horaria.
-themeMode=light|dark: establecer el tema.
-__variable_value_fixed=true: conservar los valores de variables de la URL sin sustituirlos por el almacenamiento local ni por valores predeterminados.`,
+        title: 'Parámetros URL de pantalla completa',
+        enter: 'Entrar en pantalla completa',
+        header: 'Mostrar cabecera y selector de tiempo',
+        variables: 'Mostrar variables',
+        readonly: 'Solo lectura, sin mover, redimensionar ni mostrar avisos de migración',
+        disableExit: 'Desactivar Esc y su aviso',
+        disableVariables: 'Desactivar los selectores indicados',
+        fixedValues: 'Fijar los valores de la URL',
+        range: 'Definir el intervalo global',
+        refresh: 'Actualizar cada 30 segundos',
+        timezone: 'Definir la zona horaria',
+        theme: 'Elegir tema claro u oscuro',
+        iframeExit: 'Para salir de pantalla completa en un iframe, quita viewMode=fullscreen de la URL',
       },
       notification: {
         esc: 'Pulsa ESC para salir de la pantalla completa',

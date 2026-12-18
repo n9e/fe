@@ -865,18 +865,19 @@ const ja_JP = {
     invalidPanelType: '無効なチャートタイプ',
     fullscreen: {
       parameters: {
-        tooltip: `組み込み URL パラメータ：
-viewMode=fullscreen：全画面表示にします。
-__show_header=true：全画面でヘッダーと時間選択を表示します。
-__show_variables=true：全画面でダッシュボード変数を表示します。
-__readonly=true：全画面を読み取り専用にし、編集、ドラッグ/リサイズ、移行通知を無効にします。
-__disable_fullscreen_exit=true：「ESC で終了」のヒントと Esc による終了を無効にします。
-__disable_variables=region,host：指定した名前の変数コントロールを無効にします。
-__from=...&__to=...：グローバルな時間範囲を設定します。
-__refresh=30：自動更新間隔を秒単位で設定します。
-__timezone=Asia/Shanghai：タイムゾーンを設定します。
-themeMode=light|dark：テーマを設定します。
-__variable_value_fixed=true：ローカルストレージや選択肢の既定値で置き換えず、URL の変数値を保持します。`,
+        title: '全画面表示の URL パラメータ',
+        enter: '全画面表示にする',
+        header: 'ヘッダーと時間選択を表示',
+        variables: '変数欄を表示',
+        readonly: '読み取り専用（移動・サイズ変更・移行通知なし）',
+        disableExit: 'Esc での終了と案内を無効化',
+        disableVariables: '指定した変数の選択を無効化',
+        fixedValues: 'URL の変数値を固定',
+        range: '全体の時間範囲を設定',
+        refresh: '30 秒ごとに更新',
+        timezone: 'タイムゾーンを設定',
+        theme: 'ライト・ダークを切り替え',
+        iframeExit: 'iframe の全画面表示を終了するには URL から viewMode=fullscreen を削除してください',
       },
       notification: {
         esc: '全画面モードを終了するにはESCキーを押してください',
