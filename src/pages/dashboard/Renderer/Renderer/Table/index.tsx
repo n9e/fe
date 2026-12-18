@@ -334,7 +334,7 @@ function TableCpt(props: IProps, ref: any) {
             }
             return <Cell {...textObj} panel={values} record={record} />;
           },
-          ...getColumnSearchProps(['metric', key]),
+          ...getColumnSearchProps(key === 'value' ? ['text'] : ['metric', key]),
         };
       });
     }
