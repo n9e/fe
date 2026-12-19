@@ -44,6 +44,12 @@ jest.mock('../Renderer/Text', () => ({
 }));
 jest.mock('../Renderer/Iframe', () => ({ __esModule: true, default: () => null }));
 jest.mock('../Renderer/AiButton', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/Pie', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/Hexbin', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/BarGauge', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/Gauge', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/Heatmap', () => ({ __esModule: true, default: () => null }));
+jest.mock('../Renderer/BarChart', () => ({ __esModule: true, default: () => null }));
 
 describe('panel chart adapters', () => {
   it('passes annotations, time range and theme props to the timeseries renderer', () => {

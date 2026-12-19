@@ -114,6 +114,58 @@ test('text panel renders its body before the query state is loaded', () => {
   expect(screen.queryByTestId('panel-loading-bar')).not.toBeInTheDocument();
 });
 
+test('an error preparing one panel leaves the neighboring panel usable', () => {
+  const panel = (id: string, broken: boolean) => {
+    const values: IPanel = {
+      id,
+      type: 'text',
+      name: id,
+      description: '',
+      layout: { h: 4, w: 12, x: 0, y: 0, i: id },
+      targets: [],
+      custom: { content: id + ' content' },
+      options: {},
+      overrides: [],
+    };
+    if (broken)
+      Object.defineProperty(values, 'options', {
+        enumerable: true,
+        get() {
+          throw new Error('invalid panel options');
+        },
+      });
+    return (
+      <Main
+        id={id}
+        inViewPort
+        panelWidth={400}
+        values={values}
+        annotations={[]}
+        controllersVisible={false}
+        queryResult={queryResult}
+        containerEleRef={{ current: null }}
+        time={time}
+        inspect={false}
+        setInspect={jest.fn()}
+        setViewModalVisible={jest.fn()}
+      />
+    );
+  };
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    renderWithDashboardRuntime(
+      <>
+        {panel('broken', true)}
+        {panel('healthy', false)}
+      </>,
+    );
+    expect(screen.getByTestId('panel-error-icon')).toBeInTheDocument();
+    expect(screen.getByText('healthy content')).toBeInTheDocument();
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
 test('Inspect Panel JSON preserves configured color tokens', () => {
   const values: IPanel = {
     id: 'builtin-colors-panel',

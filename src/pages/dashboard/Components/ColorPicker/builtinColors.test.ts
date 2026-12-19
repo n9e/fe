@@ -108,3 +108,24 @@ describe('builtin dashboard colors', () => {
     expect(resolved.overrides[0].properties.valueMappings).toEqual([malformedMapping]);
   });
 });
+
+it.each([false, true])('normalizes historical threshold wrappers without mutating the dashboard (dark %s)', (dark) => {
+  const steps = [
+    { type: 'base', color: '#ff0000', value: null },
+    { color: '#00ff00', value: 1 },
+  ];
+  const thresholds = { mode: 'absolute', steps: { steps } };
+  const panel = { options: { thresholds, xThresholds: thresholds }, overrides: [{ properties: { thresholds } }] } as unknown as IPanel;
+  const result = resolvePanelColors(panel, dark);
+  expect(result.options.thresholds?.steps).toEqual(steps);
+  expect(result.options.xThresholds?.steps).toEqual(steps);
+  expect(result.overrides[0].properties.thresholds).toEqual({ mode: 'absolute', steps });
+  expect(resolvePanelColors(result, dark)).toEqual(result);
+  expect(panel.options.thresholds?.steps).toEqual({ steps });
+});
+it('isolates malformed steps while preserving valid siblings', () => {
+  const panel = { options: { thresholds: { steps: { unexpected: true } }, xThresholds: { steps: [null, { color: '#123456', value: 3 }] } }, overrides: [] } as unknown as IPanel;
+  const result = resolvePanelColors(panel, false);
+  expect(result.options.thresholds?.steps).toEqual([]);
+  expect(result.options.xThresholds?.steps).toEqual([{ color: '#123456', value: 3 }]);
+});
