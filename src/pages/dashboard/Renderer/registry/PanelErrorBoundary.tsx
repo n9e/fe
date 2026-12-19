@@ -2,6 +2,7 @@ import React from 'react';
 
 interface Props {
   children: React.ReactNode;
+  fallback?: React.ReactNode;
   /** 变化时清除已捕获的错误，用于面板切换或类型变更后重新渲染 */
   resetKey?: string;
   /** 将渲染错误交给面板标题栏统一展示。 */
@@ -39,7 +40,7 @@ export default class PanelErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.error) {
-      return null;
+      return this.props.fallback ?? null;
     }
     return <React.Fragment key={this.state.attempt}>{this.props.children}</React.Fragment>;
   }
