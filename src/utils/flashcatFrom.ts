@@ -9,6 +9,7 @@ const FROM_VALUE_BY_HOST: Record<string, string> = {
   'console.flashcat.cloud': 'n9e-user',
   'flashduty.com': 'n9e-user',
   'www.flashduty.com': 'n9e-user',
+  'n9e.io': 'v9-n9e-user',
   'n9e.github.io': 'v9-n9e-user',
 };
 
@@ -44,7 +45,7 @@ export function initFlashcatFrom({ getLanguage, isEnt = false }: InitFlashcatFro
   const rewriteLink = (e: Event) => {
     const target = e.target as Element | null;
     if (!target || typeof target.closest !== 'function') return;
-    const link = target.closest('a[href*="flashcat.cloud"], a[href*="flashduty.com"], a[href*="n9e.github.io"]') as HTMLAnchorElement | null;
+    const link = target.closest('a[href*="flashcat.cloud"], a[href*="flashduty.com"], a[href*="n9e.io"], a[href*="n9e.github.io"]') as HTMLAnchorElement | null;
     if (link) {
       // 始终基于原始地址改写，切换语言后再次点击能恢复；href 若已被 React 更新则以新值为原始地址
       const { fromOriginalHref, fromRewrittenHref } = link.dataset;

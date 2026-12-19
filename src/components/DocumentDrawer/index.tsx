@@ -43,7 +43,7 @@ function index(props: Props & ModalWrapProps) {
   if (type === 'iframe' && IS_ENT) {
     realDocumentPath = realDocumentPath.replace('https://flashcat.cloud', '');
   }
-  // 非中文界面优先内嵌新官网 n9e.github.io 的对应页面（自带锚点，旧的中文锚点不再适用）
+  // 非中文界面优先内嵌新官网 n9e.io 的对应页面（自带锚点，旧的中文锚点不再适用）
   const n9eSiteDocUrl = type === 'iframe' && !IS_ENT && !isChineseLanguage(language) ? getN9eSiteDocUrl(documentPath) : undefined;
 
   useEffect(() => {

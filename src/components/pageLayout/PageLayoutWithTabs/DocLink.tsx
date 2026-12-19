@@ -24,7 +24,7 @@ export function getProductDocumentLink({ productDocLink, doc, siteDocumentUrl }:
 
 export function getProductDocumentHref(pageDocumentUrl: string, isEnt = IS_ENT, language = i18next.language) {
   if (isEnt) return pageDocumentUrl.replace('https://flashcat.cloud', '');
-  // 非中文界面优先跳转夜莺新官网 n9e.github.io 的对应页面，找不到再用 flashcat.cloud 的多语言文档
+  // 非中文界面优先跳转夜莺新官网 n9e.io 的对应页面，找不到再用 flashcat.cloud 的多语言文档
   const n9eSiteDocUrl = !language || isChineseLanguage(language) ? undefined : getN9eSiteDocUrl(pageDocumentUrl);
   return n9eSiteDocUrl ? withFlashcatFrom(n9eSiteDocUrl) : localizeDocUrl(pageDocumentUrl, language);
 }

@@ -14,24 +14,24 @@ describe('isChineseLanguage', () => {
 
 describe('getN9eSiteDocUrl', () => {
   it('maps flashcat.cloud docs with or without trailing slash and language suffix', () => {
-    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines/`)).toBe('https://n9e.github.io/docs/events/pipelines');
-    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines`)).toBe('https://n9e.github.io/docs/events/pipelines');
-    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines_en/`)).toBe('https://n9e.github.io/docs/events/pipelines');
+    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines/`)).toBe('https://n9e.io/docs/events/pipelines');
+    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines`)).toBe('https://n9e.io/docs/events/pipelines');
+    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/event-pipelines_en/`)).toBe('https://n9e.io/docs/events/pipelines');
   });
 
   it('keeps the mapped anchor and drops query/hash of the old url', () => {
     expect(getN9eSiteDocUrl('https://flashcat.cloud/docs/content/flashcat/log/discover/what-is-sql-mode-in-ck-discover/?x=1#2-时间宏')).toBe(
-      'https://n9e.github.io/docs/data/clickhouse-doris-iotdb#clickhouse',
+      'https://n9e.io/docs/data/clickhouse-doris-iotdb#clickhouse',
     );
   });
 
   it('maps relative /docs/content paths', () => {
-    expect(getN9eSiteDocUrl('/docs/content/flashcat/log/discover/loki-log-query/')).toBe('https://n9e.github.io/docs/data/loki-victorialogs#querying-logql-and-logsql');
+    expect(getN9eSiteDocUrl('/docs/content/flashcat/log/discover/loki-log-query/')).toBe('https://n9e.io/docs/data/loki-victorialogs#querying-logql-and-logsql');
   });
 
   it('maps notify channel docs by ident', () => {
-    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/notify-channel/dingtalk/`)).toBe('https://n9e.github.io/docs/notifications/dingtalk-feishu-wecom');
-    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/notify-channel/callback/`)).toBe('https://n9e.github.io/docs/notifications/callback');
+    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/notify-channel/dingtalk/`)).toBe('https://n9e.io/docs/notifications/dingtalk-feishu-wecom');
+    expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/notify-channel/callback/`)).toBe('https://n9e.io/docs/notifications/callback');
     expect(getN9eSiteDocUrl(`${NV}/usage/alert-notify/notify-channel/unknown-ident/`)).toBeUndefined();
   });
 
@@ -45,7 +45,7 @@ describe('getN9eSiteDocUrl', () => {
 
 describe('getN9eSiteEmbedSrc', () => {
   it('appends embed params before the hash', () => {
-    expect(getN9eSiteEmbedSrc('https://n9e.github.io/docs/events/pipelines', true)).toBe('https://n9e.github.io/docs/events/pipelines?onlyContent&theme=dark');
-    expect(getN9eSiteEmbedSrc('https://n9e.github.io/docs/security/sso#cas', false)).toBe('https://n9e.github.io/docs/security/sso?onlyContent&theme=light#cas');
+    expect(getN9eSiteEmbedSrc('https://n9e.io/docs/events/pipelines', true)).toBe('https://n9e.io/docs/events/pipelines?onlyContent&theme=dark');
+    expect(getN9eSiteEmbedSrc('https://n9e.io/docs/security/sso#cas', false)).toBe('https://n9e.io/docs/security/sso?onlyContent&theme=light#cas');
   });
 });
