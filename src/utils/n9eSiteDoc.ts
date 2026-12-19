@@ -1,6 +1,6 @@
-// 夜莺新官网 n9e.github.io 目前只有英文文档；非中文界面内嵌（iframe）文档时，
+// 非中文界面内嵌（iframe）文档时，优先指向夜莺官网 n9e.io，
 // 把 flashcat.cloud 上的旧文档地址映射到新官网的对应页面。映射不到的保持旧地址。
-export const N9E_SITE_ORIGIN = 'https://n9e.github.io';
+export const N9E_SITE_ORIGIN = 'https://n9e.io';
 
 const NV = '/docs/content/flashcat-monitor/nightingale-v9';
 const LOG_DISCOVER = '/docs/content/flashcat/log/discover';
