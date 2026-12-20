@@ -1,4 +1,5 @@
 const ja_JP = {
+  invalidMetricSource: 'データソースを特定できません。リンクとアクセス権を確認してください。',
   title: 'エクスプローラー',
   log_title: 'ログエクスプローラー',
   add_btn: 'クエリパネルを追加',

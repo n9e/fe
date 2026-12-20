@@ -1,4 +1,5 @@
 const ko_KR = {
+  invalidMetricSource: '데이터 소스를 확인할 수 없습니다. 링크와 접근 권한을 확인하세요.',
   title: '즉시 쿼리',
   log_title: '로그 검색',
   add_btn: '조회 패널 추가',

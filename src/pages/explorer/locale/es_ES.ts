@@ -1,4 +1,5 @@
 const es_ES = {
+  invalidMetricSource: 'No se puede identificar la fuente de datos. Comprueba el enlace y tus permisos.',
   title: 'Consulta instantánea',
   log_title: 'Búsqueda de logs',
   add_btn: 'Añadir un panel de consulta',

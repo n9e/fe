@@ -1,4 +1,5 @@
 const zh_CN = {
+  invalidMetricSource: '无法确认链接中的数据源，请检查链接或数据源访问权限。',
   title: '即时查询',
   log_title: '日志检索',
   add_btn: '新增一个查询面板',

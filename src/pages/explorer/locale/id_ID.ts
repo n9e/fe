@@ -1,4 +1,5 @@
 const id_ID = {
+  invalidMetricSource: 'Sumber data tidak dapat ditentukan. Periksa tautan dan izin akses Anda.',
   title: 'Kueri instan',
   log_title: 'Pencarian log',
   add_btn: 'Tambah panel kueri',

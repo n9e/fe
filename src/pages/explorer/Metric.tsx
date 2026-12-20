@@ -15,7 +15,7 @@
  *
  */
 import React, { useState } from 'react';
-import { Button } from 'antd';
+import { Alert, Button } from 'antd';
 import { LineChartOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
@@ -25,11 +25,14 @@ import { useExplorerDatasources } from '@/components/ExplorerDatasourceGuide';
 import { useAiChatContext } from '@/components/AiChatNG';
 import { IS_ENT } from '@/utils/constant';
 
+import { useLocation } from 'react-router-dom';
+import { metricSource } from './metricSource';
 import Explorer from './Explorer';
 import './index.less';
 
 export default function MetricExplorerPage() {
   const { t } = useTranslation('explorer');
+  const { search } = useLocation();
   const { guide, datasources } = useExplorerDatasources('metric');
   const { queryPageFrom, closeAiChat } = useAiChatContext();
   const [panels, setPanels] = useState([
@@ -45,7 +48,16 @@ export default function MetricExplorerPage() {
   };
   if (guide) return <PageLayout {...pageProps}>{guide}</PageLayout>;
 
-  const defaultCate = datasources.some((source) => source.plugin_type === 'prometheus') ? 'prometheus' : datasources[0].plugin_type;
+  const requested = metricSource(search, datasources);
+  if (requested === null)
+    return (
+      <PageLayout {...pageProps}>
+        <div className='p-4'>
+          <Alert type='warning' showIcon message={t('invalidMetricSource')} />
+        </div>
+      </PageLayout>
+    );
+  const defaultCate = requested || (datasources.some((source) => source.plugin_type === 'prometheus') ? 'prometheus' : datasources[0].plugin_type);
   return (
     <PageLayout {...pageProps}>
       <div className='n9e'>
@@ -53,7 +65,10 @@ export default function MetricExplorerPage() {
           <div className='flex-1 min-w-0 h-full best-looking-scroll'>
             {_.map(panels, (panel, idx) => {
               return (
-                <div key={panel.uuid} className='bg-fc-100 fc-border rounded-lg p-4 mb-4 relative flex'>
+                <div
+                  key={requested ? panel.uuid + ':' + new URLSearchParams(search).get('data_source_id') : panel.uuid}
+                  className='bg-fc-100 fc-border rounded-lg p-4 mb-4 relative flex'
+                >
                   <Explorer tabKey={panel.uuid} type='metric' defaultCate={defaultCate} panelIdx={idx} />
                   {panels.length > 1 && (
                     <CloseCircleOutlined
