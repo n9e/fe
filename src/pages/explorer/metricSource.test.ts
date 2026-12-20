@@ -37,3 +37,20 @@ test('probe fallback stays on the selected signal and task', () => {
   ])
     expect(metricSource(invalid, sources)).toBe(null);
 });
+
+test('T14.02 event and explicit drilldown cannot both control the panel', () => {
+  const sources = [{ id: 6, plugin_type: 'prometheus' }];
+  expect(metricSource('?__event_id=123', sources)).toBe(undefined);
+  for (const query of ['data_source_id=6&__event_id=123', 'data_source_id=6&prom_ql=up&__event_id=123', '__event_id=&data_source_id=6'])
+    expect(metricSource('?' + query, sources)).toBe(null);
+});
+
+test('T14.01 probe fallback uses one exact source and protocol selector', () => {
+  const sources = [{ id: 6, plugin_type: 'prometheus' }];
+  const metric = 'net_response_probe_result_code';
+  const query = 'last_over_time(' + metric + '{probe_name="n",probe_busigroup="g",protocol="tcp"}[10m])';
+  const url = (q: string) => '?data_source_id=6&probe_signal=' + metric + '&prom_ql=' + encodeURIComponent(q);
+  for (const q of [query, query.replace('tcp', 'udp')]) expect(metricSource(url(q), sources)).toBe('prometheus');
+  for (const q of [query.replace('tcp', 'http'), query + ' or last_over_time(other{}[10m])', query.replace('protocol', 'other'), query.replace('probe_name=', 'probe_name=~')])
+    expect(metricSource(url(q), sources)).toBe(null);
+});

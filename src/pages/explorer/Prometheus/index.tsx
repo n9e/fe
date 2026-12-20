@@ -3,7 +3,9 @@ import { useLocation, useHistory } from 'react-router-dom';
 import queryString from 'query-string';
 import moment from 'moment';
 import _ from 'lodash';
-import { Space } from 'antd';
+import { Space, Alert } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { CommonStateContext } from '@/App';
 import { FormInstance } from 'antd/lib/form/Form';
 
 import { SIZE } from '@/utils/constant';
@@ -13,6 +15,7 @@ import { IRawTimeRange, timeRangeUnix, isMathString } from '@/components/TimeRan
 import { getHistoryEventsById } from '@/services/warning';
 
 import { queryStringOptions } from '../constants';
+import { metricSource } from '../metricSource';
 import ProbeBanner from '../components/ProbeBanner';
 import HistoricalRecords, { setLocalQueryHistory } from './HistoricalRecords';
 import { usePrometheusAiDock } from './aiDock';
@@ -79,21 +82,44 @@ export default function Prometheus(props: IProps) {
     onTakeOver: () => setProbeBannerVisible(false),
   });
 
+  const { t } = useTranslation('explorer');
+  const { datasourceList } = React.useContext(CommonStateContext);
+  const [invalidEvent, setInvalidEvent] = useState(false);
+  const sources = React.useRef(datasourceList);
+  sources.current = datasourceList;
+  const explicit = new URLSearchParams(search).has('data_source_id');
+  const eventId = new URLSearchParams(search).get('__event_id');
   useEffect(() => {
-    if (query.__event_id) {
-      getHistoryEventsById(_.toNumber(query.__event_id)).then((res) => {
-        const dat = res.dat;
-        if (dat.cate === 'prometheus') {
-          form.setFieldsValue({
-            datasourceValue: dat.datasource_id,
-          });
-          setPromql(dat.prom_ql);
-        }
-      });
-    } else {
+    setInvalidEvent(false);
+    if (!eventId || defaultPromQL || explicit) {
       setPromql(defaultPromQL);
+      return;
     }
-  }, [query.__event_id, defaultPromQL]);
+    let current = true;
+    const original = form.getFieldValue?.('datasourceValue');
+    const active = () => current && form.getFieldValue?.('datasourceValue') === original;
+    getHistoryEventsById(Number(eventId))
+      .then(({ dat }) => {
+        if (!active()) return;
+        if (
+          dat?.cate !== 'prometheus' ||
+          !dat.prom_ql?.trim() ||
+          !Number.isSafeInteger(dat.datasource_id) ||
+          metricSource('?data_source_id=' + dat.datasource_id, sources.current || []) !== 'prometheus'
+        ) {
+          setInvalidEvent(true);
+          return;
+        }
+        form.setFieldsValue({ datasourceValue: dat.datasource_id });
+        setPromql(dat.prom_ql);
+      })
+      .catch(() => {
+        if (active()) setInvalidEvent(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [eventId, defaultPromQL, form, explicit]);
 
   useEffect(() => {
     const initialTime = externalRange ?? defaultTime;
@@ -115,6 +141,7 @@ export default function Prometheus(props: IProps) {
     }
   }, [externalRange]);
 
+  if (invalidEvent) return <Alert type='warning' showIcon message={t('invalidMetricSource')} />;
   return (
     <TooltipPinningContext.Provider value={false}>
       <PromGraph
