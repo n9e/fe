@@ -153,14 +153,24 @@ test('an error preparing one panel leaves the neighboring panel usable', () => {
   };
   const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    renderWithDashboardRuntime(
+    const view = renderWithDashboardRuntime(
       <>
         {panel('broken', true)}
         {panel('healthy', false)}
       </>,
     );
     expect(screen.getByTestId('panel-error-icon')).toBeInTheDocument();
-    expect(screen.getByText('healthy content')).toBeInTheDocument();
+    const neighbor = screen.getByText('healthy content');
+    // Correcting options on the same panel must work without a new query revision.
+    view.rerender(
+      <>
+        {panel('broken', false)}
+        {panel('healthy', false)}
+      </>,
+    );
+    expect(screen.queryByTestId('panel-error-icon')).not.toBeInTheDocument();
+    expect(screen.getByText('broken content')).toBeInTheDocument();
+    expect(screen.getByText('healthy content')).toBe(neighbor);
   } finally {
     consoleError.mockRestore();
   }

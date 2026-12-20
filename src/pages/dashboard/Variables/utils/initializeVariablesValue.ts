@@ -24,7 +24,17 @@ export default function initializeVariablesValue(
 ) {
   const { dashboardId, persistState = true } = params;
 
+  // Some imported dashboards specify only the query category. In a drilldown
+  // the URL must explicitly bind the one compatible dashboard variable.
+  const sources = variables.filter((v) => v.type === 'datasource' && v.definition === 'prometheus');
+  const sourceName = sources.length === 1 ? sources[0].name : '';
+  const selected = queryParams[sourceName];
+  const linked = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(sourceName) && typeof selected === 'string' && /^[1-9]\d*$/.test(selected) && Number.isSafeInteger(Number(selected));
+
   return _.map(variables, (variablesItem) => {
+    if (linked && variablesItem.type === 'query' && variablesItem.datasource?.cate === 'prometheus' && variablesItem.datasource.value === undefined) {
+      variablesItem = { ...variablesItem, datasource: { ...variablesItem.datasource, value: '${' + sourceName + '}' } };
+    }
     if (variablesItem.type === 'constant') return variablesItem;
     const variableName = variablesItem.name;
     const isTextbox = variablesItem.type === 'textbox';
