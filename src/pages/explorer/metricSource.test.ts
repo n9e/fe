@@ -23,3 +23,17 @@ test('do not mount an explorer panel for an unresolved, inaccessible or mismatch
   ])
     expect(metricSource(search, sources)).toBe(null);
 });
+
+test('probe fallback stays on the selected signal and task', () => {
+  const sources = [{ id: 6, plugin_type: 'prometheus' }];
+  const query = 'last_over_time(cdn_dns_request{probe_busigroup="g",probe_name="p"}[10m])';
+  const url = '?data_source_id=6&probe_signal=cdn_dns_request&prom_ql=' + encodeURIComponent(query);
+  expect(metricSource(url, sources)).toBe('prometheus');
+  for (const invalid of [
+    url + '&probe_signal=cdn_dns_request',
+    url.replace('cdn_dns_request', 'ping_probe_result_code'),
+    url.replace('probe_busigroup', 'other'),
+    '?probe_signal=cdn_dns_request',
+  ])
+    expect(metricSource(invalid, sources)).toBe(null);
+});
