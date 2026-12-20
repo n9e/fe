@@ -9,6 +9,9 @@ test('do not mount an explorer panel for an unresolved, inaccessible or mismatch
   expect(metricSource('', sources)).toBe(undefined);
   expect(metricSource('?data_source_id=6&prom_ql=up', sources)).toBe('prometheus');
   for (const search of [
+    '?data_source_id=6&prom_ql=',
+    '?data_source_id=6&prom_ql=up&prom_ql=down',
+    '?data_source_id=6&prom_ql=up%7Bprobe_name%3D%22%24probe_name%22%7D',
     '?prom_ql=up',
     '?data_source_id=$datasource_id',
     '?data_source_id=0',

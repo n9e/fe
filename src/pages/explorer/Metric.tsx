@@ -66,7 +66,7 @@ export default function MetricExplorerPage() {
             {_.map(panels, (panel, idx) => {
               return (
                 <div
-                  key={requested ? panel.uuid + ':' + new URLSearchParams(search).get('data_source_id') : panel.uuid}
+                  key={requested ? panel.uuid + ':' + new URLSearchParams(search).get('data_source_id') + ':' + (new URLSearchParams(search).get('prom_ql') || '') : panel.uuid}
                   className='bg-fc-100 fc-border rounded-lg p-4 mb-4 relative flex'
                 >
                   <Explorer tabKey={panel.uuid} type='metric' defaultCate={defaultCate} panelIdx={idx} />

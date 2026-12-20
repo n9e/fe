@@ -7,6 +7,7 @@ export function metricSource(search: string, sources: { id: number; plugin_type?
   const source = sources.find((item) => item.id === Number(ids[0]));
   const categories = params.getAll('data_source_name');
   if (!source?.plugin_type || source.status === 'disabled' || categories.length > 1 || (categories.length && categories[0] !== source.plugin_type)) return null;
-  if (params.has('prom_ql') && source.plugin_type !== 'prometheus') return null;
+  const queries = params.getAll('prom_ql');
+  if (queries.length && (queries.length !== 1 || !queries[0].trim() || /\$(?:[A-Za-z_]|\{)/.test(queries[0]) || source.plugin_type !== 'prometheus')) return null;
   return source.plugin_type;
 }
