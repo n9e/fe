@@ -1,4 +1,5 @@
 const zh_HK = {
+  invalidMetricSource: '無法確認連結中的資料來源，請檢查連結或資料來源存取權限。',
   title: '日誌檢索',
   log_title: '日誌檢索',
   add_btn: '新增一個查詢面板',

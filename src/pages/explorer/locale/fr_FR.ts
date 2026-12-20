@@ -1,4 +1,5 @@
 const fr_FR = {
+  invalidMetricSource: 'Source de données introuvable. Vérifiez le lien et vos autorisations.',
   title: 'Requête instantanée',
   log_title: 'Recherche dans les journaux',
   add_btn: 'Ajouter un panneau de requête',
