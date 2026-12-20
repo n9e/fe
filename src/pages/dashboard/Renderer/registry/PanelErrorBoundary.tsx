@@ -5,6 +5,8 @@ interface Props {
   fallback?: React.ReactNode;
   /** 变化时清除已捕获的错误，用于面板切换或类型变更后重新渲染 */
   resetKey?: string;
+  /** 同一面板替换配置后允许恢复，不必等待查询刷新。 */
+  resetConfig?: object;
   /** 将渲染错误交给面板标题栏统一展示。 */
   onError?: (error?: Error) => void;
 }
@@ -27,8 +29,8 @@ export default class PanelErrorBoundary extends React.Component<Props, State> {
     return { error };
   }
 
-  componentDidUpdate(prevProps: Props) {
-    if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
+  componentDidUpdate(prevProps: Props, prevState: State) {
+    if (prevState.error && this.state.error && (prevProps.resetKey !== this.props.resetKey || prevProps.resetConfig !== this.props.resetConfig)) {
       this.props.onError?.(undefined);
       this.setState({ error: undefined, attempt: this.state.attempt + 1 });
     }

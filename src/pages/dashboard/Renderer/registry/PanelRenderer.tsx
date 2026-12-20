@@ -25,7 +25,7 @@ export default function PanelRenderer({ type, onError, ...chartProps }: PanelCha
   const Chart = definition.chart;
 
   return (
-    <PanelErrorBoundary resetKey={`${chartProps.values.id}:${type}:${chartProps.dataRevision ?? 0}`} onError={onError}>
+    <PanelErrorBoundary resetConfig={chartProps.values} resetKey={`${chartProps.values.id}:${type}:${chartProps.dataRevision ?? 0}`} onError={onError}>
       <Chart {...chartProps} />
     </PanelErrorBoundary>
   );

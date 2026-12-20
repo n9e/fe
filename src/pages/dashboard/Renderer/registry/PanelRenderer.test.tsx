@@ -57,6 +57,21 @@ describe('PanelRenderer', () => {
     expect(screen.queryByTestId('panel-render-error')).not.toBeInTheDocument();
   });
 
+  it('recovers on a replacement configuration at the same data revision', () => {
+    const props = createPanelChartProps({ dataRevision: 1 });
+    function Chart({ values }: PanelChartProps) {
+      if (values === props.values) throw new Error('incompatible options');
+      return <div data-testid='fixed-panel' />;
+    }
+    getPanelTypeDefinitionMock.mockReturnValue({ chart: Chart });
+    const onError = jest.fn();
+    const view = render(<PanelRenderer type='pie' {...props} onError={onError} />);
+    expect(screen.queryByTestId('fixed-panel')).not.toBeInTheDocument();
+    view.rerender(<PanelRenderer type='pie' {...props} values={{ ...props.values }} onError={onError} />);
+    expect(screen.getByTestId('fixed-panel')).toBeInTheDocument();
+    expect(onError).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('renders the chart again after a data revision change clears the captured error', () => {
     function Chart({ dataRevision }: PanelChartProps) {
       if (dataRevision === 1) {

@@ -546,7 +546,11 @@ function PanelContent(
 // Keep configuration and header errors local too, before PanelRenderer mounts.
 function Panel(props: React.ComponentProps<typeof PanelContent>) {
   return (
-    <PanelErrorBoundary fallback={<PanelErrorIcon label={props.values.name} />} resetKey={JSON.stringify([props.values.id, props.values.type, props.queryResult.revision])}>
+    <PanelErrorBoundary
+      fallback={<PanelErrorIcon label={props.values.name} />}
+      resetConfig={props.values}
+      resetKey={JSON.stringify([props.values.id, props.values.type, props.queryResult.revision])}
+    >
       <PanelContent {...props} />
     </PanelErrorBoundary>
   );
@@ -565,5 +569,11 @@ export default React.memo(Panel, (prevProps, nextProps) => {
     'setInspect',
     'setViewModalVisible',
   ];
-  return _.isEqual(_.omit(prevProps, omitKeys), _.omit(nextProps, omitKeys));
+  try {
+    return _.isEqual(_.omit(prevProps, omitKeys), _.omit(nextProps, omitKeys));
+  } catch {
+    // Comparing a broken previous config runs outside the panel error boundary.
+    // Render the replacement inside the boundary so the panel can recover.
+    return false;
+  }
 });

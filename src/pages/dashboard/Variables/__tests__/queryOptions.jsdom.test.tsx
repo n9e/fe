@@ -625,3 +625,16 @@ test.each(['query', 'custom'] as const)('%s 同次关闭 All 和 Multi 后保存
   fireEvent.click(screen.getByRole('switch', { name: 'var.multi' }));
   expect(await screen.findByRole('switch', { name: 'var.allOption' })).toHaveAttribute('aria-checked', 'false');
 });
+
+test('a VM instance query inherits only an unambiguous Prometheus link without mutating the imported board', () => {
+  const source = { name: 'prom', type: 'datasource', definition: 'prometheus' } as IVariable;
+  const instance = { name: 'instance', type: 'query', definition: 'label_values(vm_app_version, instance)', datasource: { cate: 'prometheus' } } as IVariable;
+  const run = (vars: IVariable[], id?: string) => initializeVariablesValue(vars, { prom: id }, { dashboardId: 1, persistState: false })[0].datasource.value;
+  expect(run([instance, source], '849')).toBe('${prom}');
+  expect(instance.datasource.value).toBeUndefined();
+  expect(run([instance, source])).toBeUndefined();
+  expect(run([instance, source], '0')).toBeUndefined();
+  expect(run([instance, source, { ...source, name: 'second' }], '849')).toBeUndefined();
+  expect(run([instance, { ...source, definition: 'mysql' }], '849')).toBeUndefined();
+  expect(run([{ ...instance, datasource: { ...instance.datasource, value: 7 } }, source], '849')).toBe(7);
+});
