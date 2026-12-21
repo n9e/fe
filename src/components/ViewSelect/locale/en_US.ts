@@ -1,4 +1,5 @@
 const en_US = {
+  rule_view_unavailable: 'View not applied. A business group or data source was deleted or is inaccessible.',
   tip: 'Currently, the view feature only supports Prometheus, Doris, and GCM data sources',
   placeholder: 'Filter views',
   save_new: 'Save as new view',

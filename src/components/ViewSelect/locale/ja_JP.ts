@@ -1,4 +1,5 @@
 const ja_JP = {
+  rule_view_unavailable: 'ビジネスグループまたはデータソースが削除されたか、アクセス権がないため、ビューを適用できません。',
   tip: '現在、ビュー機能は Prometheus と Doris のデータソースのみをサポートしています',
   placeholder: 'ビューを絞り込む',
   save_new: '新規ビューとして保存',

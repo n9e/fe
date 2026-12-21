@@ -17,6 +17,7 @@
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React, { useState, useEffect, useContext } from 'react';
 import { Button, Input, Tooltip, message, Modal, Switch, Space, Tag, Select } from 'antd';
+import { BrushCleaning } from 'lucide-react';
 import { ColumnsType } from 'antd/lib/table';
 import { CloseCircleOutlined, ExclamationCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import moment from 'moment';
@@ -34,6 +35,8 @@ import { shieldItem, strategyStatus } from '@/store/warningInterface';
 import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import RefreshIcon from '@/components/RefreshIcon';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
+import RuleViewSelect from '@/pages/warning/components/RuleViewSelect';
 import { CommonStateContext } from '@/App';
 import { IS_PLUS } from '@/utils/constant';
 import { openAuditHistory } from '@/utils/auditLink';
@@ -372,12 +375,24 @@ const Shield: React.FC = () => {
     <PageLayout title={t('title')} icon={<CloseCircleOutlined />} doc={DOC_PATH}>
       <div className='shield-content'>
         <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
-        <div className='shield-index fc-border rounded-lg' style={{ height: '100%', overflowY: 'auto' }}>
-          <div className='flex justify-between'>
-            <Space>
+        <div className='shield-index fc-border rounded-lg min-w-0' style={{ height: '100%', overflowY: 'auto' }}>
+          <div className='flex items-start justify-between gap-3'>
+            <Space wrap size={8} className='min-w-0 flex-1'>
               <RefreshIcon
                 onClick={() => {
                   refreshList();
+                }}
+              />
+              <RuleViewSelect
+                page='/alert-mutes'
+                group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+                filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+                onApply={({ keyword = '', datasourceIds, disabled }) => {
+                  setQuery(keyword);
+                  setDatasourceIds(datasourceIds);
+                  setFilterDisabled(disabled);
+                  setCurrent(1);
+                  saveState({ query: keyword, datasourceIds, disabled });
                 }}
               />
               <DatasourceSelectV3
@@ -426,25 +441,16 @@ const Shield: React.FC = () => {
                 }}
               />
             </Space>
-            <Space>
-              {canAdd && (
+            <Space className='shrink-0'>
+              {canAdd && <RuleAddButton path='/alert-mutes/add' />}
+              <Tooltip title={t('delete_mutes.title')}>
                 <Button
-                  type='primary'
-                  className='add'
-                  onClick={() => {
-                    history.push('/alert-mutes/add');
-                  }}
-                >
-                  {t('common:btn.add')}
-                </Button>
-              )}
-              <Button
-                onClick={() => {
-                  setDeleteMutesModalVisible(true);
-                }}
-              >
-                {t('delete_mutes.title')}
-              </Button>
+                  aria-label={t('delete_mutes.title')}
+                  icon={<BrushCleaning size={14} />}
+                  className='inline-flex items-center justify-center'
+                  onClick={() => setDeleteMutesModalVisible(true)}
+                />
+              </Tooltip>
             </Space>
           </div>
           <EnhancedTable

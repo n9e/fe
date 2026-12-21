@@ -2,9 +2,11 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
 import _ from 'lodash';
-import { Space, Button } from 'antd';
+import { Button } from 'antd';
 import { useMemoizedFn, useRequest } from 'ahooks';
 
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
+import type { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { CommonStateContext } from '@/App';
 import { getBusiGroupsAlertRules } from '@/services/warning';
@@ -19,6 +21,7 @@ import ListNG from './ListNG';
 interface ListProps {
   gids?: string;
   groupSwitchCount?: number;
+  viewGroup?: RuleViewGroup;
 }
 
 function HeaderExtra(
@@ -32,41 +35,12 @@ function HeaderExtra(
     clearSelection?: () => void;
   },
 ) {
-  const { t } = useTranslation('alertRules');
-  const { businessGroup, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions } = useContext(CommonStateContext);
-  const history = useHistory();
+  const { businessGroup } = useContext(CommonStateContext);
   const { gids, selectRowKeys = [], selectedRows = [], getList, clearSelection } = props;
 
   return (
-    <Space>
-      {businessGroup.isLeaf && gids !== '-2' && (
-        <Button
-          type='primary'
-          onClick={() => {
-            history.push(`/alert-rules/add/${businessGroup.id}`);
-          }}
-          className='strategy-table-search-right-create'
-        >
-          {t('common:btn.add')}
-        </Button>
-      )}
-      {businessGroup.isLeaf && businessGroup.id && gids !== '-2' && (
-        <Button
-          onClick={() => {
-            if (businessGroup.id && getList) {
-              Import({
-                busiId: businessGroup.id,
-                refreshList: getList,
-                groupedDatasourceList,
-                reloadGroupedDatasourceList,
-                datasourceCateOptions,
-              });
-            }
-          }}
-        >
-          {t('common:btn.import')}
-        </Button>
-      )}
+    <Button.Group>
+      {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton path={`/alert-rules/add/${businessGroup.id}`} />}
       {getList && (
         <MoreOperations
           runMutation={props.runMutation!}
@@ -80,7 +54,7 @@ function HeaderExtra(
           clearSelection={clearSelection}
         />
       )}
-    </Space>
+    </Button.Group>
   );
 }
 
@@ -127,6 +101,7 @@ export default function List(props: ListProps) {
         showRowSelection
         gids={gids}
         groupSwitchCount={groupSwitchCount}
+        viewGroup={props.viewGroup}
         headerExtra={<HeaderExtra gids={gids} />}
         data={data}
         loading={loading}

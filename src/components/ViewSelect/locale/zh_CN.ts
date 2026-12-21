@@ -1,4 +1,5 @@
 const zh_CN = {
+  rule_view_unavailable: '视图中的业务组或数据源已删除或无权访问，未应用此视图。',
   tip: '目前只支持 Prometheus, Doris, GCM 数据源的视图功能',
   placeholder: '筛选视图',
   save_new: '保存为新视图',
