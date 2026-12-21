@@ -5,6 +5,10 @@
 - After modifying source files, run `./node_modules/.bin/prettier --write` on the changed files and verify them with `./node_modules/.bin/prettier --check` before delivery. Follow `.prettierrc.json`; do not leave formatting-only violations in changed files.
 - Prefer native type-checking APIs over lodash for type narrowing: use `Array.isArray` instead of `_.isArray`, `typeof x === 'number'` instead of `_.isNumber`, `x == null` instead of `_.isNil`, etc. Lodash type guard functions are not recognized by TypeScript when `@types/lodash` is unavailable, leaving `unknown` types un-narrowed.
 
+## Pull requests
+
+- Both the title and description of every pull request must be in English.
+
 ## Subrepository
 
 - In project conversations and tasks, “subrepository” or “subrepo” refers by default to `src/plus/` under the `fe` root, the separate `n9e-plus-fe` Git repository. Run Git commands for the subrepository in `src/plus/`. From the `fe` root, for example, run `git -C src/plus status`. Use the location specified by the task if it explicitly names a different repository or workspace.
