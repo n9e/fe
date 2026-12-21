@@ -72,7 +72,6 @@ export default function Prometheus(props: IProps) {
   const { search } = useLocation();
   const query = queryString.parse(search, queryStringOptions);
   const defaultPromQL = promQL ? promQL : typeof query.prom_ql === 'string' ? query.prom_ql : '';
-  const [defaultTimeState, setDefaultTimeState] = useState<undefined | IRawTimeRange>();
   const [promql, setPromql] = useState<string>(defaultPromQL);
   // 体检落地横幅：仅 __from=ds_verify 进入且首个面板展示；用户接管（改查询/点查询）或点 × 后收起
   const [probeBannerVisible, setProbeBannerVisible] = useState<boolean>(query.__from === 'ds_verify' && panelIdx === 0);
@@ -121,25 +120,18 @@ export default function Prometheus(props: IProps) {
     };
   }, [eventId, defaultPromQL, form, explicit]);
 
-  useEffect(() => {
-    const initialTime = externalRange ?? defaultTime;
-    if (!initialTime) {
-      if (typeof query.start === 'string' && typeof query.end === 'string') {
-        setDefaultTimeState({
-          start: isMathString(query.start) ? query.start : moment.unix(_.toNumber(query.start)),
-          end: isMathString(query.end) ? query.end : moment.unix(_.toNumber(query.end)),
-        });
-      }
-    } else {
-      setDefaultTimeState(initialTime);
+  // A history entry can change the drilldown window without changing the panel.
+  // Derive its initial range before PromGraph can query the previous window.
+  const defaultTimeState = React.useMemo<IRawTimeRange | undefined>(() => {
+    const controlled = externalRange ?? defaultTime;
+    if (controlled) return controlled;
+    if (typeof query.start === 'string' && typeof query.end === 'string') {
+      return {
+        start: isMathString(query.start) ? query.start : moment.unix(_.toNumber(query.start)),
+        end: isMathString(query.end) ? query.end : moment.unix(_.toNumber(query.end)),
+      };
     }
-  }, []);
-
-  useEffect(() => {
-    if (externalRange?.start && externalRange?.end) {
-      setDefaultTimeState(externalRange);
-    }
-  }, [externalRange]);
+  }, [externalRange, defaultTime, query.start, query.end]);
 
   if (invalidEvent) return <Alert type='warning' showIcon message={t('invalidMetricSource')} />;
   return (

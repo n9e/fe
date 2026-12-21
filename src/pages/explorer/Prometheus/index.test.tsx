@@ -119,3 +119,21 @@ it('T14.02 valid history resolves a permitted source, unavailable history never 
     jest.clearAllMocks();
   }
 });
+
+it('N10 changes the actual graph window on time-only navigation and browser back without changing source or expression', () => {
+  const base = '?data_source_id=7&prom_ql=up';
+  const time = (start: number, end: number) => JSON.stringify({ start: new Date(start * 1000), end: new Date(end * 1000) });
+  mockSearch = base + '&start=100&end=200';
+  const panel = <Prometheus headerExtra={null} datasourceValue={7} form={form} />;
+  const page = render(panel);
+  expect(screen.getByTestId('graph')).toHaveAttribute('data-time', time(100, 200));
+  for (const [start, end] of [
+    [200, 300],
+    [100, 200],
+  ]) {
+    mockSearch = base + '&start=' + start + '&end=' + end;
+    page.rerender(React.cloneElement(panel));
+    expect(screen.getByTestId('graph')).toHaveAttribute('data-time', time(start, end));
+    expect(screen.getByTestId('promql')).toHaveTextContent('up');
+  }
+});
