@@ -1,7 +1,9 @@
 import React from 'react';
 import { Row, Col } from 'antd';
-import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
+
+import { IS_PRO } from '@/utils/constant';
+
 interface Props {
   data: any;
 }
@@ -9,15 +11,16 @@ export default function Index(props: Props) {
   const { t } = useTranslation('datasourceManage');
   const { data } = props;
   const type = 'doris';
+  const queryViaEdge = IS_PRO && data.settings?.use_edge === true;
 
   return (
     <div>
       <div className='page-title'>FE node</div>
       <div className='flash-cat-block'>
         <Row gutter={16}>
-          <Col span={24}>URL：</Col>
+          <Col span={24}>{t(queryViaEdge ? 'form.doris_internal_addr' : 'form.doris_center_addr')}：</Col>
           <Col span={24} className='second-color'>
-            {data.settings['doris.addr']}
+            {data.settings?.[queryViaEdge ? 'doris.internal_addr' : 'doris.addr'] || '-'}
           </Col>
         </Row>
       </div>
@@ -59,6 +62,14 @@ export default function Index(props: Props) {
       </div>
       <div className='page-title'>{t('form.other')}</div>
       <div className='flash-cat-block'>
+        {IS_PRO && (
+          <Row gutter={16}>
+            <Col span={24}>{t('form.edge_query')}：</Col>
+            <Col span={24} className='second-color'>
+              {queryViaEdge ? t('form.yes') : t('form.no')}
+            </Col>
+          </Row>
+        )}
         <Row gutter={16}>
           <Col span={24}>{t('datasourceManage:form.cluster')}：</Col>
           <Col span={24} className='second-color'>

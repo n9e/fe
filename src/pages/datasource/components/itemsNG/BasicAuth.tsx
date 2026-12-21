@@ -1,6 +1,8 @@
 import React from 'react';
-import { Input, Form, Row, Col, Switch } from 'antd';
+import { Input, Form, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
+
+import { FieldGrid } from '../FormLayout';
 
 interface Props {
   cate: string;
@@ -15,7 +17,6 @@ export default function BasicAuth(props: Props) {
 
   return (
     <>
-      <div className='page-title'>{t('form.auth')}</div>
       {showAuthEnable && (
         <div className='mb-2'>
           <span className='mr-2'>{t('auth_enable')}</span>
@@ -27,18 +28,14 @@ export default function BasicAuth(props: Props) {
       <Form.Item name={['settings', `${cate}.basic`, `${cate}.is_encrypt`]} hidden initialValue={false}>
         <div />
       </Form.Item>
-      <Row gutter={16}>
-        <Col span={12}>
-          <Form.Item label={t('form.username')} name={['settings', `${cate}.basic`, `${cate}.user`]} rules={[{ required: authEnable }]}>
-            <Input autoComplete='off' />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item label={t('form.password')} name={['settings', `${cate}.basic`, `${cate}.password`]} rules={[{ required: authEnable }]}>
-            <Input.Password autoComplete='new-password' />
-          </Form.Item>
-        </Col>
-      </Row>
+      <FieldGrid>
+        <Form.Item label={t('form.username')} name={['settings', `${cate}.basic`, `${cate}.user`]} rules={[{ required: authEnable }]}>
+          <Input autoComplete='off' />
+        </Form.Item>
+        <Form.Item label={t('form.password')} name={['settings', `${cate}.basic`, `${cate}.password`]} rules={[{ required: authEnable }]}>
+          <Input.Password autoComplete='new-password' />
+        </Form.Item>
+      </FieldGrid>
       {showTls && (
         <div className='mb-4'>
           <span className='mr-2'>{t('skip_tls_verify')}</span>
