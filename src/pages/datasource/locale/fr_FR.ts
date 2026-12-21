@@ -123,7 +123,7 @@ const fr_FR = {
     cluster: 'Cluster de moteurs associé',
     cluster_tip: "Utilisé pour les alertes. Si cette source de données n'est pas utilisée pour les alertes, sélectionnez no_assigned_engine.",
     edge_mode_cluster_tip:
-      "Utilisé pour les alertes. Sélectionnez le cluster périphérique du même centre de données pouvant accéder à l'adresse interne. S'il n'est pas utilisé pour les alertes, sélectionnez no_assigned_engine.",
+      'Une architecture répartie sur plusieurs centres de données peut comporter plusieurs clusters de moteurs. Associez chaque source de données d’un centre périphérique au cluster de moteurs de ce centre. Si vous n’avez qu’un seul cluster, conservez la sélection par défaut.',
     edge_cluster_tip:
       "Lorsque les requêtes via la périphérie sont activées, les requêtes et les alertes passent par le cluster périphérique sélectionné. Choisissez un cluster pouvant accéder à l'adresse interne.",
     cluster_confirm: 'Aucun cluster de moteurs n’est associé à cette source de données. Les règles d’alerte qui l’utilisent ne peuvent pas s’exécuter. Associer un cluster ?',
@@ -199,6 +199,8 @@ const fr_FR = {
     saved: 'Enregistré',
     updated: 'Configuration mise à jour',
     verified: 'Connexion vérifiée',
+    edge_probe_hint: 'Les changements prennent effet après la synchronisation avec Edge, généralement en 10 secondes environ. Lancez ensuite la vérification manuellement.',
+    probe_btn: 'Lancer la vérification',
     saved_unverified: 'Enregistré, connexion non vérifiée',
     force_saved_failed: 'La vérification de la connexion a échoué ; la configuration a tout de même été enregistrée',
     latency: '{{ms}} ms',

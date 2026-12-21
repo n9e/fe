@@ -122,7 +122,7 @@ const en_US = {
     cluster: 'Associated engine cluster',
     cluster_tip: 'Used for alerting. If this data source is not used for alerting, select no_assigned_engine.',
     edge_mode_cluster_tip:
-      'Used for alerting. Select the edge cluster in the same datacenter that can reach the internal address. If not used for alerting, select no_assigned_engine.',
+      'In a deployment spanning multiple data centers, you may have several engine clusters. Associate each data source in an edge data center with the engine cluster in that data center. If you have only one cluster, keep the default selection.',
     edge_cluster_tip: 'With “Query via Edge” enabled, both queries and alerting run through the selected edge cluster. Select a cluster that can reach the internal address.',
     cluster_confirm: 'This data source has no associated engine cluster. Alert rules that use it cannot run. Associate a cluster?',
     cluster_confirm_ok: 'No association',
@@ -211,6 +211,8 @@ const en_US = {
     saved: 'saved',
     updated: 'configuration updated',
     verified: 'Connectivity verified',
+    edge_probe_hint: 'Changes take effect after Edge syncs, usually in about 10 seconds. Run the check manually after that.',
+    probe_btn: 'Run check',
     saved_unverified: 'Saved, connectivity not verified',
     force_saved_failed: 'Connectivity check failed, force saved',
     latency: 'Took {{ms}}ms',

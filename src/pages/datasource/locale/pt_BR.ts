@@ -123,7 +123,7 @@ const pt_BR = {
     cluster: 'Cluster de mecanismos associado',
     cluster_tip: 'Usado para alertas. Se esta fonte de dados não for usada para alertas, selecione no_assigned_engine.',
     edge_mode_cluster_tip:
-      'Usado para alertas. Selecione o cluster de borda no mesmo data center que possa acessar o endereço interno. Se não for usado para alertas, selecione no_assigned_engine.',
+      'Em uma arquitetura com vários data centers, pode haver vários clusters de mecanismos. Associe cada fonte de dados de um data center de borda ao cluster de mecanismos desse mesmo data center. Se houver apenas um cluster, mantenha a seleção padrão.',
     edge_cluster_tip:
       'Com a consulta via borda ativada, as consultas e os alertas são executados pelo cluster de borda selecionado. Escolha um cluster que possa acessar o endereço interno.',
     cluster_confirm: 'Esta fonte de dados não tem um cluster de mecanismos associado. As regras de alerta que a usam não podem ser executadas. Deseja associar um cluster?',
@@ -198,6 +198,8 @@ const pt_BR = {
     saved: 'Salvo',
     updated: 'Configuração atualizada',
     verified: 'Conexão verificada',
+    edge_probe_hint: 'As alterações entram em vigor após a sincronização com o Edge, geralmente em cerca de 10 segundos. Depois, execute a verificação manualmente.',
+    probe_btn: 'Iniciar verificação',
     saved_unverified: 'Salvo, sem verificar a conexão',
     force_saved_failed: 'A verificação da conexão falhou; a configuração foi salva mesmo assim',
     latency: '{{ms}}ms',

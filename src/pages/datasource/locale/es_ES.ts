@@ -123,7 +123,7 @@ const es_ES = {
     cluster: 'Clúster de motores asociado',
     cluster_tip: 'Se usa para alertas. Si este origen de datos no se utiliza para alertas, selecciona no_assigned_engine.',
     edge_mode_cluster_tip:
-      'Se usa para alertas. Selecciona el clúster perimetral del mismo centro de datos que pueda acceder a la dirección interna. Si no se usa para alertas, selecciona no_assigned_engine.',
+      'En una arquitectura con varios centros de datos, puede haber varios clústeres de motores. Asocia cada fuente de datos de un centro de datos perimetral con el clúster de motores de ese centro. Si solo tienes un clúster, mantén la selección predeterminada.',
     edge_cluster_tip:
       'Con las consultas desde el perímetro activadas, tanto las consultas como las alertas se ejecutan mediante el clúster perimetral seleccionado. Selecciona un clúster que pueda acceder a la dirección interna.',
     cluster_confirm: 'Este origen de datos no tiene un clúster de motores asociado. Las reglas de alerta que lo usan no pueden ejecutarse. ¿Quieres asociar un clúster?',
@@ -201,6 +201,8 @@ const es_ES = {
     saved: 'Guardado',
     updated: 'Configuración actualizada',
     verified: 'Conexión verificada',
+    edge_probe_hint: 'Los cambios se aplican cuando Edge se sincroniza, normalmente en unos 10 segundos. Después, ejecuta la comprobación manualmente.',
+    probe_btn: 'Ejecutar comprobación',
     saved_unverified: 'Guardado, sin verificar la conexión',
     force_saved_failed: 'La verificación de la conexión falló; la configuración se guardó igualmente',
     latency: '{{ms}} ms',

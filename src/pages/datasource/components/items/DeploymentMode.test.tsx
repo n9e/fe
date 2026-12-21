@@ -220,7 +220,12 @@ it('requires the internal Doris FE address for forwarding and the center address
   const onFinish = jest.fn();
   render(
     <MemoryRouter>
-      <DorisForm data={{ name: 'test-doris', cluster_name: 'edge-cluster', settings: { use_edge: true, 'doris.addr': 'center:9030' } }} onFinish={onFinish} />
+      <DorisForm
+        action='edit'
+        submitLoading={false}
+        data={{ name: 'test-doris', cluster_name: 'edge-cluster', settings: { use_edge: true, 'doris.addr': 'center:9030' } }}
+        onFinish={onFinish}
+      />
     </MemoryRouter>,
   );
   const save = screen.getByRole('button', { name: 'save_btn' });

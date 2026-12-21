@@ -123,7 +123,7 @@ const id_ID = {
     cluster: 'Kluster engine terkait',
     cluster_tip: 'Digunakan untuk alerting. Jika sumber data ini tidak digunakan untuk alerting, pilih no_assigned_engine.',
     edge_mode_cluster_tip:
-      'Digunakan untuk alerting. Pilih kluster Edge di pusat data yang sama yang dapat mengakses alamat internal. Jika tidak digunakan untuk alerting, pilih no_assigned_engine.',
+      'Dalam arsitektur dengan beberapa pusat data, Anda dapat memiliki beberapa kluster engine. Kaitkan setiap sumber data di pusat data edge dengan kluster engine di pusat data tersebut. Jika Anda hanya memiliki satu kluster, biarkan pilihan default.',
     edge_cluster_tip:
       'Dengan kueri melalui Edge diaktifkan, kueri data dan alerting dijalankan melalui kluster Edge yang dipilih. Pilih kluster yang dapat mengakses alamat internal.',
     cluster_confirm: 'Sumber data ini belum dikaitkan dengan kluster engine. Aturan alert yang menggunakannya tidak dapat dijalankan. Kaitkan kluster?',
@@ -201,6 +201,8 @@ const id_ID = {
     saved: 'Tersimpan',
     updated: 'Konfigurasi diperbarui',
     verified: 'Konektivitas terverifikasi',
+    edge_probe_hint: 'Perubahan berlaku setelah sinkronisasi dengan Edge, biasanya sekitar 10 detik. Setelah itu, jalankan pemeriksaan secara manual.',
+    probe_btn: 'Mulai pemeriksaan',
     saved_unverified: 'Tersimpan, konektivitas belum diverifikasi',
     force_saved_failed: 'Verifikasi konektivitas gagal; konfigurasi tetap disimpan',
     latency: 'Butuh {{ms}} md',

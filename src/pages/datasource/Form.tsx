@@ -27,6 +27,7 @@ export const { useGlobalState } = createGlobalState<{
 interface SaveResult {
   id: number;
   name: string;
+  queryViaEdge: boolean;
   verification?: Verification;
 }
 
@@ -71,12 +72,13 @@ export default function FormCpt() {
         ),
       );
     }
+    const queryViaEdge = IS_PRO && values?.settings?.use_edge === true;
     return submitRequest({
       ...values,
       plugin_type: type,
       id: data?.id,
       is_enable: data ? undefined : true,
-      force_save: saveMode === 'save' || (IS_PRO && values?.settings?.use_edge === true),
+      force_save: saveMode === 'save' || queryViaEdge,
     })
       .then(async (dat) => {
         // 新数据源要立刻进全局列表，否则弹窗里点「探索这些数据」跳过去认不出这个 id
@@ -93,7 +95,7 @@ export default function FormCpt() {
         }
 
         if (resolvedId) {
-          setResult({ id: resolvedId, name: values.name, verification: _.get(dat, 'verification') });
+          setResult({ id: resolvedId, name: values.name, queryViaEdge, verification: _.get(dat, 'verification') });
           return;
         }
         message.success(action === 'add' ? t('common:success.add') : t('common:success.modify'));
@@ -187,6 +189,7 @@ export default function FormCpt() {
           pluginType={type}
           name={result.name}
           mode={action === 'edit' ? 'updated' : 'saved'}
+          queryViaEdge={result.queryViaEdge}
           verification={result.verification}
           onClose={() => {
             setResult(undefined);
