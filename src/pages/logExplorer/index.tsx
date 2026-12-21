@@ -15,6 +15,7 @@ import { getLocalItems, setLocalItems } from './utils/getLocalItems';
 import { getLocalActiveKey } from './utils/getLocalActiveKey';
 import getDefaultDatasourceCate from './utils/getDefaultDatasourceCate';
 import Header from './Header';
+import getFormValuesBySearchParams from './utils/getFormValuesBySearchParams';
 import { GuidanceProvider } from './components/Guidance';
 import Explorer from './Explorer';
 
@@ -129,15 +130,21 @@ function TabExplorer({
 }
 
 /** Manage query tabs, saved-view selection and per-account help coordination. */
-function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['datasourceList'] }) {
+export function EmbeddedLogExplorer({ initialParams }: { initialParams: Record<string, string> }) {
+  const { datasources, guide } = useExplorerDatasources('logging');
+  if (guide) return <>{guide}</>;
+  return <LogExplorerTabs datasourceList={datasources} initialParams={initialParams} />;
+}
+
+function LogExplorerTabs({ datasourceList, initialParams }: { datasourceList: ICommonState['datasourceList']; initialParams?: Record<string, string> }) {
   const { groupedDatasourceList, profile } = useContext(CommonStateContext);
   const location = useLocation();
   const history = useHistory();
-  const params = queryString.parse(location.search) as { [index: string]: string | null };
+  const params = initialParams ?? (queryString.parse(location.search) as { [index: string]: string | null });
 
   useEffect(() => {
     // mouted 后清空掉所有参数，这里是多 tabs 的设计，url search 只在外部链接进入时生效一次
-    history.replace({ pathname: location.pathname });
+    if (!initialParams) history.replace({ pathname: location.pathname });
   }, []);
 
   const paramDatasourceCate = params['data_source_name'] || undefined;
@@ -146,12 +153,13 @@ function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['dat
   const defaultDatasourceValue =
     useParamDatasource && params['data_source_id'] ? _.toNumber(params['data_source_id']) : getDefaultDatasourceValue(defaultDatasourceCate, groupedDatasourceList);
 
-  const defaultItems = getLocalItems(params, {
-    datasourceCate: defaultDatasourceCate,
-    datasourceValue: defaultDatasourceValue,
-  });
-  const [items, setItems] = useState<TabItem[]>(defaultItems);
-  const [activeKey, setActiveKey] = useState<string>(getLocalActiveKey(params, defaultItems));
+  // Embedded queries belong to the host. Never read or overwrite standalone drafts.
+  const [items, setItems] = useState<TabItem[]>(() =>
+    initialParams
+      ? [{ key: 'initial', name: 'Query 1', isInited: false, formValues: getFormValuesBySearchParams(initialParams) }]
+      : getLocalItems(params, { datasourceCate: defaultDatasourceCate, datasourceValue: defaultDatasourceValue }),
+  );
+  const [activeKey, setActiveKey] = useState<string>(() => (initialParams ? items[0].key : getLocalActiveKey(params, items)));
 
   // P2-1: 共享的防抖持久化器，写入时读取最新的 itemsRef，
   // 避免防抖快照与 Header 关闭/重命名页签时的同步直写相互覆盖。
@@ -159,7 +167,9 @@ function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['dat
   itemsRef.current = items;
   const persistItemsRef = useRef<ReturnType<typeof _.debounce> | null>(null);
   if (!persistItemsRef.current) {
-    persistItemsRef.current = _.debounce(() => setLocalItems(itemsRef.current), 300);
+    persistItemsRef.current = _.debounce(() => {
+      if (!initialParams) setLocalItems(itemsRef.current);
+    }, 300);
   }
   const persistItems = useCallback(() => {
     persistItemsRef.current?.();
@@ -212,35 +222,48 @@ function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['dat
   const mountedKeys = new Set(recentKeys.slice(0, LRU_CAPACITY));
   mountedKeys.add(activeKey);
 
+  const header = (
+    <Header
+      initialParams={initialParams}
+      items={items}
+      setItems={setItems}
+      activeKey={activeKey}
+      setActiveKey={setActiveKey}
+      defaultDatasourceCate={defaultDatasourceCate}
+      defaultDatasourceValue={defaultDatasourceValue}
+    />
+  );
+  const content = (
+    <GuidanceProvider userKey={String(profile?.id ?? 'anonymous')}>
+      <div className='n9e n9e-log-explorer-page'>
+        {_.map(items, (item, itemIndex) => {
+          // P2 方案A：不在 LRU 保活范围内的页签直接卸载（切回时基于 formValues 恢复重查）
+          if (!mountedKeys.has(item.key)) {
+            return null;
+          }
+          return (
+            <div
+              key={item.key}
+              className={initialParams ? 'log-explorer-embedded-panel h-full w-full best-looking-scroll' : 'h-full w-full'}
+              style={{ display: item.key === activeKey ? 'block' : 'none' }}
+            >
+              <TabExplorer item={item} itemIndex={itemIndex} active={item.key === activeKey} setItems={setItems} persistItems={persistItems} />
+            </div>
+          );
+        })}
+      </div>
+    </GuidanceProvider>
+  );
+  if (initialParams)
+    return (
+      <>
+        {header}
+        {content}
+      </>
+    );
   return (
-    <PageLayout
-      title={
-        <Header
-          items={items}
-          setItems={setItems}
-          activeKey={activeKey}
-          setActiveKey={setActiveKey}
-          defaultDatasourceCate={defaultDatasourceCate}
-          defaultDatasourceValue={defaultDatasourceValue}
-        />
-      }
-      doc={IS_ENT ? '/docs/content/flashcat/log/discover/what-is-log-discover/' : undefined}
-    >
-      <GuidanceProvider userKey={String(profile?.id ?? 'anonymous')}>
-        <div className='n9e n9e-log-explorer-page'>
-          {_.map(items, (item, itemIndex) => {
-            // P2 方案A：不在 LRU 保活范围内的页签直接卸载（切回时基于 formValues 恢复重查）
-            if (!mountedKeys.has(item.key)) {
-              return null;
-            }
-            return (
-              <div key={item.key} className='h-full w-full' style={{ display: item.key === activeKey ? 'block' : 'none' }}>
-                <TabExplorer item={item} itemIndex={itemIndex} active={item.key === activeKey} setItems={setItems} persistItems={persistItems} />
-              </div>
-            );
-          })}
-        </div>
-      </GuidanceProvider>
+    <PageLayout title={header} doc={IS_ENT ? '/docs/content/flashcat/log/discover/what-is-log-discover/' : undefined}>
+      {content}
     </PageLayout>
   );
 }

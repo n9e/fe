@@ -24,7 +24,7 @@ import PageLayout from '@/components/pageLayout';
 import { getWarningStrategy } from '@/services/warning';
 import Form from './FormNG';
 import { getAlertRulePure } from './services';
-import { getPageFromSearch } from '@/utils/urlPage';
+import { useRuleReturn } from './useRuleReturn';
 
 export default function Edit() {
   const { t } = useTranslation('alertRules');
@@ -32,6 +32,7 @@ export default function Edit() {
   const alertRuleId = Number(id);
   const [values, setValues] = useState<any>({});
   const { search } = useLocation();
+  const { backPath, returnToList } = useRuleReturn();
   const { mode } = queryString.parse(search);
   const [editable, setEditable] = useState(true);
   let updateAtRef = useRef<number>();
@@ -63,8 +64,10 @@ export default function Edit() {
   }, 2000);
 
   return (
-    <PageLayout title={t('title')} showBack backPath={`/alert-rules?page=${getPageFromSearch(search)}`}>
-      <div className='n9e h-full overflow-hidden p-0'>{!_.isEmpty(values) && <Form type={mode === 'clone' ? 2 : 1} initialValues={values} editable={editable} />}</div>
+    <PageLayout title={t('title')} showBack backPath={backPath}>
+      <div className='n9e h-full overflow-hidden p-0'>
+        {!_.isEmpty(values) && <Form onCancel={returnToList} onSuccess={returnToList} type={mode === 'clone' ? 2 : 1} initialValues={values} editable={editable} />}
+      </div>
     </PageLayout>
   );
 }

@@ -11,6 +11,7 @@ import { CommonStateContext } from '@/App';
 
 import { NAME_SPACE } from './constants';
 import { LogExplorerTabItem } from './types';
+import getFormValuesBySearchParams from './utils/getFormValuesBySearchParams';
 import getUUID from './utils/getUUID';
 import { setLocalItems } from './utils/getLocalItems';
 import { setLocalActiveKey } from './utils/getLocalActiveKey';
@@ -18,6 +19,7 @@ import { createLogExplorerTabItem } from './utils/createLogExplorerTabItem';
 import { getNextLogExplorerTabName, moveLogExplorerTabItems, resolveTabKey } from './utils/tabDnd';
 
 interface Props {
+  initialParams?: Record<string, string>;
   items: LogExplorerTabItem[];
   setItems: React.Dispatch<React.SetStateAction<LogExplorerTabItem[]>>;
   activeKey: string;
@@ -130,6 +132,7 @@ export default function Header(props: Props) {
       const activeItem = _.find(prev, { key: activeKey });
       const newItem = createLogExplorerTabItem({
         mode,
+        initialValues: mode === 'new' && props.initialParams ? getFormValuesBySearchParams(props.initialParams) : undefined,
         activeItem,
         key: newActiveKey,
         name: getNextLogExplorerTabName(prev),
@@ -139,11 +142,11 @@ export default function Header(props: Props) {
         datasourceList,
       });
       const newItems = [...prev, newItem];
-      setLocalItems(newItems);
+      if (!props.initialParams) setLocalItems(newItems);
       return newItems;
     });
     setActiveKey(newActiveKey);
-    setLocalActiveKey(newActiveKey);
+    if (!props.initialParams) setLocalActiveKey(newActiveKey);
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -164,7 +167,7 @@ export default function Header(props: Props) {
       if (newItems === prev) {
         return prev;
       }
-      setLocalItems(newItems);
+      if (!props.initialParams) setLocalItems(newItems);
       return newItems;
     });
   };
@@ -186,7 +189,7 @@ export default function Header(props: Props) {
           name: nextName || getTabName(item, idx),
         };
       });
-      setLocalItems(newItems);
+      if (!props.initialParams) setLocalItems(newItems);
       return newItems;
     });
     setRenameModalState({
@@ -196,8 +199,8 @@ export default function Header(props: Props) {
   };
 
   return (
-    <div className='log-explorer-ng-header w-full flex items-center gap-4'>
-      <span className='flex-shrink-0'>{t('title')}</span>
+    <div className={props.initialParams ? 'log-explorer-embedded-header' : 'log-explorer-ng-header w-full flex items-center gap-4'}>
+      {!props.initialParams && <span className='flex-shrink-0'>{t('title')}</span>}
       <Tabs
         className='log-explorer-ng-tabs min-w-0'
         size='small'
@@ -251,10 +254,10 @@ export default function Header(props: Props) {
           if (action === 'remove') {
             setItems((prev) => {
               const newItems = _.filter(prev, (item) => item.key !== targetKey);
-              setLocalItems(newItems);
+              if (!props.initialParams) setLocalItems(newItems);
               if (targetKey === activeKey) {
                 setActiveKey(newItems?.[0]?.key);
-                setLocalActiveKey(newItems?.[0]?.key);
+                if (!props.initialParams) setLocalActiveKey(newItems?.[0]?.key);
               }
               return newItems;
             });
@@ -262,7 +265,7 @@ export default function Header(props: Props) {
         }}
         onChange={(key) => {
           setActiveKey(key);
-          setLocalActiveKey(key);
+          if (!props.initialParams) setLocalActiveKey(key);
         }}
         onTabClick={() => {
           // antd tabs 默认阻止了冒泡，导致外部的 useClickAway 无法触发，这里手动触发一次 click 事件

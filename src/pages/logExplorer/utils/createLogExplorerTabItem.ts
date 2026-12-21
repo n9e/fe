@@ -6,6 +6,7 @@ import { isLogExplorerDatasourceCateSupported } from './datasourceAvailability';
 interface Params {
   mode?: 'new' | 'clone';
   activeItem?: LogExplorerTabItem;
+  initialValues?: LogExplorerTabItem['formValues'];
   key: string;
   name: string;
   defaultDatasourceCate: string;
@@ -39,8 +40,8 @@ export function createLogExplorerTabItem(params: Params): LogExplorerTabItem {
       name,
       isInited: false,
       isNewTab: true,
-      // 新增仅继承数据源；查询条件等其余表单字段由新页签按默认值初始化。
-      formValues: {
+      // 嵌入页回到宿主指定的日志范围，独立页只继承数据源。
+      formValues: params.initialValues ?? {
         datasourceCate: shouldUseActiveDatasource ? activeDatasourceCate : defaultDatasourceCate,
         datasourceValue: shouldUseActiveDatasource ? activeDatasourceValue : defaultDatasourceValue,
       },

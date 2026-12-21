@@ -15,6 +15,7 @@
  *
  */
 import React, { useState, useRef, useEffect, useContext, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import _ from 'lodash';
 import moment from 'moment';
 import semver from 'semver';
@@ -72,7 +73,16 @@ interface URLParam {
   id: string;
 }
 
-export type EmbeddedDashboardOptions = ({ dashboardId: string; builtinUUID?: never } | { dashboardId?: never; builtinUUID: string | number }) & {
+interface InlineDashboard {
+  name: string;
+  configs: IDashboardConfig;
+}
+
+export type EmbeddedDashboardOptions = (
+  | { dashboardId: string; builtinUUID?: never; template?: never }
+  | { dashboardId?: never; builtinUUID: string | number; template?: never }
+  | { dashboardId?: never; builtinUUID?: never; template: InlineDashboard }
+) & {
   search?: string;
   fixedVariables?: Record<string, string>;
 };
@@ -80,6 +90,8 @@ export type EmbeddedDashboardOptions = ({ dashboardId: string; builtinUUID?: nev
 interface IProps {
   /** 独立只读实例：显式指定仪表盘来源，不读取或改写宿主页面路由及普通仪表盘缓存。 */
   embedded?: EmbeddedDashboardOptions;
+  /** 允许宿主工具栏承载嵌入仪表盘的标题和原生时间控件。 */
+  embeddedHeaderContainer?: HTMLElement;
   isPreview?: boolean;
   isBuiltin?: boolean;
   gobackPath?: string;
@@ -101,6 +113,7 @@ interface IProps {
 
 interface FetchDashboardParams {
   id: string;
+  template?: InlineDashboard;
   builtinParams?: IProps['builtinParams'];
 }
 
@@ -117,7 +130,9 @@ interface RouterPromptHandle {
   hidePrompt: () => void;
 }
 
-const fetchDashboard = ({ id, builtinParams }: FetchDashboardParams) => {
+const fetchDashboard = ({ id, builtinParams, template }: FetchDashboardParams) => {
+  // Inline templates have no persisted dashboard ID. Migration must only touch this instance.
+  if (template) return Promise.resolve(_.cloneDeep(template));
   if (builtinParams) {
     return getPayloadByUUID(builtinParams).then((res) => JSON.parse(res.content));
   }
@@ -165,7 +180,7 @@ export default function DetailV2(props: IProps) {
 function DetailContent(props: IProps) {
   const { embedded, gobackPath, headerLeadingActions, hideGoBack, hideGoList } = props;
   const isPreview = !!embedded || !!props.isPreview;
-  const isBuiltin = !!embedded?.builtinUUID || !!props.isBuiltin;
+  const isBuiltin = !!embedded?.template || !!embedded?.builtinUUID || !!props.isBuiltin;
   const builtinParams = embedded?.builtinUUID ?? props.builtinParams;
   const Layout = embedded ? EmbeddedLayout : PageLayout;
   const Header = embedded ? React.Fragment : Affix;
@@ -184,7 +199,9 @@ function DetailContent(props: IProps) {
   const routeParams = useParams<URLParam>();
   const query = queryString.parse(embedded ? embedded.search || '' : location.search) as Record<string, string | string[] | null | undefined>;
   const id = embedded
-    ? embedded.dashboardId ?? String(embedded.builtinUUID)
+    ? embedded.template
+      ? 'inline'
+      : embedded.dashboardId ?? String(embedded.builtinUUID)
     : isBuiltin
     ? builtinParamsToID(query as Record<string, string | (string | null)[] | null>)
     : routeParams.id;
@@ -238,6 +255,7 @@ function DetailContent(props: IProps) {
     setLoadError(undefined);
     return fetchDashboard({
       id,
+      template: embedded?.template,
       builtinParams,
     })
       .then((res) => {
@@ -564,6 +582,25 @@ function DetailContent(props: IProps) {
     );
   }
 
+  const headerContainer = props.embeddedHeaderContainer;
+  const embeddedHeader = embedded && (
+    <div className={headerContainer ? 'flex items-center justify-between gap-3 min-w-0' : 'flex flex-wrap items-center justify-between gap-3 p-3'}>
+      <span className={headerContainer ? 'truncate text-main' : 'font-medium'} title={dashboard.name}>
+        {dashboard.name}
+      </span>
+      <TimeRangePickerWithRefresh
+        value={range}
+        onChange={setRange}
+        dateFormat='YYYY-MM-DD HH:mm:ss'
+        intervalSeconds={intervalSeconds}
+        onIntervalSecondsChange={(value) => setIntervalSeconds(value > 0 ? value : undefined)}
+        showTimezone
+        timezone={timezone}
+        onTimezoneChange={setTimezone}
+      />
+    </div>
+  );
+
   return (
     <Layout customArea={<div />}>
       <div className={`dashboard-detail-container${embedded ? ' dashboard-detail-embedded' : ''}`}>
@@ -574,25 +611,12 @@ function DetailContent(props: IProps) {
               className='dashboard-detail-content-header-container'
               style={{
                 display: showContentHeader ? 'block' : 'none',
-                paddingBottom: dashboard.configs?.mode === 'iframe' ? 0 : 16,
+                paddingBottom: dashboard.configs?.mode === 'iframe' || (embedded?.template && !dashboard.configs?.var?.length) ? 0 : 16,
+                borderBottom: headerContainer && !dashboard.configs?.var?.length ? 'none' : undefined,
                 paddingTop: showVariablesOnly ? 16 : undefined,
               }}
             >
-              {embedded && (
-                <div className='flex flex-wrap items-center justify-between gap-3 p-3'>
-                  <span className='font-medium'>{dashboard.name}</span>
-                  <TimeRangePickerWithRefresh
-                    value={range}
-                    onChange={setRange}
-                    dateFormat='YYYY-MM-DD HH:mm:ss'
-                    intervalSeconds={intervalSeconds}
-                    onIntervalSecondsChange={(value) => setIntervalSeconds(value > 0 ? value : undefined)}
-                    showTimezone
-                    timezone={timezone}
-                    onTimezoneChange={setTimezone}
-                  />
-                </div>
-              )}
+              {embeddedHeader && (headerContainer ? createPortal(embeddedHeader, headerContainer) : embeddedHeader)}
               {!embedded && (!fullscreenDisplayOptions.isFullscreen || fullscreenDisplayOptions.showHeader) && (
                 <Title
                   isPreview={effectiveIsPreview}

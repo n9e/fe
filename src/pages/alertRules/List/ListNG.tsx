@@ -69,6 +69,8 @@ interface Props {
   gids?: string;
   groupSwitchCount?: number;
   viewGroup?: RuleViewGroup;
+  initialDatasourceId?: number;
+  embedded?: boolean;
 }
 
 export default function AlertRules(props: Props) {
@@ -79,11 +81,12 @@ export default function AlertRules(props: Props) {
   const { hideBusinessGroupColumn, showRowSelection, readonly, headerExtra, data, loading, setRefreshFlag, linkTarget, emptyGuide, gids, groupSwitchCount } = props;
   const { run: runMutation, pendingIds } = useRowMutation();
   const history = useHistory();
-  const location = useLocation();
+  const location = useLocation<{ embeddedAlertFilter?: Filter }>();
   let defaultFilter = {} as Filter;
   try {
-    const saved = JSON.parse(window.sessionStorage.getItem(FILTER_SESSION_STORAGE_KEY) || '{}');
-    defaultFilter = saved;
+    defaultFilter = props.embedded
+      ? location.state?.embeddedAlertFilter ?? { datasourceIds: props.initialDatasourceId ? [props.initialDatasourceId] : undefined }
+      : JSON.parse(window.sessionStorage.getItem(FILTER_SESSION_STORAGE_KEY) || '{}');
   } catch (e) {
     console.error(e);
   }
@@ -93,18 +96,22 @@ export default function AlertRules(props: Props) {
   const updateFilters = (newFilter: Filter) => {
     setFilter(newFilter);
     setCurrent(1);
-    window.sessionStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
+    if (!props.embedded) window.sessionStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
   };
   const handleFilterChange = (newFilter: Filter) => {
     updateFilters(newFilter);
-    history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, 1) });
+    history.replace({
+      ...location,
+      search: setPageInSearch(location.search, 1),
+      state: props.embedded ? { ...location.state, embeddedAlertFilter: newFilter } : location.state,
+    });
   };
   // 新增/编辑/批量操作保存成功后，记录的更新时间会变化，按更新时间倒序的列表会把刚操作的记录排到第一页，
   // 因此保存后需要把页码重置为 1，避免停留在旧页码看不到刚操作的记录
   const resetPaging = () => {
     setCurrent(1);
     clearSelection();
-    history.replace({ pathname: location.pathname, search: removePageFromSearch(location.search) });
+    history.replace({ ...location, search: removePageFromSearch(location.search) });
   };
   // 切换业务组时重置到第一页（父组件在业务组选择源头递增计数触发，不依赖 gids 变化时序）
   useEffect(() => {
@@ -205,7 +212,11 @@ export default function AlertRules(props: Props) {
           // 灭火图 / 北极星规则不走通用编辑表单，名称直接跳回对应产品页面；缺少空间信息或无产品权限时降级为纯文本
           const { path: productRulePath, missingSpace } = getProductRuleLink(record, northstarWorkspaceMapping);
           const canOpenProductRule = record.prod !== 'firemap' || canAccessFiremap;
-          const editLink = { pathname: `/alert-rules/edit/${record.id}`, search: `?page=${current}` };
+          const editLink = {
+            pathname: `/alert-rules/edit/${record.id}`,
+            search: `?page=${current}`,
+            state: props.embedded ? { fromEmbeddedRules: true } : undefined,
+          };
           const nameLink = isProductRule(record) ? canOpenProductRule && productRulePath : editLink;
 
           return (
@@ -510,12 +521,14 @@ export default function AlertRules(props: Props) {
               }}
             />
           )}
+          {props.embedded && <span className='text-soft'>{t('common:datasource.name')}</span>}
           <DatasourceSelectV3
-            style={{ width: 100 }}
+            style={{ width: props.embedded ? 240 : 100 }}
             filterKey='alertRule'
             showHost
             mode='multiple'
-            maxTagCount='responsive'
+            maxTagCount={props.embedded ? 1 : 'responsive'}
+            maxTagTextLength={props.embedded ? 24 : undefined}
             placeholder={t('common:datasource.name')}
             datasourceCateList={datasourceCateOptions}
             value={filter.datasourceIds}
@@ -637,7 +650,7 @@ export default function AlertRules(props: Props) {
         pagination={{ ...pagination, current }}
         onChange={(pag) => {
           setCurrent(pag.current || 1);
-          history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, pag.current || 1) });
+          history.replace({ ...location, search: setPageInSearch(location.search, pag.current || 1) });
         }}
         loading={loading}
         dataSource={filterData()}
