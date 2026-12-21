@@ -21,6 +21,9 @@ const en_US = {
   note_tip: 'Supplementary notes or usage scenarios for this media type, useful for later maintenance and collaboration',
   enable_tip: 'Whether to enable this media type. When disabled, the configuration is temporarily inactive and no notifications are sent',
   advanced_settings: 'Advanced settings',
+  alert_screenshot_settings: 'Alert screenshot settings',
+  alert_screenshot_settings_tip: 'To send alert screenshots, follow the <doc>setup guide</doc>.',
+  alert_screenshot_curve_guide: 'To include metric screenshots in alert messages, follow the <doc>setup guide</doc>.',
   variable_configuration: {
     title: 'Variable configuration',
     contact_key: 'Contact',
@@ -118,7 +121,7 @@ const en_US = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'HTTP PROXY address, used in scenarios that require a proxy',
     timeout: 'Timeout (unit: ms)',
@@ -290,7 +293,8 @@ const en_US = {
   dingtalkapp_request_config: {
     app_key: 'App Key',
     app_secret: 'App Secret',
-    alert_shot_tip: 'If you need to send images in alerts, please apply for a DingTalk app according to the documentation and fill in the relevant information',
+    client_id_tip: 'Enter the DingTalk app’s Client ID',
+    client_secret_tip: 'Enter the DingTalk app’s Client Secret',
   },
   wecomapp_request_config: {
     corp_id: 'Corp ID',
@@ -298,6 +302,10 @@ const en_US = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Enter the Feishu app’s App ID',
+    lark_card_app_id_tip: 'Enter the Lark app’s App ID',
+    card_app_secret_tip: 'Enter the Feishu app’s App Secret',
+    lark_card_app_secret_tip: 'Enter the Lark app’s App Secret',
     app_id: 'App ID',
     app_secret: 'App Secret',
     receive_id_type: 'Receiver ID type',

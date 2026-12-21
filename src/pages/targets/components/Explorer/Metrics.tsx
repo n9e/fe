@@ -28,6 +28,7 @@ export default function Metrics(props: Props) {
     defaultPageSize: inline ? 20 : undefined,
   });
   const defaultSelectionStarted = useRef(false);
+  const selectRequestIdRef = useRef(0);
   let defaultFilter = {
     typ: 'Linux',
   } as Filter;
@@ -43,6 +44,7 @@ export default function Metrics(props: Props) {
   const [typsMeta, setTypsMeta] = useState<Component[]>([]);
   const [typesList, setTypesList] = useState<string[]>([]);
   const [collectorsList, setCollectorsList] = useState<string[]>([]);
+  const [selectedMetricId, setSelectedMetricId] = useState<number>();
   const { tableProps } = useAntdTable(
     ({
       current,
@@ -78,11 +80,25 @@ export default function Metrics(props: Props) {
     [selectedIdents, t],
   );
 
+  const handleSelectMetric = useCallback(
+    (record: Record) => {
+      const requestId = ++selectRequestIdRef.current;
+      setSelectedMetricId(record.id);
+      void buildSelectedMetric(record).then((selected) => {
+        if (!inline || requestId === selectRequestIdRef.current) {
+          setExplorerDrawerData(selected);
+        }
+      });
+    },
+    [buildSelectedMetric, inline, setExplorerDrawerData],
+  );
+
   useEffect(() => {
     if (!inline || defaultSelectionStarted.current || !tableProps.dataSource?.length) return;
     defaultSelectionStarted.current = true;
-    void Promise.all(tableProps.dataSource.slice(0, 2).map(buildSelectedMetric)).then(setExplorerDrawerData);
-  }, [inline, tableProps.dataSource, buildSelectedMetric, setExplorerDrawerData]);
+    const firstMetric = tableProps.dataSource[0];
+    handleSelectMetric(firstMetric);
+  }, [inline, tableProps.dataSource, handleSelectMetric]);
 
   const columns: (ColumnType<Record> & { RC_TABLE_INTERNAL_COL_DEFINE?: any })[] = [
     {
@@ -113,8 +129,9 @@ export default function Metrics(props: Props) {
         return (
           <Tooltip overlayClassName='ant-tooltip-max-width-600 ant-tooltip-with-link' title={record.note ? <Markdown content={record.note} inTooltip /> : undefined}>
             <a
-              onClick={() => {
-                void buildSelectedMetric(record).then(setExplorerDrawerData);
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSelectMetric(record);
               }}
             >
               {val}
@@ -228,6 +245,14 @@ export default function Metrics(props: Props) {
         tableLayout='auto'
         size='small'
         rowKey='id'
+        rowClassName={(record) => (inline ? (record.id === selectedMetricId ? 'n9e-hosts-explorer-metrics-row-selected' : 'n9e-hosts-explorer-metrics-row-selectable') : '')}
+        onRow={
+          inline
+            ? (record) => ({
+                onClick: () => handleSelectMetric(record),
+              })
+            : undefined
+        }
         {...tableProps}
         columns={columns}
         pagination={{

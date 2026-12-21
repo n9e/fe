@@ -1,6 +1,6 @@
-import _ from 'lodash';
-
 import type { ITarget } from '@/pages/dashboard/types';
+import { isJsonObject } from '@/pages/dashboard/utils/json';
+import { isElasticsearchLike } from '@/plugins/elasticsearch/queryNormalization';
 
 import type { DashboardQueryResultType } from './types';
 
@@ -8,15 +8,22 @@ export function isExpressionTarget(target?: ITarget) {
   return target?.kind === 'expression' || target?.__mode__ === '__expr__';
 }
 
-export function inferTargetResultType(target: ITarget): DashboardQueryResultType {
-  const mode = String(target.query?.mode ?? '').toLowerCase();
-  const valueFunctions = _.map(target.query?.values as unknown[] | undefined, 'func');
-  if (_.includes(['raw', 'logs'], mode) || _.includes(valueFunctions, 'rawData')) {
-    return 'logs';
-  }
-  if (_.includes(['timeseries', 'time_series'], mode)) {
-    return 'time_series';
-  }
+type ResultTypeTarget = Pick<ITarget, 'query' | 'resultType'> & { datasource?: { cate: string } };
+
+export function inferTargetResultType(target: ResultTypeTarget, datasourceCate = target.datasource?.cate): DashboardQueryResultType {
+  const { query = {} } = target;
+  const mode = String(query.mode ?? '').toLowerCase();
+  const isLogMode = mode === 'raw' || mode === 'logs';
+  const isES = isElasticsearchLike(datasourceCate);
+  if (query.syntax === 'sql') return isLogMode ? 'logs' : 'time_series';
+
+  const values = Array.isArray(query.values) ? query.values : [isES ? query.value : undefined];
+  const functions = values.filter(isJsonObject).map((value) => value.func);
+  if (functions.includes('rawData')) return 'logs';
+  // Migrated DSL queries may have no syntax marker. An active aggregation still takes precedence over old SQL metadata.
+  if (query.syntax === 'dsl' || (isES && functions.some((func) => typeof func === 'string' && func.length > 0))) return 'time_series';
+  if (isLogMode) return 'logs';
+  if (mode === 'timeseries' || mode === 'time_series') return 'time_series';
   return target.resultType ?? 'time_series';
 }
 

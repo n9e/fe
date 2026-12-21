@@ -208,7 +208,7 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
       search: `?ids=${curBusiItemId}&isLeaf=true`,
     };
     if (type == 1) {
-      editShield(params, curBusiItemId, detail.id).then((_) => {
+      editShield({ ...params, disabled: detail.disabled }, curBusiItemId, detail.id).then((_) => {
         message.success(t('common:success.edit'));
         history.push(historyPushOptions);
       });

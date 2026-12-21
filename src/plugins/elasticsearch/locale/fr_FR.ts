@@ -2,6 +2,7 @@ const fr_FR = {
   metadata_load_failed: 'Impossible de charger les champs de l’index. La requête de journaux n’a pas été exécutée. Veuillez réessayer.',
   metadata_retry: 'Réessayer',
   query: {
+    type: 'Type de requête',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: 'Mode de recherche',

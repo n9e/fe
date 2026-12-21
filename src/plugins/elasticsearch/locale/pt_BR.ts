@@ -2,6 +2,7 @@ const pt_BR = {
   metadata_load_failed: 'Falha ao carregar os campos do índice. A consulta de logs não foi executada. Tente novamente.',
   metadata_retry: 'Tentar novamente',
   query: {
+    type: 'Tipo de consulta',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: 'Forma de busca',

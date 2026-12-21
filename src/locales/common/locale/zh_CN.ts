@@ -120,6 +120,7 @@ const zh_CN = {
   },
   confirm: {
     delete: '确认删除吗？',
+    delete_with_name: '确认删除「{{name}}」吗？',
     clone: '确认克隆吗？',
     save: '确认保存吗？',
     close_without_saving: '设置未保存，是否确认关闭？',

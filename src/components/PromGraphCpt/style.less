@@ -17,7 +17,11 @@
   .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
     border: 1px solid @border-color;
     border-left: 0 none;
-    color: #c1c1c1;
+    color: var(--fc-text-2);
+
+    &:hover {
+      color: var(--fc-primary-color);
+    }
   }
 
   .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active {

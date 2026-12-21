@@ -1,3 +1,4 @@
+import moment from 'moment';
 import React, { useState, useContext, useRef, useEffect } from 'react';
 import { Form, Row, Col, Button, Segmented, Dropdown, Menu } from 'antd';
 import { DownOutlined } from '@ant-design/icons';
@@ -213,6 +214,9 @@ export default function index(props: Props) {
           <Col flex='none'>
             <Form.Item name={['query', 'range']} initialValue={logsDefaultRange} noStyle>
               <TimeRangePicker
+                resolvedRange={
+                  rangeRef.current?.from != null && rangeRef.current?.to != null ? { start: moment(rangeRef.current.from), end: moment(rangeRef.current.to) } : undefined
+                }
                 onChange={() => {
                   snapRangeRef.current = {
                     from: undefined,
@@ -301,10 +305,8 @@ export default function index(props: Props) {
           }}
           setExecuteLoading={setExecuteLoading}
           executeQuery={executeQuery}
-          timeseriesKeys={{
-            value: workspace.preview?.metadata.value_key || queryValues?.keys?.valueKey || [],
-            label: workspace.preview?.metadata.label_key || queryValues?.keys?.labelKey || [],
-          }}
+          workspace={workspace}
+          fallbackKeys={queryValues?.keys}
         />
       ) : (
         <RawMain

@@ -724,6 +724,7 @@ const en_US = {
           '${__from}: Unix millisecond',
           '${__from_date_seconds}: Unix seconds epoch',
           '${__from_date_iso}: ISO 8601/RFC 3339',
+          '${__from_date_local}: Start time (browser local timezone), YYYY-MM-DD HH:mm:ss',
           'The syntax above also works with ${__to}',
         ].join('\n'),
         size: 'Button size',
@@ -869,18 +870,19 @@ const en_US = {
     invalidPanelType: 'Invalid panel type',
     fullscreen: {
       parameters: {
-        tooltip: `Built-in URL parameters:
-viewMode=fullscreen: enter fullscreen view.
-__show_header=true: show the header and time picker in fullscreen.
-__show_variables=true: show dashboard variables in fullscreen.
-__readonly=true: make fullscreen read-only; disables editing, drag/resize, and migration prompts.
-__disable_fullscreen_exit=true: disable the ESC exit hint and ESC exit.
-__disable_variables=region,host: disable controls for the named variables.
-__from=...&__to=...: set the global time range.
-__refresh=30: set the auto-refresh interval in seconds.
-__timezone=Asia/Shanghai: set the timezone.
-themeMode=light|dark: set the theme.
-__variable_value_fixed=true: preserve variable values from the URL without replacing them from local storage or option defaults.`,
+        title: 'Fullscreen URL parameters',
+        enter: 'Enter fullscreen',
+        header: 'Show header and time picker',
+        variables: 'Show variable controls',
+        readonly: 'Read only, no dragging, resizing or migration prompts',
+        disableExit: 'Disable Esc and its exit hint',
+        disableVariables: 'Disable selected variable controls',
+        fixedValues: 'Keep variable values from the URL',
+        range: 'Set the global time range',
+        refresh: 'Refresh every 30 seconds',
+        timezone: 'Set the time zone',
+        theme: 'Choose light or dark mode',
+        iframeExit: 'To exit fullscreen in an iframe, remove viewMode=fullscreen from the URL',
       },
       notification: {
         esc: 'Press ESC to exit full screen mode',
@@ -962,6 +964,14 @@ __variable_value_fixed=true: preserve variable values from the URL without repla
     deleted: 'Annotation deleted',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: 'Keep or exclude the selected fields in each query result.',
+      include: 'Include',
+      exclude: 'Exclude',
+      fields: 'Fields',
+      placeholder: 'Select or enter field names. Leave empty to show all fields.',
+    },
     organize: {
       title: 'Organize fields by name',
       desc: 'Re-order, hide, or rename fields.',

@@ -8,8 +8,10 @@ import es_ES from './es_ES';
 import id_ID from './id_ID';
 import ko_KR from './ko_KR';
 import fr_FR from './fr_FR';
+import recordingRulesEmptyGuide from './emptyGuide';
 
 const resources = {
+  recordingRulesEmptyGuide,
   recordingRules: {
     en_US,
     zh_CN,

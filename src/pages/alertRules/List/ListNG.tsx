@@ -11,6 +11,7 @@ import { Link, useHistory, useLocation } from 'react-router-dom';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { CommonStateContext } from '@/App';
 import { useCanAccessFiremap } from '@/components/FiremapAccess';
+import CopyableText from '@/components/CopyableText';
 import IconFont from '@/components/IconFont';
 import { IS_ENT, IS_PLUS } from '@/utils/constant';
 import { openAuditHistory } from '@/utils/auditLink';
@@ -21,7 +22,7 @@ import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
 import TableColumnSelect, { getDefaultColumnsConfigs, setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import Tags from '@/components/TableTags/Tags';
-import EnhancedTable, { getEnabledStatusColumn } from '@/components/EnhancedTable';
+import EnhancedTable, { getEnabledStatusColumn, type ColumnWidths } from '@/components/EnhancedTable';
 import { dateColumn, updateByColumn } from '@/components/EnhancedTable/columns';
 import localeCompare from '@/pages/dashboard/Renderer/utils/localeCompare';
 import { getItems as getNotificationRules, RuleItem as NotificationRuleItem } from '@/pages/notificationRules/services';
@@ -118,6 +119,7 @@ export default function AlertRules(props: Props) {
     setSelectedRows([]);
   };
   const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const pagination = usePagination({ PAGESIZE_KEY: 'alert-rules-pagesize' });
   const [eventsDrawerProps, setEventsDrawerProps] = useState<EventsDrawerProps>({
     visible: false,
@@ -181,48 +183,39 @@ export default function AlertRules(props: Props) {
     ],
     [
       {
+        title: 'ID',
+        dataIndex: 'id',
+        render: (_value, record) => <CopyableText value={record.id} showValueTooltip={false} />,
+      },
+      {
         title: t('table.name'),
         dataIndex: 'name',
         sorter: (a, b) => {
           return localeCompare(a.name, b.name);
         },
-        render: (data, record) => {
+        render: (_value, record) => {
           const groupName = !hideBusinessGroupColumn ? _.find(busiGroups, { id: record.group_id })?.name : undefined;
           // 北极星规则名称形如 northstar/<业务线 ID>/<真实规则名>，列表里只展示真实规则名
-          const displayName = record.prod === 'northstar' ? getNorthstarRuleName(record.name) ?? data : data;
+          const displayName = record.prod === 'northstar' ? getNorthstarRuleName(record.name) ?? record.name : record.name;
           // 灭火图 / 北极星规则不走通用编辑表单，名称直接跳回对应产品页面；缺少空间信息或无产品权限时降级为纯文本
-          if (isProductRule(record)) {
-            const { path: productRulePath, missingSpace } = getProductRuleLink(record, northstarWorkspaceMapping);
-            return (
-              <div className='flex flex-col gap-0.5'>
-                {productRulePath && (record.prod !== 'firemap' || canAccessFiremap) ? (
-                  <Link className='table-text' to={productRulePath} target={linkTarget}>
-                    {displayName}
-                  </Link>
-                ) : missingSpace ? (
-                  <Tooltip title={t('product_rule_missing_space_tip')}>
-                    <span className='table-text'>{displayName}</span>
-                  </Tooltip>
-                ) : (
-                  // 北极星名称解析不出业务线 / 无灭火图权限：只展示名称，不拼坏链接
-                  <span className='table-text'>{displayName}</span>
-                )}
-                {groupName && <span className='text-soft text-xs'>{groupName}</span>}
-              </div>
-            );
-          }
+          const { path: productRulePath, missingSpace } = getProductRuleLink(record, northstarWorkspaceMapping);
+          const canOpenProductRule = record.prod !== 'firemap' || canAccessFiremap;
+          const editLink = { pathname: `/alert-rules/edit/${record.id}`, search: `?page=${current}` };
+          const nameLink = isProductRule(record) ? canOpenProductRule && productRulePath : editLink;
+
           return (
             <div className='flex flex-col gap-0.5'>
-              <Link
-                className='table-text'
-                to={{
-                  pathname: `/alert-rules/edit/${record.id}`,
-                  search: `?page=${current}`,
-                }}
-                target={linkTarget}
-              >
-                {data}
-              </Link>
+              <CopyableText className='self-start' value={displayName} showValueTooltip={false}>
+                {nameLink ? (
+                  <Link className='table-text block whitespace-normal' to={nameLink} target={linkTarget}>
+                    {displayName}
+                  </Link>
+                ) : (
+                  <Tooltip title={missingSpace ? t('product_rule_missing_space_tip') : undefined}>
+                    <span className='table-text block whitespace-normal'>{displayName}</span>
+                  </Tooltip>
+                )}
+              </CopyableText>
               {groupName && <span className='text-soft text-xs'>{groupName}</span>}
             </div>
           );
@@ -293,15 +286,15 @@ export default function AlertRules(props: Props) {
             logoSrc = '/image/logos/host.png';
           }
           return (
-            <Space>
+            <div className='flex items-center gap-2'>
               {logoSrc && (
                 <Tooltip title={cateLabel}>
-                  <img alt={record.cate} src={logoSrc} height={18} />
+                  <img className='shrink-0' alt={record.cate} src={logoSrc} height={18} />
                 </Tooltip>
               )}
               <Tags
                 type='outline'
-                maxWidth={180}
+                maxWidth={columnWidths.datasource_ids ?? 180}
                 data={_.compact(
                   _.map(value, (item) => {
                     if (item === 0) return '$all';
@@ -311,7 +304,7 @@ export default function AlertRules(props: Props) {
                   }),
                 )}
               />
-            </Space>
+            </div>
           );
         },
       },
@@ -319,14 +312,14 @@ export default function AlertRules(props: Props) {
         title: t('table.append_tags'),
         dataIndex: 'append_tags',
         render(value) {
-          return <Tags type='outline' maxWidth={360} data={value} />;
+          return <Tags type='outline' maxWidth={columnWidths.append_tags ?? 360} data={value} />;
         },
       },
       {
         title: t('table.notify_groups_obj'),
         dataIndex: 'notify_groups_obj',
         render: (data) => {
-          return <Tags type='outline' maxWidth={360} data={_.map(data, (user) => user.nickname || user.username || user.name)} />;
+          return <Tags type='outline' maxWidth={columnWidths.notify_groups_obj ?? 360} data={_.map(data, (user) => user.nickname || user.username || user.name)} />;
         },
       },
       {
@@ -336,7 +329,7 @@ export default function AlertRules(props: Props) {
           return (
             <Tags<number>
               type='outline'
-              maxWidth={360}
+              maxWidth={columnWidths.notify_rule_ids ?? 360}
               data={data}
               getKey={(id) => id}
               getLabel={(id) => _.find(notificationRules, { id })?.name || _.toString(id)}
@@ -352,7 +345,14 @@ export default function AlertRules(props: Props) {
           );
         },
       },
-      dateColumn({ title: t('common:table.update_at'), dataIndex: 'update_at', unix: true, sortable: true, defaultSortOrder: 'descend' }),
+      dateColumn({
+        title: t('common:table.update_at'),
+        dataIndex: 'update_at',
+        unix: true,
+        sortable: true,
+        defaultSortOrder: 'descend',
+        multiline: columnWidths.update_at ? 'auto' : false,
+      }),
       updateByColumn({ title: t('common:table.update_by'), dataIndex: 'update_by', nickname: 'update_by_nickname' }),
     ],
     readonly
@@ -480,7 +480,7 @@ export default function AlertRules(props: Props) {
   return (
     <>
       <div className='flex justify-between flex-wrap gap-[8px]'>
-        <Space>
+        <Space wrap={!readonly}>
           <RefreshIcon
             onClick={() => {
               fetchData();
@@ -636,6 +636,7 @@ export default function AlertRules(props: Props) {
           if (col.dataIndex === 'operator') return true;
           return visibleColumns.includes(col.dataIndex as string);
         })}
+        columnResize={readonly ? undefined : { widths: columnWidths, onChange: setColumnWidths }}
         rowActions={
           readonly
             ? undefined
@@ -690,7 +691,7 @@ export default function AlertRules(props: Props) {
                       tooltip: productRule ? productRuleTooltip : record.disabled === 0 ? t('common:delete_disable_first') : undefined,
                       onClick: () => {
                         Modal.confirm({
-                          title: t('common:confirm.delete'),
+                          title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                           onOk: () => {
                             deleteStrategy([record.id], record.group_id).then(() => {
                               message.success(t('common:success.delete'));

@@ -2,6 +2,7 @@ const es_ES = {
   metadata_load_failed: 'No se pudieron cargar los campos del índice. No se ejecutó la consulta de registros. Vuelva a intentarlo.',
   metadata_retry: 'Reintentar',
   query: {
+    type: 'Tipo de consulta',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: 'Forma de búsqueda',

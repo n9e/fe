@@ -43,25 +43,35 @@ const SortableBody = SortableContainer(({ children }: { children: React.ReactNod
 const SortableItem = SortableElement(({ children }: { children: React.ReactNode }) => <div style={{ marginBottom: 8 }}>{children}</div>);
 const DragHandle = SortableHandle(() => <Button icon={<MenuOutlined />} />);
 
+function indexFields(fields: string[]): Record<string, number> {
+  return Object.fromEntries(fields.map((field, index) => [field, index]));
+}
+
 export default function OrganizeFields(props: IProps) {
   const { t, i18n } = useTranslation('dashboard');
   const { darkMode } = useContext(CommonStateContext);
   const { field, onClose, value, onChange } = props;
   const { name, key, ...resetField } = field;
-  const { columns, error } = useColumns({ fieldName: field.name });
+  const { columns, error, hasFieldFilter } = useColumns({ fieldName: field.name });
+  const fields = value?.fields ?? [];
+  const savedOrder = _.sortBy(Object.keys(value?.indexByName ?? {}), (fieldName) => value?.indexByName?.[fieldName]);
+  const fieldOrder: string[] = _.union(savedOrder, fields);
 
   useDeepCompareEffect(() => {
-    // columns 来自当前数据的列，仅在字段列表为空或数据源新增字段时补齐，
-    // 保留用户已配置的字段顺序（拖动排序），避免每次挂载/数据刷新都覆盖用户的调整。
     if (!value || !columns) {
       return;
     }
-    const existingFields = value.fields ?? [];
-    const nextFields = _.union(existingFields, columns);
-    if (!_.isEqual(existingFields, nextFields)) {
-      onChange && onChange({ ...value, fields: nextFields });
+    const availableFields = hasFieldFilter ? columns : _.union(fields, columns);
+    const nextFields = _.union(_.intersection(fieldOrder, availableFields), columns);
+    if (_.isEqual(fields, nextFields)) return;
+
+    const nextOptions = { ...value, fields: nextFields };
+    if (hasFieldFilter && _.difference(fields, columns).length > 0) {
+      // fields 只存当前可整理的列。记住暂时被筛掉的列的位置，切回时仍按用户的顺序排列。
+      nextOptions.indexByName = indexFields(fieldOrder);
     }
-  }, [columns]);
+    onChange?.(nextOptions);
+  }, [columns, hasFieldFilter, fields, fieldOrder]);
 
   return (
     <Collapse>
@@ -106,28 +116,17 @@ export default function OrganizeFields(props: IProps) {
             useDragHandle
             helperClass='n9e-dashboard-editor-transformationNG-organizeFields-row-dragging'
             onSortEnd={({ oldIndex, newIndex }) => {
-              if (value?.fields) {
-                const newFields = arrayMoveImmutable(value?.fields, oldIndex, newIndex);
-                onChange &&
-                  onChange({
-                    ...(value || {}),
-                    fields: newFields,
-                    indexByName: _.reduce(
-                      newFields,
-                      (result, value, index) => {
-                        result[value] = index;
-                        return result;
-                      },
-                      {},
-                    ),
-                  });
-              }
+              const from = fieldOrder.indexOf(fields[oldIndex]);
+              const to = fieldOrder.indexOf(fields[newIndex]);
+              if (from < 0 || to < 0 || from === to) return;
+              const newOrder = arrayMoveImmutable(fieldOrder, from, to);
+              onChange?.({ ...value, fields: _.intersection(newOrder, fields), indexByName: indexFields(newOrder) });
             }}
           >
-            {_.isEmpty(value?.fields) ? (
+            {fields.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
             ) : (
-              _.map(value?.fields, (field, index) => {
+              fields.map((field, index) => {
                 const exclude = _.find(value?.excludeByName, (val, key) => {
                   return key === field;
                 });

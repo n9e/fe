@@ -21,11 +21,14 @@ const id_ID = {
   note_tip: 'Tempat menuliskan keterangan tambahan atau skenario pemakaian media ini, agar mudah dipahami saat dirawat atau dikerjakan bersama',
   enable_tip: 'Menentukan apakah konfigurasi media notifikasi ini aktif. Bila dimatikan, konfigurasinya berhenti berlaku sementara dan tidak ada notifikasi yang dikirim',
   advanced_settings: 'Pengaturan lanjutan',
+  alert_screenshot_settings: 'Pengaturan tangkapan layar peringatan',
+  alert_screenshot_settings_tip: 'Untuk mengirim tangkapan layar peringatan, ikuti <doc>panduan konfigurasi</doc>.',
+  alert_screenshot_curve_guide: 'Untuk menyertakan tangkapan layar metrik dalam pesan peringatan, ikuti <doc>panduan konfigurasi</doc>.',
   variable_configuration: {
     title: 'Konfigurasi variabel',
     contact_key: 'Kontak',
     contact_key_tip:
-      'Sesuai dengan kontak di Orang dan organisasi - Manajemen pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Orang dan organisasi - Kontak',
+      'Sesuai dengan kontak di Organisasi - Pengguna, dipakai untuk memilih cara notifikasi dikirim; misalnya "Phone" berarti nomor telepon pengguna diteruskan ke permintaan atau skrip callback. Jenis kontak baru bisa ditambahkan di halaman Organisasi - Kontak',
     params: {
       title: 'Konfigurasi parameter',
       title_tip:
@@ -66,7 +69,7 @@ const id_ID = {
     method: 'Metode permintaan',
     header: 'Header permintaan',
     header_tip:
-      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Konfigurasi sistem - Konfigurasi variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
+      'Header HTTP khusus yang perlu disertakan pada permintaan, misalnya kredensial BasicAuth. URL, header, nilai parameter, dan body permintaan semuanya bisa merujuk variabel dari Sistem - Pengaturan variabel lewat {{.nama_variabel}}, sehingga kredensial seperti token tidak perlu ditulis terbuka di sini',
     header_key: 'Nama parameter',
     header_value: 'Nilai parameter',
     timeout: 'Batas waktu (milidetik)',
@@ -115,7 +118,7 @@ const id_ID = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'Isikan URL integrasi yang dibuat di pusat integrasi Flashduty; buat di https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Isikan URL integrasi yang dibuat di pusat integrasi Flashduty; buat di {{url}}',
     proxy: 'Proksi',
     proxy_tip: 'Alamat proksi HTTP, untuk situasi yang memerlukan proksi',
     timeout: 'Batas waktu (milidetik)',
@@ -287,7 +290,8 @@ const id_ID = {
   dingtalkapp_request_config: {
     app_key: 'Identitas unik aplikasi',
     app_secret: 'Kunci rahasia aplikasi',
-    alert_shot_tip: 'Bila alert perlu menyertakan gambar, daftarkan aplikasi DingTalk sesuai dokumentasi lalu isi datanya di sini',
+    client_id_tip: 'Masukkan Client ID aplikasi DingTalk',
+    client_secret_tip: 'Masukkan Client Secret aplikasi DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID perusahaan',
@@ -295,6 +299,10 @@ const id_ID = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Masukkan App ID aplikasi Feishu',
+    lark_card_app_id_tip: 'Masukkan App ID aplikasi Lark',
+    card_app_secret_tip: 'Masukkan App Secret aplikasi Feishu',
+    lark_card_app_secret_tip: 'Masukkan App Secret aplikasi Lark',
     app_id: 'ID aplikasi',
     app_secret: 'Kunci rahasia aplikasi',
     receive_id_type: 'Jenis ID penerima',

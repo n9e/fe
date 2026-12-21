@@ -21,6 +21,9 @@ const ru_RU = {
   note_tip: 'Можно добавить дополнительное описание или сценарий использования этого канала уведомлений для удобства будущего обслуживания или совместной работы',
   enable_tip: 'Включить или отключить конфигурацию этого канала уведомлений. После отключения конфигурация временно перестанет работать и уведомления отправляться не будут',
   advanced_settings: 'Расширенные настройки',
+  alert_screenshot_settings: 'Настройки снимков экрана для оповещений',
+  alert_screenshot_settings_tip: 'Для отправки снимков экрана следуйте <doc>руководству по настройке</doc>.',
+  alert_screenshot_curve_guide: 'Чтобы добавлять снимки экрана с метриками в сообщения об оповещениях, следуйте <doc>руководству по настройке</doc>.',
   variable_configuration: {
     title: 'Настройка переменных',
     contact_key: 'Способ связи',
@@ -118,8 +121,7 @@ const ru_RU = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на {{url}}',
     proxy: 'Прокси',
     proxy_tip: 'Адрес HTTP-прокси для сценариев, требующих прокси',
     timeout: 'Тайм-аут (мс)',
@@ -292,7 +294,8 @@ const ru_RU = {
   dingtalkapp_request_config: {
     app_key: 'Ключ приложения',
     app_secret: 'Секрет приложения',
-    alert_shot_tip: 'Если нужно отправлять изображения в уведомлениях, оформите DingTalk App по документации и заполните соответствующие данные',
+    client_id_tip: 'Укажите Client ID приложения DingTalk',
+    client_secret_tip: 'Укажите Client Secret приложения DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID корпорации',
@@ -300,6 +303,10 @@ const ru_RU = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Укажите App ID приложения Feishu',
+    lark_card_app_id_tip: 'Укажите App ID приложения Lark',
+    card_app_secret_tip: 'Укажите App Secret приложения Feishu',
+    lark_card_app_secret_tip: 'Укажите App Secret приложения Lark',
     app_id: 'ID приложения',
     app_secret: 'Секрет приложения',
     receive_id_type: 'Тип ID получателя',

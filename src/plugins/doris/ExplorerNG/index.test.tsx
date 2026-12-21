@@ -114,6 +114,36 @@ it('maps Doris generation without executing, then queries the latest form throug
   expect(buildSql).toHaveBeenLastCalledWith(expect.objectContaining({ query: [expect.objectContaining({ group_by: ['host'], limit: 10 })] }));
 });
 
+it('keeps the submitted table groups as timeseries labels and preview options', async () => {
+  const sql = 'SELECT count(*) AS cnt, host, service FROM logs WHERE $__timeFilter(ts) GROUP BY host, service';
+  (buildSql as jest.Mock).mockResolvedValueOnce({ sql, mode: 'table', value_key: ['cnt'] });
+  render(<Host />);
+  act(() => {
+    main.workspace.setAssistEnabled(true);
+    main.workspace.builderForm.setFieldsValue({ aggregates: [{ func: 'COUNT', field: '*' }], group_by: ['host', 'service'] });
+  });
+  await act(async () => {
+    await main.workspace.run();
+  });
+  expect(main.workspace.preview?.metadata.label_key).toEqual(['host', 'service']);
+  act(() => outerForm.setFieldsValue({ query: { sqlVizType: 'timeseries' } }));
+  expect(outerForm.getFieldValue('query')).toMatchObject({ sql, keys: { valueKey: ['cnt'], labelKey: ['host', 'service'] } });
+  expect(buildSql).toHaveBeenCalledTimes(1);
+});
+
+it('clears old grouping labels when a new table query no longer groups results', async () => {
+  (buildSql as jest.Mock).mockResolvedValueOnce({ sql: 'SELECT COUNT(*) AS cnt FROM logs', mode: 'table', value_key: ['cnt'] });
+  render(<Host />);
+  act(() => {
+    outerForm.setFieldsValue({ query: { keys: { labelKey: ['old'] } } });
+    main.workspace.setAssistEnabled(true);
+  });
+  await act(async () => {
+    await main.workspace.convert();
+  });
+  expect(outerForm.getFieldValue(['query', 'keys', 'labelKey'])).toEqual([]);
+});
+
 it('does not leave a query trigger behind when converting swaps the result view', async () => {
   render(<Host />);
   act(() => main.workspace.setAssistEnabled(true));

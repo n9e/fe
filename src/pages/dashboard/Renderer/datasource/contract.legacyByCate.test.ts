@@ -106,6 +106,9 @@ const assertLegacyQueryPayload = (cate: string, query: Record<string, unknown>) 
     case 'volc-tls':
       expect(query).toMatchObject({ project: 'volc-prod', topic: 'nginx-log', query: 'status:200', mode: 'timeSeries', removeFirstAndLastPoints: false });
       break;
+    case 'guance':
+      expect(query).toMatchObject({ index: 'access', query: 'L::*:(count(*) AS hits) BY host', mode: 'timeSeries' });
+      break;
     case 'huawei-lts':
       expect(query).toMatchObject({ group_id: 'lts-group-1', stream_id: 'lts-stream-1', query: 'status:200', mode: 'timeSeries', removeFirstAndLastPoints: false });
       break;
@@ -158,6 +161,9 @@ const assertLegacyLogsQueryPayload = (cate: string, query: Record<string, unknow
     case 'volc-tls':
       expect(query).toMatchObject({ project: 'volc-prod', topic: 'nginx-log', query: 'status:500', mode: 'raw' });
       break;
+    case 'guance':
+      expect(query).toMatchObject({ index: 'access', query: 'status = "error"', mode: 'raw' });
+      break;
     case 'huawei-lts':
       expect(query).toMatchObject({ group_id: 'lts-group-1', stream_id: 'lts-stream-1', query: 'status:500', mode: 'raw' });
       break;
@@ -173,6 +179,33 @@ const assertLegacyLogsQueryPayload = (cate: string, query: Record<string, unknow
 };
 
 describe('legacy dashboard query contract by cate', () => {
+  it('resolves the original ES result type before removing obsolete DSL mode fields', () => {
+    const dashboard = buildLegacyDashboard({
+      cate: 'elasticsearch',
+      panelType: 'timeseries',
+      datasourceValue: 1,
+      targets: [{ query: { mode: 'raw' } }, { query: { syntax: 'dsl', mode: 'raw' } }],
+    });
+    const panel = dashboardMigrator(dashboard).panels[0];
+    expect(panel.targets).toMatchObject([{ resultType: 'logs' }, { resultType: 'time_series' }]);
+    expect(panel.targets?.map((target) => target.query?.mode)).toEqual([undefined, undefined]);
+  });
+
+  it.each(['elasticsearch', 'opensearch'])('allows an expression to reference a migrated %s count with stale SQL mode', (cate) => {
+    const request = buildLegacyRequest(
+      cate,
+      [
+        { refId: 'A', resultType: 'logs', query: { syntax: 'dsl', mode: 'raw', index: 'logs-*', date_field: '@timestamp', values: [{ func: 'count' }] } },
+        { refId: 'B', kind: 'expression', expression: '$A * 2' },
+      ],
+      1,
+    );
+    expect(request.queries).toMatchObject([
+      { ref_id: 'A', result_type: 'time_series', query: { value: { func: 'count' } } },
+      { ref_id: 'B', expression: '$A * 2' },
+    ]);
+  });
+
   it.each(catesUnderTest)('builds a compatible query from a legacy %s panel', (cate) => {
     const spec = legacyPanelSpecByCate[cate];
     const request = buildLegacyRequest(cate, spec.targets, spec.datasourceValue);
@@ -235,6 +268,7 @@ describe('legacy dashboard query contract by cate', () => {
     'aliyun-sls': [{ query: { mode: 'timeSeries' } }],
     'tencent-cls': [{ query: { mode: 'timeSeries' } }],
     'volc-tls': [{ query: { mode: 'timeSeries' } }],
+    guance: [{ query: { mode: 'timeSeries' } }],
     'huawei-lts': [{ query: { mode: 'timeSeries' } }],
     'bce-bls': [{ query: { mode: 'timeSeries' } }],
     cloudwatchlogs: [{ query: { region: 'us-east-1', log_group_names: ['app'] } }],

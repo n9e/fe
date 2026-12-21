@@ -1,6 +1,6 @@
 {
   "name": "n9e-fe",
-  "version": "v9.3.0",
+  "version": "v9.4.0",
   "scripts": {
     "dev": "vite --port 8765 --host",
     "dev:advanced": "vite --port 8765 --host --mode advanced",
@@ -40,7 +40,7 @@
     "@dnd-kit/sortable": "7.0.2",
     "@fc-components/codemirror-promql": "^0.19.13",
     "@fc-components/es-query": "^0.0.3",
-    "@fc-components/monaco-editor": "^0.6.2",
+    "@fc-components/monaco-editor": "^0.6.3",
     "@fc-components/use-antd-resizable-header": "^2.8.16",
     "@fc-plot/ts-graph": "^0.27.2",
     "@flashcatcloud/ai-kit": "^0.5.1",
@@ -80,6 +80,7 @@
     "lodash": "^4.17.21",
     "logfmt": "1.2.x",
     "lucide-react": "^1.8.0",
+    "luxon": "^3.7.2",
     "moment": "^2.29.1",
     "moment-timezone": "^0.5.46",
     "monaco-editor": "^0.55.1",
@@ -114,6 +115,7 @@
     "sanitize-html": "^2.10.0",
     "semver": "^7.3.5",
     "spark-md5": "^3.0.2",
+    "sqlingo": "^0.16.1",
     "streamdown": "^2.5.0",
     "tailwind-merge": "^2.0.0",
     "tween-functions": "1.2.x",

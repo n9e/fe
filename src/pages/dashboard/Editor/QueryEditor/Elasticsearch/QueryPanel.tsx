@@ -1,5 +1,5 @@
 import UsageDocs from '@/components/UsageDocs';
-import React, { useState, useEffect, useMemo, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { Form, Row, Col, Input, InputNumber, Space, Select, Tooltip, Radio, Segmented, Button, Modal } from 'antd';
 import { DeleteOutlined, InfoCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { FormListFieldData, FormListOperation } from 'antd/lib/form/FormList';
@@ -12,6 +12,11 @@ import { generateQueryNameByIndex } from '@/components/QueryName/utils';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
 import LegendInput from '@/pages/dashboard/Components/LegendInput';
 import { getESIndexPatterns } from '@/pages/log/IndexPatterns/services';
+import type { IndexPattern } from '@/pages/log/IndexPatterns/types';
+import { useGlobalState } from '@/pages/dashboard/globalState';
+import { useReplaceTemplateVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
+import { findIndexPatterns } from '@/pages/dashboard/Renderer/datasource/elasticsearch/indexPatterns';
+import { interpolateIndexPattern, normalizeIndexPatternId } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 import { getESClusterInfo } from '@/plugins/elasticsearch/services';
 import { SqlMonacoEditor, SqlMonacoPreview } from '@fc-components/monaco-editor';
 import SQLBuilderModal from '@/plugins/elasticsearch/components/SQLBuilderModal';
@@ -24,7 +29,6 @@ import Values from './Values';
 import GroupBy from './GroupBy';
 import Time from './Time';
 import IndexPatternSelect from './IndexPatternSelect';
-import type { ElasticsearchIndexPattern } from './types';
 
 const DEFAULT_SQL_BUILDER_INTERVAL_SECONDS = 3600;
 
@@ -41,7 +45,9 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
   const { t } = useTranslation('dashboard');
   const { t: tES } = useTranslation('elasticsearch');
   const { darkMode } = useContext(CommonStateContext);
-  const [indexPatterns, setIndexPatterns] = useState<ElasticsearchIndexPattern[]>([]);
+  const [indexPatterns, setIndexPatterns] = useState<IndexPattern[]>([]);
+  const [variables] = useGlobalState('variablesWithOptions');
+  const replaceVariables = useReplaceTemplateVariables();
   const [supportsSQL, setSupportsSQL] = useState(false);
   const prefixName = ['targets', field.name];
   const datasourceCate = Form.useWatch('datasourceCate');
@@ -50,20 +56,13 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
   const indexType = Form.useWatch([...prefixName, 'query', 'index_type']);
   const indexValue = Form.useWatch([...prefixName, 'query', 'index']);
   const filterLanguage = Form.useWatch([...prefixName, 'query', 'filter_language']) ?? 'lucene';
-  const dateField = Form.useWatch([...prefixName, 'query', 'date_field']);
-  const indexPatternId = Form.useWatch([...prefixName, 'query', 'index_pattern']);
-  const curIndexValues = useMemo(() => {
-    if (indexType === 'index') {
-      return {
-        index: indexValue,
-        date_field: dateField,
-      };
-    }
-    return {
-      index: _.find(indexPatterns, { id: indexPatternId })?.name,
-      date_field: _.find(indexPatterns, { id: indexPatternId })?.time_field,
-    };
-  }, [indexType, indexValue, indexPatternId, indexPatterns, dateField]);
+  const patternValue = normalizeIndexPatternId(Form.useWatch([...prefixName, 'query', 'index_pattern']));
+  const resolvedIndex =
+    indexType === 'index_pattern'
+      ? findIndexPatterns(typeof patternValue === 'string' ? interpolateIndexPattern(patternValue, replaceVariables) : patternValue, indexPatterns)
+          .map((pattern) => pattern.name)
+          .join(',')
+      : replaceVariables(indexValue ?? '');
   const targetQueryValues = Form.useWatch([...prefixName, 'query', 'values']);
   const savedQuerySyntax = Form.useWatch([...prefixName, 'query', 'syntax']);
   const querySyntax = supportsSQL && savedQuerySyntax === 'sql' ? 'sql' : 'dsl';
@@ -75,11 +74,16 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
   const { key: fieldKey, ...restField } = field;
 
   useEffect(() => {
+    let active = true;
+    setIndexPatterns([]);
     if (datasourceValue) {
       getESIndexPatterns(datasourceValue).then((res) => {
-        setIndexPatterns(res);
+        if (active) setIndexPatterns(res);
       });
     }
+    return () => {
+      active = false;
+    };
   }, [datasourceValue]);
 
   useEffect(() => {
@@ -249,8 +253,8 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
               <Radio value='index_pattern'>{t('datasource:es.indexPatterns')}</Radio>
             </Radio.Group>
           </Form.Item>
-          {indexType === 'index' && <IndexSelect prefixField={field} prefixName={[field.name]} cate={datasourceCate} datasourceValue={datasourceValue} />}
-          {indexType === 'index_pattern' && <IndexPatternSelect field={field} name={['query']} indexPatterns={indexPatterns} />}
+          {indexType === 'index' && <IndexSelect prefixField={field} prefixName={[field.name]} cate={datasourceCate} datasourceValue={datasourceValue} variables={variables} />}
+          {indexType === 'index_pattern' && <IndexPatternSelect field={field} name={['query']} indexPatterns={indexPatterns} variables={variables} />}
           <Form.Item
             label={
               <Space>
@@ -295,17 +299,8 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
               </Form.Item>
             </InputGroupWithFormItem>
           </Form.Item>
-          <Values
-            prefixField={field}
-            prefixFields={['targets']}
-            prefixNameField={[field.name]}
-            datasourceValue={datasourceValue}
-            index={curIndexValues.index}
-            valueRefVisible={false}
-          />
-          {!isRawData && (
-            <GroupBy parentNames={['targets']} prefixField={field} prefixFieldNames={[field.name, 'query']} datasourceValue={datasourceValue} index={curIndexValues.index} />
-          )}
+          <Values prefixField={field} prefixFields={['targets']} prefixNameField={[field.name]} datasourceValue={datasourceValue} index={resolvedIndex} valueRefVisible={false} />
+          {!isRawData && <GroupBy parentNames={['targets']} prefixField={field} prefixFieldNames={[field.name, 'query']} datasourceValue={datasourceValue} index={resolvedIndex} />}
           {isRawData ? (
             <Row gutter={10}>
               <Col
@@ -314,7 +309,7 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
                   display: indexType === 'index_pattern' ? 'none' : 'block',
                 }}
               >
-                <DateField datasourceValue={datasourceValue} index={curIndexValues.index} prefixField={field} prefixNames={[field.name, 'query']} />
+                <DateField datasourceValue={datasourceValue} index={resolvedIndex} prefixField={field} prefixNames={[field.name, 'query']} />
               </Col>
               <Col span={8}>
                 <InputGroupWithFormItem
@@ -341,7 +336,7 @@ export default function QueryPanel({ fields, field, index, add, remove, datasour
               </Col>
             </Row>
           ) : (
-            <Time prefixField={field} prefixNameField={[field.name]} datasourceValue={datasourceValue} />
+            <Time prefixField={field} prefixNameField={[field.name]} datasourceValue={datasourceValue} index={resolvedIndex} />
           )}
           {IS_PLUS && (
             <Form.Item

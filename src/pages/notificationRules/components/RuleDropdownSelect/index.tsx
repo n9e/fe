@@ -281,6 +281,7 @@ interface ContentProps {
   value?: number[];
   onChange?: (value: number[]) => void;
   label?: React.ReactNode;
+  labelExtra?: React.ReactNode;
   required?: boolean;
   notificationRules: RuleItemData[];
   loading?: boolean;
@@ -290,7 +291,7 @@ interface ContentProps {
 
 function Content(props: ContentProps) {
   const { t } = useTranslation(NS);
-  const { value, onChange, label, required, notificationRules, loading, refresh, isAuthorized } = props;
+  const { value, onChange, label, labelExtra, required, notificationRules, loading, refresh, isAuthorized } = props;
   const selectedIds = value ?? [];
 
   const { data: notificationChannels = [] } = useRequest<ChannelItem[], []>(getNotificationChannels, {
@@ -476,8 +477,8 @@ function Content(props: ContentProps) {
 
   return (
     <>
-      <div className='mb-2'>
-        <Space>
+      <div className={labelExtra ? 'mb-2 flex items-center justify-between gap-2' : 'mb-2'}>
+        <Space wrap={!!labelExtra}>
           <span>
             {required && <span className='text-error mr-1'>*</span>}
             {label}
@@ -504,6 +505,7 @@ function Content(props: ContentProps) {
             </a>
           )}
         </Space>
+        {labelExtra && <span className='shrink-0'>{labelExtra}</span>}
       </div>
       {selectedRules.length > 0 && (
         <div className='mb-2 space-y-1'>
@@ -603,6 +605,8 @@ function Content(props: ContentProps) {
 interface Props {
   name?: string | (string | number)[];
   label?: React.ReactNode;
+  /** Optional content aligned to the right of the label and actions. */
+  labelExtra?: React.ReactNode;
   rules?: Rule[];
   className?: string;
   notificationRules?: RuleItemData[];
@@ -613,7 +617,7 @@ interface Props {
 
 export default function RuleDropdownSelect(props: Props) {
   const { t } = useTranslation(NS);
-  const { name = 'notify_rule_ids', label = t('rule_select.label'), rules, className, notificationRules, loading, refresh, isAuthorized } = props;
+  const { name = 'notify_rule_ids', label = t('rule_select.label'), labelExtra, rules, className, notificationRules, loading, refresh, isAuthorized } = props;
   const shouldFetchNotificationRules = notificationRules === undefined;
   const fetchedNotificationRules = useNotificationRules(shouldFetchNotificationRules);
   const required = _.some(rules, (rule) => (rule as { required?: boolean })?.required);
@@ -622,6 +626,7 @@ export default function RuleDropdownSelect(props: Props) {
     <Form.Item name={name} rules={rules} className={className}>
       <Content
         label={label}
+        labelExtra={labelExtra}
         required={required}
         notificationRules={notificationRules ?? fetchedNotificationRules.notificationRules}
         loading={shouldFetchNotificationRules ? fetchedNotificationRules.loading : loading}

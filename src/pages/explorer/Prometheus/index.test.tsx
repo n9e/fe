@@ -21,7 +21,7 @@ jest.mock('@/App', () => ({ basePrefix: '', CommonStateContext: React.createCont
 jest.mock('@/components/PromGraphCpt', () => ({
   __esModule: true,
   default: (props: PromGraphProps) => (
-    <div data-testid='graph' data-pinning-enabled={React.useContext(TooltipPinningContext)}>
+    <div data-testid='graph' data-pinning-enabled={React.useContext(TooltipPinningContext)} data-time={JSON.stringify(props.defaultTime)}>
       <div data-testid='leading'>{props.queryExtra}</div>
       <div data-testid='notice'>{props.noticeBanner}</div>
       <div data-testid='extra'>{props.extra}</div>
@@ -60,6 +60,18 @@ beforeEach(() => {
 it('disables click-to-pin for instant queries', () => {
   renderPage();
   expect(screen.getByTestId('graph')).toHaveAttribute('data-pinning-enabled', 'false');
+});
+
+it('forwards changed drilldown ranges and refresh flags without remounting', () => {
+  const initial = { start: 'now-1h', end: 'now' };
+  const page = render(<Prometheus headerExtra={null} datasourceValue={1} form={form} externalRange={initial} />);
+  expect(screen.getByTestId('graph')).toHaveAttribute('data-time', JSON.stringify(initial));
+  const changed = { start: 'now-6h', end: 'now', refreshFlag: 'refresh-1' };
+  page.rerender(<Prometheus headerExtra={null} datasourceValue={1} form={form} externalRange={changed} />);
+  expect(screen.getByTestId('graph')).toHaveAttribute('data-time', JSON.stringify(changed));
+  const refreshed = { ...changed, refreshFlag: 'refresh-2' };
+  page.rerender(<Prometheus headerExtra={null} datasourceValue={1} form={form} externalRange={refreshed} />);
+  expect(screen.getByTestId('graph')).toHaveAttribute('data-time', JSON.stringify(refreshed));
 });
 
 describe('ai dock', () => {

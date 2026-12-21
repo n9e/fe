@@ -9,7 +9,7 @@ import { Form, Row, Col, Input, Select, Space, InputNumber, Switch, Tooltip } fr
 import { PlusCircleOutlined, MinusCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
-import { SIZE } from '@/utils/constant';
+import { IS_PLUS, SIZE } from '@/utils/constant';
 
 import { NS } from '../../constants';
 
@@ -181,11 +181,12 @@ export default function HTTP() {
       </Form.List>
       {_.includes(['POST', 'PUT'], method) && (
         <Form.Item label={t('http_request_config.body')} name={[...names, 'request', 'body']}>
-          <Input.TextArea autoSize={{ minRows: 4 }} />
+          {/* 飞书卡片的默认请求体有几十行，不封顶会把整页撑开。超出的部分在框内滚动。 */}
+          <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} />
         </Form.Item>
       )}
-      {ident === 'dingtalk' && <Dingtalk />}
-      {(ident === 'feishu' || ident === 'feishucard' || ident === 'lark' || ident === 'larkcard') && <Feishu ident={ident} />}
+      {IS_PLUS && ident === 'dingtalk' && <Dingtalk />}
+      {IS_PLUS && (ident === 'feishu' || ident === 'feishucard' || ident === 'lark' || ident === 'larkcard') && <Feishu ident={ident} />}
     </div>
   );
 }

@@ -516,7 +516,7 @@ const Shield: React.FC = () => {
                   tooltip: record.disabled === 0 ? t('common:delete_disable_first') : undefined,
                   onClick: () => {
                     confirm({
-                      title: t('common:confirm.delete'),
+                      title: t('common:confirm.delete_with_name', { name: record.note?.trim() || `#${record.id}` }),
                       icon: <ExclamationCircleOutlined />,
                       onOk: () => {
                         deleteShields({ ids: [record.id] }, record.group_id).then((res) => {

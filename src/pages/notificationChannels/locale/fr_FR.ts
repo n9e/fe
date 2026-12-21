@@ -21,11 +21,14 @@ const fr_FR = {
   note_tip: "Notez ici des précisions sur ce média ou ses cas d'usage, utiles pour la maintenance et le travail en équipe",
   enable_tip: "Détermine si cette configuration de média est active. Désactivée, elle cesse temporairement d'agir et plus aucune notification n'est envoyée",
   advanced_settings: 'Réglages avancés',
+  alert_screenshot_settings: 'Paramètres de capture d’écran des alertes',
+  alert_screenshot_settings_tip: 'Pour envoyer des captures d’écran d’alerte, suivez le <doc>guide de configuration</doc>.',
+  alert_screenshot_curve_guide: 'Pour joindre des captures d’écran des métriques aux messages d’alerte, suivez le <doc>guide de configuration</doc>.',
   variable_configuration: {
     title: 'Configuration des variables',
     contact_key: 'Moyen de contact',
     contact_key_tip:
-      "Correspond aux moyens de contact définis dans Personnes et organisation - Gestion des utilisateurs et sert à choisir par quel biais notifier : « Phone » transmet par exemple le numéro de téléphone de l'utilisateur à la requête ou au script de rappel. De nouveaux types se créent depuis la page Personnes et organisation - Moyens de contact",
+      "Correspond aux moyens de contact définis dans Organisation - Gestion des utilisateurs et sert à choisir par quel biais notifier : « Phone » transmet par exemple le numéro de téléphone de l'utilisateur à la requête ou au script de rappel. De nouveaux types se créent depuis la page Organisation - Moyens de contact",
     params: {
       title: 'Configuration des paramètres',
       title_tip:
@@ -66,7 +69,7 @@ const fr_FR = {
     method: 'Méthode de requête',
     header: 'En-têtes de requête',
     header_tip:
-      "En-têtes HTTP à joindre à la requête, comme des identifiants BasicAuth. L'URL, les en-têtes, les valeurs de paramètres et le corps peuvent tous référencer les variables de Configuration système - Configuration des variables via {{.nom_de_variable}}, ce qui évite d'inscrire ici en clair des jetons ou autres secrets",
+      "En-têtes HTTP à joindre à la requête, comme des identifiants BasicAuth. L'URL, les en-têtes, les valeurs de paramètres et le corps peuvent tous référencer les variables définies dans Système - Variables via {{.nom_de_variable}}, ce qui évite d'inscrire ici en clair des jetons ou autres secrets",
     header_key: 'Nom du paramètre',
     header_value: 'Valeur du paramètre',
     timeout: 'Délai maximal (millisecondes)',
@@ -117,7 +120,7 @@ const fr_FR = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: "Indiquez ici l'URL d'intégration créée dans le centre d'intégrations Flashduty, sur https://console.flashcat.cloud/settings/source/alert/add/n9e",
+    integration_url_tip: "Indiquez ici l'URL d'intégration créée dans le centre d'intégrations Flashduty, sur {{url}}",
     proxy: 'Proxy',
     proxy_tip: 'Adresse du proxy HTTP, lorsque le passage par un proxy est nécessaire',
     timeout: 'Délai maximal (millisecondes)',
@@ -139,7 +142,7 @@ const fr_FR = {
     email_tip: "L'e-mail du compte propriétaire du jeton. Pour un compte de service, copiez-le depuis sa page de détails (de la forme xxx@serviceaccount.atlassian.com).",
     api_token: "Jeton d'API",
     api_token_tip:
-      "Compte de service : ouvrez Credentials sur la page du compte de service et créez un jeton d'API (accordez read:jira-work et write:jira-work ; read:jira-user est facultatif). Compte personnel : https://id.atlassian.com/manage-profile/security/api-tokens. Le jeton n'est affiché qu'une fois. Vous pouvez référencer les Paramètres de variables avec {{.nom_variable}}. Vérifier les identifiants indique précisément quelle autorisation manque.",
+      "Compte de service : ouvrez Credentials sur la page du compte de service et créez un jeton d'API (accordez read:jira-work et write:jira-work ; read:jira-user est facultatif). Compte personnel : https://id.atlassian.com/manage-profile/security/api-tokens. Le jeton n'est affiché qu'une fois. Vous pouvez référencer les variables de Système - Variables avec {{.nom_variable}}. Vérifier les identifiants indique précisément quelle autorisation manque.",
     cloud_id: 'Cloud ID',
     cloud_id_tip:
       "Laissez-le généralement vide : il est obtenu automatiquement à partir de l'URL du site. En cas d'échec, ouvrez admin.atlassian.com et copiez le segment après /s/ dans la barre d'adresse (ce n'est pas l'Organization ID).",
@@ -289,7 +292,8 @@ const fr_FR = {
   dingtalkapp_request_config: {
     app_key: "Identifiant unique de l'application",
     app_secret: "Clé secrète de l'application",
-    alert_shot_tip: 'Pour joindre des images aux alertes, créez une application DingTalk en suivant la documentation, puis renseignez ses informations ici',
+    client_id_tip: 'Saisissez le Client ID de l’application DingTalk',
+    client_secret_tip: 'Saisissez le Client Secret de l’application DingTalk',
   },
   wecomapp_request_config: {
     corp_id: "ID de l'entreprise",
@@ -297,6 +301,10 @@ const fr_FR = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Saisissez l’App ID de l’application Feishu',
+    lark_card_app_id_tip: 'Saisissez l’App ID de l’application Lark',
+    card_app_secret_tip: 'Saisissez l’App Secret de l’application Feishu',
+    lark_card_app_secret_tip: 'Saisissez l’App Secret de l’application Lark',
     app_id: "ID de l'application",
     app_secret: "Clé secrète de l'application",
     receive_id_type: "Type d'identifiant du destinataire",

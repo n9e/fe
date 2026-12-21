@@ -1,21 +1,31 @@
 /** @jest-environment jsdom */
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import moment from 'moment';
 
 import { DashboardRuntimeProvider, createDashboardRuntimeStore } from '../../globalState';
+import { createMockQueryResponse, createMockTarget } from '../../test/fixtures/dashboardQuery';
+import { fetchDashboardQuery } from '../datasource/service';
+import Renderer from './index';
 import Main from './Main';
 import type { DashboardQueryHookResult } from '../datasource/types';
 import type { IPanel } from '../../types';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (value: string) => value }) }));
+jest.mock('ahooks', () => ({ ...jest.requireActual('ahooks'), useInViewport: () => [true] }));
 jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({ darkMode: false }) }));
-jest.mock('@/components/TimeRangePicker', () => ({ describeTimeRange: () => '' }));
+jest.mock('@/components/TimeRangePicker', () => ({ __esModule: true, default: () => null, describeTimeRange: () => '' }));
+jest.mock('@/components/TimeRangePicker/utils', () => ({ parseRange: (range: unknown) => range }));
+jest.mock('@/utils/constant', () => ({ N9E_PATHNAME: 'n9e' }));
+jest.mock('../datasource/queryStep', () => ({ getDashboardQueryStep: () => 30 }));
+jest.mock('../datasource/service', () => ({ fetchDashboardQuery: jest.fn() }));
 jest.mock('@/pages/dashboard/Variables/utils/replaceTemplateVariables', () => ({
   __esModule: true,
   default: (value: string) => value,
   useReplaceTemplateVariables: () => (value: string) => value,
+  getBuiltInVariables: () => [],
+  replaceDatasourceVariables: (value: number | string) => value,
 }));
 jest.mock('../../Components/Markdown', () => ({ __esModule: true, default: ({ content }: { content: string }) => <div>{content}</div> }));
 jest.mock('../Inspect', () => ({
@@ -73,6 +83,7 @@ test('text panel renders its body before the query state is loaded', () => {
   renderWithDashboardRuntime(
     <Main
       id='text-panel'
+      inViewPort
       panelWidth={400}
       values={
         {
@@ -100,6 +111,7 @@ test('text panel renders its body before the query state is loaded', () => {
 
   expect(screen.getByText('$project')).toBeInTheDocument();
   expect(document.querySelector('.renderer-body')).toBeInTheDocument();
+  expect(screen.queryByTestId('panel-loading-bar')).not.toBeInTheDocument();
 });
 
 test('Inspect Panel JSON preserves configured color tokens', () => {
@@ -140,8 +152,7 @@ test('Inspect Panel JSON preserves configured color tokens', () => {
   expect(values.options.thresholds?.steps[0].color).toBe('green-9');
 });
 
-/** 验证变量链阻断查询时，首次加载面板仍立即显示骨架和顶部活动条。 */
-test('shows the loading skeleton while variables are executing before the panel query starts', () => {
+test('keeps the same loading bar from variable execution through debounce until the first chart is rendered', async () => {
   const store = createDashboardRuntimeStore();
   store.setGlobalState('variableExecution', { sessionId: 1, isExecuting: true, revision: 1 });
   const values: IPanel = {
@@ -150,33 +161,42 @@ test('shows the loading skeleton while variables are executing before the panel 
     name: 'Variables panel',
     description: '',
     layout: { h: 4, w: 12, x: 0, y: 0, i: 'variables-panel' },
-    targets: [{ refId: 'A' }],
+    targets: [createMockTarget()],
     custom: {},
     options: {},
     overrides: [],
   };
 
-  renderWithDashboardRuntime(
-    <Main
-      id='variables-panel'
-      panelWidth={400}
-      values={values}
-      annotations={[]}
-      controllersVisible={false}
-      queryResult={queryResult}
-      containerEleRef={{ current: null }}
-      time={time}
-      inspect={false}
-      setInspect={jest.fn()}
-      setViewModalVisible={jest.fn()}
-    />,
-    store,
-  );
+  jest.useFakeTimers();
+  try {
+    const fetchQuery = jest.mocked(fetchDashboardQuery);
+    fetchQuery.mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(createMockQueryResponse()), 20)));
+    renderWithDashboardRuntime(<Renderer id={values.id} panelWidth={400} values={values} annotations={[]} time={time} />, store);
 
-  expect(screen.getAllByLabelText('common:loading')).toHaveLength(2);
-  expect(screen.getByTestId('panel-loading-bar')).toBeInTheDocument();
-  expect(screen.getByTestId('panel-loading-chart-icon')).toBeInTheDocument();
-  expect(screen.queryByTestId('timeseries-body')).not.toBeInTheDocument();
+    const bar = screen.getByTestId('panel-loading-bar');
+    const skeleton = screen.getByTestId('panel-loading-chart-icon');
+    expect(screen.getAllByLabelText('common:loading')).toHaveLength(2);
+    expect(screen.queryByTestId('timeseries-body')).not.toBeInTheDocument();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+    expect(fetchQuery).not.toHaveBeenCalled();
+
+    act(() => store.setGlobalState('variableExecution', { sessionId: 1, isExecuting: false, revision: 2 }));
+    await act(() => jest.advanceTimersByTimeAsync(499));
+    expect(screen.getByTestId('panel-loading-bar')).toBe(bar);
+    expect(screen.getByTestId('panel-loading-chart-icon')).toBe(skeleton);
+    expect(fetchQuery).not.toHaveBeenCalled();
+
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(fetchQuery).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('panel-loading-bar')).toBe(bar);
+
+    await act(() => jest.advanceTimersByTimeAsync(20));
+    expect(bar).not.toBeInTheDocument();
+    expect(skeleton).not.toBeInTheDocument();
+    expect(screen.getByTestId('timeseries-body')).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('aiButton panel renders its body before the query state is loaded', () => {

@@ -21,11 +21,14 @@ const es_ES = {
   note_tip: 'Usa este campo para describir el medio de notificación o sus casos de uso, algo que ayuda en el mantenimiento y el trabajo en equipo',
   enable_tip: 'Define si esta configuración está activa. Desactivada, deja de aplicarse y no se envía ninguna notificación por ella',
   advanced_settings: 'Ajustes avanzados',
+  alert_screenshot_settings: 'Configuración de capturas de pantalla de alertas',
+  alert_screenshot_settings_tip: 'Para enviar capturas de alertas, sigue la <doc>guía de configuración</doc>.',
+  alert_screenshot_curve_guide: 'Para incluir capturas de pantalla de las métricas en los mensajes de alerta, sigue la <doc>guía de configuración</doc>.',
   variable_configuration: {
     title: 'Configuración de variables',
     contact_key: 'Contacto',
     contact_key_tip:
-      'Corresponde a los contactos de «Personas y organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Personas y organización - Contactos»',
+      'Corresponde a los contactos de «Organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Organización - Contactos»',
     params: {
       title: 'Configuración de parámetros',
       title_tip:
@@ -66,7 +69,7 @@ const es_ES = {
     method: 'Método de la solicitud',
     header: 'Cabeceras de la solicitud',
     header_tip:
-      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Configuración del sistema - Configuración de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
+      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Sistema - Ajustes de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
     header_key: 'Nombre del parámetro',
     header_value: 'Valor del parámetro',
     timeout: 'Tiempo de espera (milisegundos)',
@@ -117,8 +120,7 @@ const es_ES = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Introduce aquí la dirección de integración creada en el centro de Flashduty; puedes generarla en https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Introduce aquí la dirección de integración creada en el centro de Flashduty; puedes generarla en {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'Dirección del proxy HTTP, para los casos en que hace falta',
     timeout: 'Tiempo de espera (milisegundos)',
@@ -289,7 +291,8 @@ const es_ES = {
   dingtalkapp_request_config: {
     app_key: 'Identificador único de la aplicación',
     app_secret: 'Clave secreta de la aplicación',
-    alert_shot_tip: 'Para enviar imágenes en las alertas, crea una aplicación de DingTalk siguiendo la documentación y rellena los datos aquí',
+    client_id_tip: 'Introduce el Client ID de la aplicación de DingTalk',
+    client_secret_tip: 'Introduce el Client Secret de la aplicación de DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID de la empresa',
@@ -297,6 +300,10 @@ const es_ES = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Introduce el App ID de la aplicación de Feishu',
+    lark_card_app_id_tip: 'Introduce el App ID de la aplicación de Lark',
+    card_app_secret_tip: 'Introduce el App Secret de la aplicación de Feishu',
+    lark_card_app_secret_tip: 'Introduce el App Secret de la aplicación de Lark',
     app_id: 'ID de la aplicación',
     app_secret: 'Clave secreta de la aplicación',
     receive_id_type: 'Tipo de ID del destinatario',

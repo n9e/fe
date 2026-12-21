@@ -723,6 +723,7 @@ const zh_HK = {
           '${__from}: 起始時間（毫秒）',
           '${__from_date_seconds}: 起始時間（秒）',
           '${__from_date_iso}: 起始時間, ISO 8601/RFC 3339',
+          '${__from_date_local}: 起始時間 (瀏覽器本地時區), YYYY-MM-DD HH:mm:ss',
           '上面語法適用於 ${__to}',
         ].join('\n'),
         size: '按鈕尺寸',
@@ -868,18 +869,19 @@ const zh_HK = {
     invalidPanelType: '無效的圖表類型',
     fullscreen: {
       parameters: {
-        tooltip: `內建 URL 參數：
-viewMode=fullscreen：進入全螢幕展示。
-__show_header=true：全螢幕時顯示標題列和時間選擇器。
-__show_variables=true：全螢幕時顯示變數區域。
-__readonly=true：全螢幕唯讀，停用編輯、拖曳/縮放與遷移提示。
-__disable_fullscreen_exit=true：關閉「按 ESC 退出」提示和 Esc 退出。
-__disable_variables=region,host：停用指定名稱的變數控制項。
-__from=...&__to=...：設定全域時間範圍。
-__refresh=30：設定自動重新整理週期（秒）。
-__timezone=Asia/Shanghai：設定時區。
-themeMode=light|dark：設定主題。
-__variable_value_fixed=true：固定 URL 中的變數值，不使用本機快取或候選預設值覆蓋。`,
+        title: '全螢幕顯示的 URL 參數',
+        enter: '進入全螢幕',
+        header: '顯示標題列和時間選擇器',
+        variables: '顯示變數列',
+        readonly: '唯讀，停用編輯、拖曳、縮放和遷移提示',
+        disableExit: '停用 Esc 退出及提示',
+        disableVariables: '停用指定變數的選擇器',
+        fixedValues: '固定 URL 中的變數值',
+        range: '設定全域時間範圍',
+        refresh: '每 30 秒自動重新整理',
+        timezone: '設定時區',
+        theme: '切換亮色或暗色主題',
+        iframeExit: '退出嵌入式全螢幕時，請從 URL 中移除 viewMode=fullscreen',
       },
       notification: {
         esc: '按 ESC 鍵退出全螢幕模式',
@@ -961,6 +963,14 @@ __variable_value_fixed=true：固定 URL 中的變數值，不使用本機快取
     deleted: '注釋已刪除',
   },
   transformations: {
+    filterFieldsByName: {
+      title: 'Filter fields by name',
+      desc: '為每個查詢結果保留或排除選取的欄位。',
+      include: '保留',
+      exclude: '排除',
+      fields: '欄位',
+      placeholder: '選取或輸入欄位名稱，留空顯示所有欄位',
+    },
     organize: {
       title: '整理字段',
       desc: '重新排序、隱藏或重命名字段',

@@ -2,6 +2,7 @@ const id_ID = {
   metadata_load_failed: 'Gagal memuat kolom indeks. Kueri log belum dijalankan. Silakan coba lagi.',
   metadata_retry: 'Coba lagi',
   query: {
+    type: 'Jenis kueri',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: 'Metode pencarian',

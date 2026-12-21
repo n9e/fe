@@ -3,10 +3,13 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import PromQLInputNG from '@/components/PromQLInputNG';
 import PromGraph from './index';
+import Table from './Table';
+import moment from 'moment';
 import { getPromData } from './services';
 import { parseRange } from '@/components/TimeRangePicker';
 
 jest.mock('./services', () => ({ getPromData: jest.fn() }));
+jest.mock('@/utils/momentLocale', () => ({}));
 jest.mock('@/utils/constant', () => ({ N9E_PATHNAME: 'n9e' }));
 jest.mock(
   './components/Panel',
@@ -30,6 +33,8 @@ jest.mock('@/components/TimeRangePicker', () => ({
   __esModule: true,
   default: (props: any) => <button onClick={() => props.onChange({ start: 'now-2h', end: 'now' })}>change range</button>,
   parseRange: jest.fn(() => ({ start: new Date(0), end: new Date(100000) })),
+  isMathString: jest.requireActual('@/components/TimeRangePicker/utils').isMathString,
+  timeRangeUnix: jest.requireActual('@/components/TimeRangePicker/utils').timeRangeUnix,
 }));
 jest.mock('@/components/PromQLInput/BuiltinMetrics', () => () => null);
 jest.mock('./components/MetricsExplorer', () => () => null);
@@ -96,6 +101,51 @@ it('keeps history selections on the editor undoable update path', () => {
   view.rerender(<PromGraph datasourceValue={1} promQL='rate(up[5m])' />);
 
   expect(mockEditorSetValue).not.toHaveBeenCalled();
+});
+
+it('uses the external range end for instant queries and refreshes the same historical window', () => {
+  const initial = { start: moment.unix(100), end: moment.unix(200) };
+  const view = render(<PromGraph datasourceValue={1} promQL='up' defaultTime={initial} />);
+  expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 200 }));
+  const changed = { start: moment.unix(300), end: moment.unix(400) };
+  view.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={changed} />);
+  expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 400 }));
+  const count = jest.mocked(getPromData).mock.calls.length;
+  view.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ ...changed, refreshFlag: 'again' }} />);
+  expect(jest.mocked(getPromData).mock.calls.length).toBeGreaterThan(count);
+  expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 400 }));
+});
+
+it('re-queries instant results when switching between relative end times in resultsOnly mode and clamps future end times', () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(4200000);
+  const momentClock = jest.spyOn(moment, 'now').mockReturnValue(4200000);
+  try {
+    const page = render(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now-1h', end: 'now-5m' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 3900 }));
+    const countAfterFirst = jest.mocked(getPromData).mock.calls.length;
+    page.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now-1h', end: 'now-10m' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.length).toBeGreaterThan(countAfterFirst);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 3600 }));
+    page.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={{ start: 'now/d', end: 'now/d' }} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 4200 }));
+  } finally {
+    clock.mockRestore();
+    momentClock.mockRestore();
+  }
+});
+
+it('keeps a range ending at now live when refreshing an instant query', () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(4200000);
+  try {
+    const range = { start: 'now-1h', end: 'now' };
+    const page = render(<PromGraph datasourceValue={1} promQL='up' defaultTime={range} resultsOnly={{ refreshFlag: 'first' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 4200 }));
+    clock.mockReturnValue(4215000);
+    page.rerender(<PromGraph datasourceValue={1} promQL='up' defaultTime={range} resultsOnly={{ refreshFlag: 'second' }} />);
+    expect(jest.mocked(getPromData).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ time: 4215 }));
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it('captures unblurred edits and restores the draft, submitted expression and range without incrementing user revision', () => {
@@ -313,4 +363,41 @@ it('clears failed query feedback when undo restores an empty draft', async () =>
   act(() => controlRef.current.restore(snapshot));
   expect(screen.queryByText(/invalid expression/)).toBeNull();
   expect(screen.getByLabelText('query draft')).toHaveValue('');
+});
+
+it('displays the actual instant query time, advances with new queries, and preserves explicit historical times', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(new Date('2026-10-26T04:00:00Z').getTime());
+  const setTimestamp = jest.fn();
+  const props = { url: '/api', datasourceValue: 1, promql: 'up', loading: false, setLoading: jest.fn(), setErrorContent: jest.fn(), setTimestamp };
+  try {
+    const { rerender } = render(<Table {...props} refreshFlag='first' />);
+    const input = screen.getByPlaceholderText('promGraphCpt:evaluation_time');
+    const firstTime = Date.now() / 1000;
+    expect(input).toHaveValue(moment.unix(firstTime).format('YYYY-MM-DD HH:mm:ss'));
+    expect((getPromData as jest.Mock).mock.calls[0][1].time).toBe(firstTime);
+    await act(async () => requests[0].resolve(response('up')));
+    clock.mockReturnValue(Date.now() + 60000);
+    rerender(<Table {...props} refreshFlag='second' />);
+    expect((getPromData as jest.Mock).mock.calls[1][1].time).toBe(firstTime + 60);
+    expect(input).toHaveValue(moment.unix(firstTime + 60).format('YYYY-MM-DD HH:mm:ss'));
+    expect(setTimestamp).not.toHaveBeenCalled();
+    await act(async () => requests[1].resolve(response('up')));
+    const historicalTime = firstTime - 86400;
+    rerender(<Table {...props} timestamp={historicalTime} refreshFlag='third' />);
+    expect((getPromData as jest.Mock).mock.calls[2][1].time).toBe(historicalTime);
+    expect(input).toHaveValue(moment.unix(historicalTime).format('YYYY-MM-DD HH:mm:ss'));
+    await act(async () => requests[2].resolve(response('up')));
+    clock.mockReturnValue(Date.now() + 60000);
+    rerender(<Table {...props} timestamp={historicalTime} refreshFlag='fourth' />);
+    expect((getPromData as jest.Mock).mock.calls[3][1].time).toBe(historicalTime);
+    await act(async () => requests[3].resolve(response('up')));
+    fireEvent.mouseUp(document.querySelector('.ant-picker-clear')!);
+    expect(setTimestamp).toHaveBeenCalledWith(undefined);
+    rerender(<Table {...props} refreshFlag='fourth' />);
+    expect((getPromData as jest.Mock).mock.calls[4][1].time).toBe(firstTime + 120);
+    expect(input).toHaveValue(moment.unix(firstTime + 120).format('YYYY-MM-DD HH:mm:ss'));
+    await act(async () => requests[4].resolve(response('up')));
+  } finally {
+    clock.mockRestore();
+  }
 });

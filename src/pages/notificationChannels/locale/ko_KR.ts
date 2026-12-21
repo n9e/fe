@@ -21,6 +21,9 @@ const ko_KR = {
   note_tip: '이 통지 매체에 대한 보충 설명이나 쓰임새를 적어 두면 나중에 관리하거나 함께 일할 때 도움이 됩니다',
   enable_tip: '이 통지 매체 설정을 쓸지 정합니다. 끄면 설정이 잠시 멈춰 통지를 보내지 않습니다',
   advanced_settings: '고급 설정',
+  alert_screenshot_settings: '알림 스크린샷 설정',
+  alert_screenshot_settings_tip: '알림 스크린샷을 보내려면 <doc>설정 가이드</doc>를 따르세요.',
+  alert_screenshot_curve_guide: '알림 메시지에 지표 스크린샷을 첨부하려면 <doc>설정 가이드</doc>를 따라 설정하세요.',
   variable_configuration: {
     title: '변수 설정',
     contact_key: '연락 수단',
@@ -114,7 +117,7 @@ const ko_KR = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'Flashduty 통합 센터에서 만든 통합 주소를 적습니다. https://console.flashcat.cloud/settings/source/alert/add/n9e 에서 만들 수 있습니다',
+    integration_url_tip: 'Flashduty 통합 센터에서 만든 통합 주소를 적습니다. {{url}} 에서 만들 수 있습니다',
     proxy: '프록시',
     proxy_tip: '프록시가 필요한 경우에 쓰는 HTTP 프록시 주소',
     timeout: '제한 시간 (밀리초)',
@@ -284,7 +287,8 @@ const ko_KR = {
   dingtalkapp_request_config: {
     app_key: '앱 고유 식별자',
     app_secret: '앱 비밀 키',
-    alert_shot_tip: '알림에 이미지를 넣어야 한다면 문서를 보고 DingTalk 앱을 등록한 뒤 관련 정보를 입력하세요',
+    client_id_tip: 'DingTalk 앱의 Client ID를 입력하세요',
+    client_secret_tip: 'DingTalk 앱의 Client Secret를 입력하세요',
   },
   wecomapp_request_config: {
     corp_id: '기업 ID',
@@ -292,6 +296,10 @@ const ko_KR = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Feishu 앱의 App ID를 입력하세요',
+    lark_card_app_id_tip: 'Lark 앱의 App ID를 입력하세요',
+    card_app_secret_tip: 'Feishu 앱의 App Secret을 입력하세요',
+    lark_card_app_secret_tip: 'Lark 앱의 App Secret을 입력하세요',
     app_id: '앱 ID',
     app_secret: '앱 비밀 키',
     receive_id_type: '수신자 ID 유형',
