@@ -3,21 +3,25 @@ import { Row, Col } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 
+import { IS_PRO } from '@/utils/constant';
+import { getPrometheusAddress } from '../../utils/deploymentMode';
+
 interface Props {
   data: any;
 }
 export default function Index(props: Props) {
   const { t } = useTranslation('datasourceManage');
   const { data } = props;
+  const queryViaEdge = IS_PRO && data.settings?.use_edge === true;
 
   return (
     <div>
       <div className='page-title'>HTTP</div>
       <div className='flash-cat-block'>
         <Row gutter={16}>
-          <Col span={24}>URL：</Col>
+          <Col span={24}>{t(queryViaEdge ? 'form.prom.read_addr' : 'form.center_url')}：</Col>
           <Col span={24} className='second-color'>
-            {data?.http?.url}
+            {(queryViaEdge ? getPrometheusAddress(data.settings, 'internal_addr') : data.http?.url) || '-'}
           </Col>
         </Row>
       </div>
@@ -62,12 +66,22 @@ export default function Index(props: Props) {
             {data.settings?.write_addr || '-'}
           </Col>
         </Row>
-        <Row gutter={16}>
-          <Col span={24}>{t('form.prom.read_addr')}：</Col>
-          <Col span={24} className='second-color'>
-            {data.settings?.internal_addr || '-'}
-          </Col>
-        </Row>
+        {!queryViaEdge && (
+          <Row gutter={16}>
+            <Col span={24}>{t('form.prom.read_addr')}：</Col>
+            <Col span={24} className='second-color'>
+              {getPrometheusAddress(data.settings, 'internal_addr') || '-'}
+            </Col>
+          </Row>
+        )}
+        {IS_PRO && (
+          <Row gutter={16}>
+            <Col span={24}>{t('form.edge_query')}：</Col>
+            <Col span={24} className='second-color'>
+              {queryViaEdge ? t('form.yes') : t('form.no')}
+            </Col>
+          </Row>
+        )}
         <Row gutter={16}>
           <Col span={24}>{t('form.cluster')}：</Col>
           <Col span={24} className='second-color'>

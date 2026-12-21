@@ -1,38 +1,48 @@
 import React from 'react';
-import { Form, Space, Input, Button, Row, Col } from 'antd';
-import { DeleteOutlined, MinusCircleOutlined, PlusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Form, Input, Space } from 'antd';
+import { MinusOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
-export default function Headers() {
+import { FieldGrid } from '../FormLayout';
+
+export default function Headers({ name = ['http', 'headers'] }: { name?: string[] }) {
   const { t } = useTranslation('datasourceManage');
   return (
-    <div>
-      <Form.List name={['http', 'headers']}>
-        {(fields, { add, remove }) => (
-          <>
-            <div className='page-title' style={{ marginTop: '8px' }}>
-              {t('form.headers')} <PlusCircleOutlined style={{ marginLeft: '16px', cursor: 'pointer', fontSize: '14px' }} onClick={() => add()} />
+    <Form.List name={name}>
+      {(fields, { add, remove }) => (
+        <>
+          <Space size={4}>
+            {t('form.headers')}
+            <Button
+              className='datasource-list-action'
+              size='small'
+              type='text'
+              icon={<PlusOutlined />}
+              aria-label={t('common:btn.add') + ' ' + t('form.headers')}
+              onClick={() => add()}
+            />
+          </Space>
+          {fields.map(({ key, name }) => (
+            <div className='datasource-header-row' key={key}>
+              <FieldGrid>
+                <Form.Item label='Header' name={[name, 'key']}>
+                  <Input placeholder='X-Custom-Header' />
+                </Form.Item>
+                <Form.Item label='Value' name={[name, 'value']}>
+                  <Input placeholder='Header Value' />
+                </Form.Item>
+              </FieldGrid>
+              <Button
+                className='datasource-list-action'
+                type='text'
+                icon={<MinusOutlined />}
+                aria-label={t('common:btn.delete') + ' ' + t('form.headers')}
+                onClick={() => remove(name)}
+              />
             </div>
-            {fields.map(({ key, name }) => (
-              <Row gutter={16} align='middle' key={key}>
-                <Col flex={1}>
-                  <Form.Item label='Header' name={[name, 'key']}>
-                    <Input placeholder='X-Custom-Header' />
-                  </Form.Item>
-                </Col>
-                <Col flex={1}>
-                  <Form.Item label='Value' name={[name, 'value']}>
-                    <Input placeholder='Header Value' />
-                  </Form.Item>
-                </Col>
-                <Col>
-                  <MinusCircleOutlined style={{ cursor: 'pointer', fontSize: '14px', margin: '8px 16px 0 0' }} onClick={() => remove(name)} />
-                </Col>
-              </Row>
-            ))}
-          </>
-        )}
-      </Form.List>
-    </div>
+          ))}
+        </>
+      )}
+    </Form.List>
   );
 }

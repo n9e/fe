@@ -1,8 +1,11 @@
 import React from 'react';
-import { Row, Col } from 'antd';
+import { Row, Col, Space } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import AdvancedWrap from '@/components/AdvancedWrap';
+import { IS_PRO } from '@/utils/constant';
+import { EdgeClusterStatusBadge } from '../../components/items/EdgeQuerySwitch';
+import { configuredUrls, getElasticsearchUrls } from '../../utils/deploymentMode';
 
 interface Props {
   data: any;
@@ -10,19 +13,17 @@ interface Props {
 export default function Index(props: Props) {
   const { t } = useTranslation('datasourceManage');
   const { data } = props;
+  const queryViaEdge = IS_PRO && data.settings?.use_edge === true;
+  const urls = queryViaEdge ? configuredUrls(data.settings?.internal_urls) : getElasticsearchUrls(data.http);
 
   return (
     <div>
       <div className='page-title'>HTTP</div>
       <div className='flash-cat-block'>
         <Row gutter={16}>
-          <Col span={24}>URL：</Col>
+          <Col span={24}>{t(queryViaEdge ? 'form.internal_url' : 'form.center_url')}：</Col>
           <Col span={24} className='second-color'>
-            {data?.http?.urls
-              ? _.map(data?.http?.urls, (url) => {
-                  return <div key={url}>{url}</div>;
-                })
-              : data?.http?.url}
+            {urls.length ? urls.map((url) => <div key={url}>{url}</div>) : '-'}
           </Col>
         </Row>
       </div>
@@ -82,10 +83,21 @@ export default function Index(props: Props) {
           </Col>
         </Row>
         <AdvancedWrap var='VITE_IS_PRO,VITE_IS_ENT'>
+          {IS_PRO && (
+            <Row gutter={16} className='mt-2 mb-2'>
+              <Col span={24}>{t('form.edge_query')}：</Col>
+              <Col span={24} className='second-color'>
+                {queryViaEdge ? t('form.yes') : t('form.no')}
+              </Col>
+            </Row>
+          )}
           <Row gutter={16}>
             <Col span={24}>{t('form.cluster')}：</Col>
             <Col span={24} className='second-color'>
-              {data?.cluster_name || '-'}
+              <Space>
+                <span>{data?.cluster_name || '-'}</span>
+                {queryViaEdge && <EdgeClusterStatusBadge clusterName={data?.cluster_name} />}
+              </Space>
             </Col>
           </Row>
         </AdvancedWrap>

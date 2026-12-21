@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import _ from 'lodash';
 import moment from 'moment';
 import { Button, Modal, Space, Spin, Tag, Tooltip } from 'antd';
@@ -46,6 +46,7 @@ interface Props {
   mode: 'saved' | 'updated' | 'inspect';
   /** 仅 saved/updated 语境有；旧后端不返回时为 undefined */
   verification?: Verification;
+  queryViaEdge?: boolean;
   /** 已停用的数据源查询必然失败，不能把「停用」误报成「连不上」 */
   disabled?: boolean;
   /** 关闭（X / ESC / 遮罩 / 右下角按钮） */
@@ -80,8 +81,11 @@ export default function NextStepModal(props: Props) {
   const cate = useMemo(() => _.find(allCates, { value: pluginType }) as Cate | undefined, [pluginType]);
   const cateLabel = getCateDisplayLabel(cate, i18n.language) || pluginType;
   const actions = useMemo(() => getNextActions(cate, datasourceId, isPlus), [cate, datasourceId, isPlus]);
-  const { probe, reprobe } = useDataProbe(disabled ? undefined : datasourceId, pluginType);
-  const state = disabled ? 'disabled' : probe.state;
+  // 保存后 Edge 可能还在用旧配置。仅在用户主动体检后才开始查询，列表体检不受影响。
+  const [probeRequested, setProbeRequested] = useState(false);
+  const deferProbe = props.queryViaEdge && mode !== 'inspect' && pluginType === 'prometheus' && !probeRequested;
+  const { probe, reprobe } = useDataProbe(disabled || deferProbe ? undefined : datasourceId, pluginType);
+  const state = disabled ? 'disabled' : deferProbe ? 'deferred' : probe.state;
 
   const exploreAction = _.find(actions, (a) => a.enabled && (a.key === 'explore_metric' || a.key === 'explore_log'));
   // 体检跑通的查询直接带进探索器：落地即出图，无需重跑探测
@@ -145,6 +149,8 @@ export default function NextStepModal(props: Props) {
 
   const renderProbe = () => {
     switch (state) {
+      case 'deferred':
+        return renderStatusBlock('info', <InfoCircleFilled />, t('result.saved_unverified'), t('result.edge_probe_hint'));
       case 'disabled':
         return renderStatusBlock('muted', <MinusCircleFilled />, t('result.ds_disabled'), t('result.ds_disabled_desc'));
       case 'probing':
@@ -206,6 +212,20 @@ export default function NextStepModal(props: Props) {
         <Button type='primary' onClick={onEdit}>
           {t('result.footer_edit')}
         </Button>
+      );
+    }
+    if (state === 'deferred') {
+      return (
+        <>
+          <Button type='primary' onClick={() => setProbeRequested(true)}>
+            {t('result.probe_btn')}
+          </Button>
+          {exploreUrl && (
+            <Button {...blankLinkProps(exploreUrl)}>
+              {t('result.explore_btn')} <ArrowRightOutlined />
+            </Button>
+          )}
+        </>
       );
     }
     if (state === 'probing') {
