@@ -89,3 +89,45 @@ it('switches without inferred keys when the form has no query', () => {
   fireEvent.click(screen.getByRole('button'));
   expect(screen.getByRole('status')).toHaveTextContent('{"value":[],"label":[]}');
 });
+
+function renderQuery(sql: string, keys: { valueKey: string[]; labelKey: string[] }, datasourceCate = 'doris', sqlVizType = 'table') {
+  const form = React.createRef<import('antd').FormInstance>();
+  render(
+    <Form ref={form} initialValues={{ datasourceCate, query: { sql, sqlVizType, keys, time_field: 'event_date' } }}>
+      <Form.Item name={['query', 'sqlVizType']} hidden>
+        <Input />
+      </Form.Item>
+      <Fields />
+    </Form>,
+  );
+  if (sqlVizType === 'table') fireEvent.click(screen.getByRole('button'));
+  return form.current?.getFieldValue(['query', 'keys']);
+}
+
+it.each(['doris', 'ck', 'elasticsearch', 'opensearch'])('replaces obsolete value and label fields on switching to %s time series', (cate) => {
+  const sql = 'SELECT COUNT(*) AS cnt, event_severity FROM logs GROUP BY event_severity';
+  expect(renderQuery(sql, { valueKey: ['uniq_cnt'], labelKey: ['old_label'] }, cate)).toEqual({ valueKey: ['cnt'], labelKey: ['event_severity'] });
+});
+
+it('keeps the current Doris group when only the metric alias changes', () => {
+  const sql =
+    'SELECT $__timeGroup(event_date, $__interval) AS time, COUNT(*) AS cnt, event_severity FROM db_insight_doris.ewall_event WHERE $__timeFilter(event_date) GROUP BY time, event_severity ORDER BY time ASC';
+  expect(renderQuery(sql, { valueKey: ['uniq_cnt'], labelKey: ['event_severity'] })).toEqual({ valueKey: ['cnt'], labelKey: ['event_severity'] });
+});
+
+it('keeps valid manual columns in order and clears a removed group without a replacement', () => {
+  expect(renderQuery('SELECT ts, bytes, duration FROM logs WHERE bytes > 0', { valueKey: ['duration', 'old', 'bytes'], labelKey: ['host'] })).toEqual({
+    valueKey: ['duration', 'bytes'],
+    labelKey: [],
+  });
+});
+
+it.each(['SELECT count(', 'SELECT t.*, COUNT(*) AS cnt FROM logs t', 'SELECT *, COUNT(*) AS cnt FROM logs'])('preserves manual fields when outputs are uncertain for %s', (sql) => {
+  const keys = { valueKey: ['bytes'], labelKey: ['host'] };
+  expect(renderQuery(sql, keys)).toEqual(keys);
+});
+
+it('does not rewrite saved keys when opening a time series view directly', () => {
+  const keys = { valueKey: ['saved'], labelKey: ['host'] };
+  expect(renderQuery('SELECT COUNT(*) AS cnt FROM logs', keys, 'doris', 'timeseries')).toEqual(keys);
+});
