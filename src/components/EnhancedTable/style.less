@@ -120,6 +120,16 @@
     line-height: normal;
   }
 
+  // Keep tooltip-wrapped disabled items visually disabled even though Menu.Item itself stays enabled.
+  .ant-dropdown-menu-item:has(.fc-table-action-menu-btn[disabled]) {
+    cursor: not-allowed;
+
+    &:hover,
+    &.ant-dropdown-menu-item-active {
+      background-color: transparent;
+    }
+  }
+
   .ant-dropdown-menu-item-divider {
     margin: 4px 0;
     background-color: var(--fc-border-color);
@@ -138,7 +148,7 @@
     width: 100%;
     height: 32px;
     padding: 0 16px;
-    color: var(--fc-text-3);
+    color: var(--fc-text-2);
     font-size: 12px;
     font-weight: 500;
     text-align: left;
@@ -152,8 +162,9 @@
     }
 
     &:hover,
-    &:focus {
-      color: var(--fc-text-2);
+    &:focus,
+    &:active {
+      color: var(--fc-text-1);
     }
 
     &.is-danger {
@@ -161,13 +172,35 @@
     }
 
     &.is-danger:hover,
-    &.is-danger:focus {
+    &.is-danger:focus,
+    &.is-danger:active {
       color: color-mix(in srgb, var(--fc-fill-error) 82%, #000);
     }
 
     &[disabled],
-    &[disabled]:hover {
-      color: var(--fc-text-4);
+    &[disabled]:hover,
+    &[disabled]:focus,
+    &[disabled]:active,
+    &.is-danger[disabled],
+    &.is-danger[disabled]:hover,
+    &.is-danger[disabled]:focus,
+    &.is-danger[disabled]:active {
+      color: var(--fc-disabled-color);
+      cursor: not-allowed;
+    }
+  }
+
+  .ant-dropdown-menu-item-disabled {
+    .fc-table-action-menu-btn.ant-btn,
+    .fc-table-action-menu-btn.ant-btn:hover,
+    .fc-table-action-menu-btn.ant-btn:focus,
+    .fc-table-action-menu-btn.ant-btn:active,
+    .fc-table-action-menu-btn.ant-btn.is-danger,
+    .fc-table-action-menu-btn.ant-btn.is-danger:hover,
+    .fc-table-action-menu-btn.ant-btn.is-danger:focus,
+    .fc-table-action-menu-btn.ant-btn.is-danger:active {
+      color: var(--fc-disabled-color);
+      cursor: not-allowed;
     }
   }
 }
