@@ -18,6 +18,7 @@ const zh_CN = {
     network_devices: '网络设备',
     mobile_device: '移动设备',
     kubernetes: 'Kubernetes',
+    database: '数据库',
     dashboards: '仪表盘',
     reports: '巡检报告',
     heartbeat: '拨测',

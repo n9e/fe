@@ -10,6 +10,7 @@ const es_ES = {
   "recentUsed": "Usados recientemente",
   "personalCollection": "Favoritos",
   "menu": {
+    "database": "Bases de datos",
     "infrastructure": "Infraestructura",
     "business_group": "Grupo de negocio",
     "devices": "Lista de dispositivos",
