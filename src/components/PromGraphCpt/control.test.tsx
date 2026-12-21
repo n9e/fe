@@ -401,3 +401,41 @@ it('displays the actual instant query time, advances with new queries, and prese
     clock.mockRestore();
   }
 });
+
+// The same card and exact selector as the integrated Outfire browser test.
+// Intercept at the HTTP service so a spurious first query cannot go unnoticed.
+let mockLocation = '';
+jest.mock('react-router-dom', () => ({ useLocation: () => ({ search: mockLocation }), useHistory: () => ({ replace: jest.fn() }) }));
+jest.mock('@/pages/explorer/Prometheus/aiDock', () => ({ usePrometheusAiDock: () => ({}) }));
+jest.mock('@/services/warning', () => ({ getHistoryEventsById: jest.fn() }));
+jest.mock('@/pages/explorer/Prometheus/HistoricalRecords', () => ({ __esModule: true, default: () => null, setLocalQueryHistory: jest.fn() }));
+jest.mock('@/pages/explorer/components/ProbeBanner', () => ({ __esModule: true, default: () => null }));
+
+it.each(['table', 'graph'] as const)('N10 sends only the selected probe and time to the %s endpoint on entry, time edit and back', (mode) => {
+  const Prometheus = require('@/pages/explorer/Prometheus').default;
+  const { metricSource } = require('@/pages/explorer/metricSource');
+  (parseRange as jest.Mock).mockImplementation(jest.requireActual('@/components/TimeRangePicker/utils').parseRange);
+  const query = 'last_over_time(net_response_probe_result_code{probe_busigroup="ops",probe_name="site",protocol="tcp"}[10m])';
+  const form = { getFieldValue: () => 849, validateFields: jest.fn() };
+  const panel = () => <Prometheus headerExtra={null} datasourceValue={849} form={form} />;
+  let view: ReturnType<typeof render> | undefined;
+  for (const [start, end] of [
+    [1724511000, 1724511600],
+    [1724508000, 1724508900],
+    [1724511000, 1724511600],
+  ]) {
+    mockLocation =
+      '?' + new URLSearchParams({ data_source_id: '849', prom_ql: query, probe_signal: 'net_response_probe_result_code', start: String(start), end: String(end), mode }).toString();
+    expect(metricSource(mockLocation, [{ id: 849, plugin_type: 'prometheus' }])).toBe('prometheus');
+    jest.mocked(getPromData).mockClear();
+    if (view) view.rerender(panel());
+    else view = render(panel());
+    const calls = jest.mocked(getPromData).mock.calls;
+    expect(calls.map(([path, params]) => [path, params])).toEqual([
+      [
+        expect.stringMatching(mode === 'graph' ? /\/849\/api\/v1\/query_range$/ : /\/849\/api\/v1\/query$/),
+        expect.objectContaining(mode === 'graph' ? { query, start, end } : { query, time: end }),
+      ],
+    ]);
+  }
+});
