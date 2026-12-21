@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Button } from 'antd';
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
 import { CopyOutlined } from '@ant-design/icons';
-import { useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import { useMemoizedFn, useRequest } from 'ahooks';
@@ -23,7 +22,6 @@ const N9E_GIDS_LOCALKEY = 'n9e_subscribes_gids';
 
 export default function List() {
   const { t } = useTranslation('alertSubscribes');
-  const history = useHistory();
   const { businessGroup } = useContext(CommonStateContext);
   const [gids, setGids] = useState<string | undefined>(getDefaultGids(N9E_GIDS_LOCALKEY, businessGroup)); // -2: 所有告警策略
   const [groupSwitchCount, setGroupSwitchCount] = useState(0);
@@ -74,21 +72,8 @@ export default function List() {
             canCreate={businessGroup.isLeaf && gids !== '-2'}
             gids={gids}
             groupSwitchCount={groupSwitchCount}
-            headerExtra={
-              businessGroup.isLeaf && gids !== '-2' ? (
-                <div>
-                  <Button
-                    type='primary'
-                    className='add'
-                    onClick={() => {
-                      history.push('/alert-subscribes/add');
-                    }}
-                  >
-                    {t('common:btn.add')}
-                  </Button>
-                </div>
-              ) : null
-            }
+            viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+            headerExtra={businessGroup.isLeaf && gids !== '-2' ? <RuleAddButton path='/alert-subscribes/add' /> : null}
             data={data}
             loading={loading}
             setRefreshFlag={setRefreshFlag}

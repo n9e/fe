@@ -9,6 +9,7 @@ import _ from 'lodash';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { deleteSubscribes, editSubscribe } from '@/services/subscribe';
 import { subscribeItem } from '@/store/warningInterface/subscribe';
+import RuleViewSelect, { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import RefreshIcon from '@/components/RefreshIcon';
 import { CommonStateContext } from '@/App';
 import { priorityColor } from '@/utils/constant';
@@ -60,6 +61,7 @@ interface Props {
   linkTarget?: string;
   gids?: string;
   groupSwitchCount?: number;
+  viewGroup?: RuleViewGroup;
 }
 
 const Subscribe = (props: Props) => {
@@ -361,18 +363,27 @@ const Subscribe = (props: Props) => {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Space>
+      <div className={readonly ? 'flex justify-between' : 'flex items-start justify-between gap-3'}>
+        <Space wrap={!readonly} size={readonly ? undefined : 8} className={readonly ? undefined : 'min-w-0 flex-1'}>
           <RefreshIcon
             onClick={() => {
               refreshList();
             }}
           />
+          {props.viewGroup && (
+            <RuleViewSelect
+              page='/alert-subscribes'
+              group={props.viewGroup}
+              filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+              onApply={({ keyword = '', datasourceIds, disabled }) => {
+                setQuery(keyword);
+                setDatasourceIds(datasourceIds);
+                setFilterDisabled(disabled);
+                setCurrent(1);
+                saveState({ query: keyword, datasourceIds, disabled });
+              }}
+            />
+          )}
           <DatasourceSelectV3
             style={{ width: 100 }}
             filterKey='alertRule'
@@ -422,7 +433,7 @@ const Subscribe = (props: Props) => {
             }}
           />
         </Space>
-        <Space>
+        <Space className='shrink-0'>
           {headerExtra}
           <TableColumnSelect
             options={columnOptions}
@@ -433,6 +444,7 @@ const Subscribe = (props: Props) => {
             }}
             sortable={false}
             showAll
+            buttonText={readonly ? undefined : ''}
             buttonSize='middle'
           />
         </Space>
