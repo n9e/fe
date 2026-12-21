@@ -17,13 +17,14 @@
 import React, { useContext, useState } from 'react';
 import _ from 'lodash';
 import moment from 'moment';
-import { Dropdown, Button, Modal, message } from 'antd';
-import { DownOutlined } from '@ant-design/icons';
+import { Dropdown, Button, Modal, message, Tooltip } from 'antd';
+import { Ellipsis } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { json2csv } from 'json-2-csv';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { deleteStrategy, updateAlertRules, updateServiceCal, updateNotifyChannels } from '@/services/warning';
 import { CommonStateContext } from '@/App';
+import Import from './Import';
 import Export from './Export';
 import EditModal from './EditModal';
 import CloneToHosts from './CloneToHosts';
@@ -75,13 +76,21 @@ export default function MoreOperations(props: MoreOperationsProps) {
   const { bgid, isLeaf, selectRowKeys, selectedRows, getAlertRules, clearSelection } = props;
   const { runMutation, pendingIds } = props;
   const [isModalVisible, setisModalVisible] = useState<boolean>(false);
-  const { isPlus, busiGroups } = useContext(CommonStateContext);
+  const { isPlus, busiGroups, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions } = useContext(CommonStateContext);
 
   return (
     <>
       <Dropdown
         overlay={
           <ul className='ant-dropdown-menu'>
+            {isLeaf && bgid != null && (
+              <li
+                className='ant-dropdown-menu-item'
+                onClick={() => Import({ busiId: bgid, refreshList: getAlertRules, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions })}
+              >
+                <span>{t('common:btn.import')}</span>
+              </li>
+            )}
             <li
               className='ant-dropdown-menu-item'
               onClick={() => {
@@ -201,14 +210,15 @@ export default function MoreOperations(props: MoreOperationsProps) {
         }
         trigger={['click']}
       >
-        <Button disabled={selectRowKeys.some((id) => pendingIds.has(id))} onClick={(e) => e.stopPropagation()}>
-          {t('common:btn.more')}
-          <DownOutlined
-            style={{
-              marginLeft: 2,
-            }}
+        <Tooltip title={t('common:btn.more')}>
+          <Button
+            aria-label={t('common:btn.more')}
+            icon={<Ellipsis size={14} />}
+            className='inline-flex items-center justify-center'
+            disabled={selectRowKeys.some((id) => pendingIds.has(id))}
+            onClick={(e) => e.stopPropagation()}
           />
-        </Button>
+        </Tooltip>
       </Dropdown>
       <EditModal
         isModalVisible={isModalVisible}

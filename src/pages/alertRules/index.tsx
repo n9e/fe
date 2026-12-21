@@ -54,7 +54,11 @@ export default function index() {
     >
       <div className='alert-rules-container'>
         <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
-        {businessGroup.ids ? <List gids={gids} groupSwitchCount={groupSwitchCount} /> : <BlankBusinessPlaceholder text={t('title')} />}
+        {businessGroup.ids ? (
+          <List gids={gids} groupSwitchCount={groupSwitchCount} viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }} />
+        ) : (
+          <BlankBusinessPlaceholder text={t('title')} />
+        )}
       </div>
     </PageLayout>
   );
