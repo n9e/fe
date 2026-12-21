@@ -6,6 +6,7 @@ interface ParseOptions {
   dialect?: 'clickhouse' | 'doris';
   preserveDottedFields?: boolean;
   timeField?: string;
+  includeOutputNames?: boolean;
 }
 
 function isTimeField(name: string, timeField?: string) {
@@ -26,7 +27,10 @@ function compactName(expr: Expression, sql: string) {
   return original.toLowerCase() === rendered.toLowerCase() ? original : '';
 }
 
-export default function parseSqlTimeseriesKeys(sql = '', { dialect, preserveDottedFields, timeField }: ParseOptions = {}): { value: string[]; label: string[] } {
+export default function parseSqlTimeseriesKeys(
+  sql = '',
+  { dialect, preserveDottedFields, timeField, includeOutputNames }: ParseOptions = {},
+): { value: string[]; label: string[]; outputNames?: Set<string> } {
   const empty = { value: [], label: [] };
   if (!sql) return empty;
 
@@ -59,10 +63,14 @@ export default function parseSqlTimeseriesKeys(sql = '', { dialect, preserveDott
 
     const value = new Set<string>();
     const label = new Set<string>();
+    // 普通列也可能被手动选中。只有能确定全部输出列时，才用它们校验旧配置。
+    let outputNames = includeOutputNames ? new Set<string>() : undefined;
     select.selects.forEach((item, index) => {
       const expr = item.unalias();
       const field = fieldName(expr);
       const name = item.alias || field || compactName(expr, sql);
+      if (expr.isStar || !name) outputNames = undefined;
+      else outputNames?.add(name);
       if (!isLabelCandidate(name, timeField) || (item.alias && isTimeField(field, timeField))) return;
       const func = String(expr.meta.name || expr.name);
       if (!field && /^(?:n__(?:time|unixEpoch(?:Nano)?)Group(?:Alias)?|histogram|date_trunc|date_floor|time_bucket|toStartOf\w+)$/i.test(func)) return;
@@ -74,7 +82,7 @@ export default function parseSqlTimeseriesKeys(sql = '', { dialect, preserveDott
       if (grouped) label.add(name);
       else if (!field) value.add(name);
     });
-    return { value: [...value], label: [...label] };
+    return { value: [...value], label: [...label], outputNames };
   } catch {
     // 编辑中的 SQL 可能不完整，保留手动输入能力。
     return empty;
