@@ -14,7 +14,8 @@ export default function Index(props: Props) {
   const { t } = useTranslation('datasourceManage');
   const { data } = props;
   const queryViaEdge = IS_PRO && data.settings?.use_edge === true;
-  const urls = queryViaEdge ? configuredUrls(data.settings?.internal_urls) : getElasticsearchUrls(data.http);
+  const internalUrls = configuredUrls(data.settings?.internal_urls);
+  const urls = queryViaEdge ? internalUrls : getElasticsearchUrls(data.http);
 
   return (
     <div>
@@ -25,6 +26,18 @@ export default function Index(props: Props) {
           <Col span={24} className='second-color'>
             {urls.length ? urls.map((url) => <div key={url}>{url}</div>) : '-'}
           </Col>
+          {!queryViaEdge && internalUrls.length > 0 && (
+            <>
+              <Col span={24} className='mt-2'>
+                {t('form.internal_url')}：
+              </Col>
+              <Col span={24} className='second-color'>
+                {internalUrls.map((url) => (
+                  <div key={url}>{url}</div>
+                ))}
+              </Col>
+            </>
+          )}
         </Row>
       </div>
       <div className='page-title'>{t('form.auth')}</div>
