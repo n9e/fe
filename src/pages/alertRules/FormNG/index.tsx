@@ -77,7 +77,7 @@ function AdvancedSettingsSection(props: {
 export default function FormNG(props: IProps) {
   const { type, initialValues, editable = true, lockDatasourceType = false, onCancel, onSuccess } = props;
   const history = useHistory();
-  const location = useLocation();
+  const location = useLocation<{ fromEmbeddedRules?: boolean }>();
   const { bgid } = useParams<{ bgid: string }>();
   const { t, i18n } = useTranslation('alertRules');
 
@@ -645,6 +645,7 @@ export default function FormNG(props: IProps) {
           </div>
           <RouterPrompt
             ref={routerPromptRef}
+            preserveLocation={location.state?.fromEmbeddedRules}
             when={!allowedLeave && !disabled}
             validator={() => allowNextRouteRef.current}
             defaultPath='/alert-rules'

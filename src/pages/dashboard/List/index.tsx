@@ -19,11 +19,11 @@
  */
 import React, { useState, useEffect, useContext } from 'react';
 import { Link, useHistory } from 'react-router-dom';
-import { Button, Modal, Space, message, Tooltip } from 'antd';
+import { Alert, Button, Modal, Space, Spin, message, Tooltip } from 'antd';
 import { FundViewOutlined, EditOutlined, ShareAltOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { useUpdateEffect } from 'ahooks';
+import { useRequest, useUpdateEffect } from 'ahooks';
 import { getPageFromSearch, setPageInSearch, removePageFromSearch } from '@/utils/urlPage';
 import { useLocation } from 'react-router-dom';
 import queryString from 'query-string';
@@ -69,7 +69,11 @@ const getDefaultPublicSelectGids = (localKey: string) => {
   return value;
 };
 
-export default function index() {
+export default function DashboardListPage() {
+  return <DashboardListContent />;
+}
+
+export function DashboardListContent({ embedded }: { embedded?: boolean }) {
   const { t } = useTranslation('dashboard');
   const { businessGroup, perms } = useContext(CommonStateContext);
   const canViewAudits = IS_PLUS && (perms?.includes('/system/audits') ?? false);
@@ -77,11 +81,11 @@ export default function index() {
   const history = useHistory();
   const location = useLocation();
   const queryParams = queryString.parse(location.search);
-  const [gids, setGids] = useState<string | undefined>(() => getDashboardCompatibleGids(getDefaultGidsInDashboard(queryParams, N9E_GIDS_LOCALKEY, businessGroup)));
-  const [list, setList] = useState<DashboardType[]>([]);
+  const [gids, setGids] = useState<string | undefined>(() =>
+    embedded ? businessGroup.ids || '-2' : getDashboardCompatibleGids(getDefaultGidsInDashboard(queryParams, N9E_GIDS_LOCALKEY, businessGroup)),
+  );
   const [selectRowKeys, setSelectRowKeys] = useState<number[]>([]);
-  const [refreshKey, setRefreshKey] = useState(_.uniqueId('refreshKey_'));
-  const [searchVal, setsearchVal] = useState<string>(sessionStorage.getItem(SEARCH_SESSION_STORAGE_KEY) || '');
+  const [searchVal, setsearchVal] = useState<string>(() => (embedded ? '' : sessionStorage.getItem(SEARCH_SESSION_STORAGE_KEY) || ''));
   const [current, setCurrent] = useState<number>(() => getPageFromSearch(location.search, PAGE_SEARCH_KEY));
   const [selectedBusinessGroup, setSelectedBusinessGroup] = useState<number[] | undefined>(getDefaultPublicSelectGids(PUBLIC_SELECT_GIDS_LOCALKEY)); // 目前只有公开仪表盘会用到
   const [busiGroups, setBusiGroups] = useState<Array<{ id: number; name: string }>>([]);
@@ -99,29 +103,30 @@ export default function index() {
     setGids(getDashboardCompatibleGids(businessGroup.ids));
     setsearchVal('');
     setCurrent(1);
-    sessionStorage.removeItem(SEARCH_SESSION_STORAGE_KEY);
-    history.replace({ pathname: history.location.pathname, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
+    if (!embedded) sessionStorage.removeItem(SEARCH_SESSION_STORAGE_KEY);
+    history.replace({ ...history.location, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
   }, [businessGroup.ids]);
   // 侧边栏会先写入 ids/isLeaf；这里基于路由当前参数清理页码，避免覆盖业务组筛选条件
   const handleSelectGids = (ids: string) => {
     setGids(ids);
     setCurrent(1);
     setSelectRowKeys([]);
-    history.replace({ pathname: history.location.pathname, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
+    history.replace({ ...history.location, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
   };
 
-  useEffect(() => {
-    if (gids === '-1') {
-      getBusiGroupsPublicDashboards().then((res) => {
-        setList(res);
-      });
-    } else {
-      getBusiGroupsDashboards(gids === '-2' ? undefined : gids).then((res) => {
-        setList(res);
-      });
-    }
-  }, [gids, refreshKey]);
-
+  const {
+    data: list,
+    loading,
+    error,
+    refresh,
+  } = useRequest(
+    async (): Promise<DashboardType[]> => {
+      const response = await (gids === '-1' ? getBusiGroupsPublicDashboards() : getBusiGroupsDashboards(gids === '-2' ? undefined : gids));
+      if (!Array.isArray(response)) throw new Error('Invalid dashboard list');
+      return response;
+    },
+    { refreshDeps: [gids] },
+  );
   const data = _.filter(list, (item) => {
     let flag = true;
     // 公开仪表盘需要对单独的业务组选择器选择的值过滤
@@ -145,18 +150,23 @@ export default function index() {
   // 仅在选中具体叶子业务组（有 id，且非「全部」-1 /「未归组」-2）时，才允许在组内新建 / 导入大盘
   const canManageInGroup = !!(businessGroup.isLeaf && businessGroup.id && gids && gids !== '-1' && gids !== '-2');
 
-  return (
-    <PageLayout title={t('title')} icon={<FundViewOutlined />} doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/dashboard/'>
+  if (embedded && loading && !list) return <Spin />;
+  if (embedded && error) return <Alert type='error' showIcon message={t('load_failed')} action={<Button onClick={refresh}>{t('common:btn.reload')}</Button>} />;
+
+  const content = (
+    <>
       <div style={{ display: 'flex' }}>
-        <BusinessGroupSideBarWithAll
-          gids={gids}
-          setGids={handleSelectGids}
-          localeKey={N9E_GIDS_LOCALKEY}
-          showPublicOption={_.includes(perms, '/public-dashboards')}
-          publicOptionLabel={t('default_filter.public')}
-          allOptionLabel={t('default_filter.all')}
-          allOptionTooltip={t('default_filter.all_tip')}
-        />
+        {!embedded && (
+          <BusinessGroupSideBarWithAll
+            gids={gids}
+            setGids={handleSelectGids}
+            localeKey={N9E_GIDS_LOCALKEY}
+            showPublicOption={_.includes(perms, '/public-dashboards')}
+            publicOptionLabel={t('default_filter.public')}
+            allOptionLabel={t('default_filter.all')}
+            allOptionTooltip={t('default_filter.all_tip')}
+          />
+        )}
         <div className='fc-border rounded-lg dashboards-v2'>
           {/* 从数据源引导「去创建仪表盘」跳过来时接住上下文，无该标记时不渲染 */}
           <GuideLandingBanner target='dashboard' />
@@ -164,15 +174,13 @@ export default function index() {
             gids={gids}
             selectRowKeys={selectRowKeys}
             setSelectRowKeys={setSelectRowKeys}
-            refreshList={() => {
-              setRefreshKey(_.uniqueId('refreshKey_'));
-            }}
+            refreshList={refresh}
             searchVal={searchVal}
             onSearchChange={(val) => {
               setsearchVal(val);
               setCurrent(1);
-              sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, val);
-              history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, 1, PAGE_SEARCH_KEY) });
+              if (!embedded) sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, val);
+              history.replace({ ...location, search: setPageInSearch(location.search, 1, PAGE_SEARCH_KEY) });
             }}
             visibleColumns={visibleColumns}
             setVisibleColumns={setVisibleColumns}
@@ -225,10 +233,10 @@ export default function index() {
                         if (queryItem.includes(tag)) return;
                         setsearchVal((searchVal) => {
                           if (searchVal) {
-                            sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, searchVal + ' ' + tag);
+                            if (!embedded) sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, searchVal + ' ' + tag);
                             return searchVal + ' ' + tag;
                           }
-                          sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, tag);
+                          if (!embedded) sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, tag);
                           return tag;
                         });
                       }}
@@ -315,7 +323,7 @@ export default function index() {
                                   bgids: record.bgids,
                                 },
                                 onOk: () => {
-                                  setRefreshKey(_.uniqueId('refreshKey_'));
+                                  refresh();
                                 },
                               });
                             }}
@@ -342,9 +350,9 @@ export default function index() {
                         FormModal({
                           action: 'edit',
                           initialValues: record,
-                          busiId: businessGroup.id,
+                          busiId: embedded ? record.group_id : businessGroup.id,
                           onOk: () => {
-                            setRefreshKey(_.uniqueId('refreshKey_'));
+                            refresh();
                           },
                         });
                       },
@@ -361,7 +369,7 @@ export default function index() {
                           onOk: async () => {
                             await cloneDashboard(record.group_id, record.id);
                             message.success(t('common:success.clone'));
-                            setRefreshKey(_.uniqueId('refreshKey_'));
+                            refresh();
                           },
                           onCancel() {},
                         });
@@ -391,7 +399,7 @@ export default function index() {
                           onOk: async () => {
                             await removeDashboards([record.id]);
                             message.success(t('common:success.delete'));
-                            setRefreshKey(_.uniqueId('refreshKey_'));
+                            refresh();
                           },
                           onCancel() {},
                         });
@@ -427,47 +435,50 @@ export default function index() {
               current,
               onChange: (page: number) => {
                 setCurrent(page);
-                history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, page, PAGE_SEARCH_KEY) });
+                history.replace({ ...location, search: setPageInSearch(location.search, page, PAGE_SEARCH_KEY) });
               },
             }}
             locale={{
-              emptyText: (
-                <EmptyGuide
-                  title={t('empty_guide.title')}
-                  description={t('empty_guide.desc')}
-                  actions={
-                    <>
-                      {canManageInGroup && (
-                        <Button
-                          type='primary'
-                          onClick={() => {
-                            FormModal({
-                              action: 'create',
-                              busiId: businessGroup.id,
-                              onOk: () => {
-                                setRefreshKey(_.uniqueId('refreshKey_'));
-                              },
-                            });
-                          }}
-                        >
-                          {t('common:btn.add')}
-                        </Button>
-                      )}
-                      {canManageInGroup ? (
-                        <a
-                          onClick={() => {
-                            setImportData({ visible: true, busiId: businessGroup.id, type: 'ImportBuiltin' });
-                          }}
-                        >
-                          {t('empty_guide.from_template')}
-                        </a>
-                      ) : (
-                        <Link to='/components'>{t('empty_guide.from_template')}</Link>
-                      )}
-                    </>
-                  }
-                />
-              ),
+              emptyText:
+                embedded && searchVal ? (
+                  t('common:nodata')
+                ) : (
+                  <EmptyGuide
+                    title={t('empty_guide.title')}
+                    description={t('empty_guide.desc')}
+                    actions={
+                      <>
+                        {canManageInGroup && (
+                          <Button
+                            type='primary'
+                            onClick={() => {
+                              FormModal({
+                                action: 'create',
+                                busiId: businessGroup.id,
+                                onOk: () => {
+                                  refresh();
+                                },
+                              });
+                            }}
+                          >
+                            {t('common:btn.add')}
+                          </Button>
+                        )}
+                        {canManageInGroup ? (
+                          <a
+                            onClick={() => {
+                              setImportData({ visible: true, busiId: businessGroup.id, type: 'ImportBuiltin' });
+                            }}
+                          >
+                            {t('empty_guide.from_template')}
+                          </a>
+                        ) : (
+                          <Link to='/components'>{t('empty_guide.from_template')}</Link>
+                        )}
+                      </>
+                    }
+                  />
+                ),
             }}
           />
         </div>
@@ -480,10 +491,16 @@ export default function index() {
           type={importData.type}
           onOk={() => {
             setImportData({ ...importData, visible: false });
-            setRefreshKey(_.uniqueId('refreshKey_'));
+            refresh();
           }}
         />
       )}
+    </>
+  );
+  if (embedded) return content;
+  return (
+    <PageLayout title={t('title')} icon={<FundViewOutlined />} doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/dashboard/'>
+      {content}
     </PageLayout>
   );
 }

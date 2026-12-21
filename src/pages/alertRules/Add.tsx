@@ -23,7 +23,7 @@ import PageLayout from '@/components/pageLayout';
 import { generateQueryNameByIndex } from '@/components/QueryName';
 import Form from './FormNG';
 import { defaultValues } from './Form/constants';
-import { getPageFromSearch } from '@/utils/urlPage';
+import { useRuleReturn } from './useRuleReturn';
 import { IS_PLUS } from '@/utils/constant';
 // @ts-ignore
 import * as alertUtils from 'plus:/parcels/AlertRule/utils';
@@ -32,6 +32,7 @@ export default function Add() {
   const { t } = useTranslation('alertRules');
   const { bgid } = useParams<{ bgid: string }>();
   const location = useLocation();
+  const { backPath, returnToList } = useRuleReturn();
   const query = queryString.parse(location.search);
   let initialValues: any = undefined;
 
@@ -78,9 +79,9 @@ export default function Add() {
   }
 
   return (
-    <PageLayout title={t('title')} showBack backPath={`/alert-rules?page=${getPageFromSearch(location.search)}`}>
+    <PageLayout title={t('title')} showBack backPath={backPath}>
       <div className='n9e h-full overflow-hidden p-0'>
-        <Form initialValues={initialValues} />
+        <Form onCancel={returnToList} onSuccess={returnToList} initialValues={initialValues} />
       </div>
     </PageLayout>
   );

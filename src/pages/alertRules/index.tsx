@@ -34,7 +34,21 @@ export { Add, Edit };
 
 const N9E_GIDS_LOCALKEY = 'N9E_ALERT_NODE_ID';
 
-export default function index() {
+export default function AlertRulesPage() {
+  const { t } = useTranslation('alertRules');
+  return (
+    <PageLayout
+      title={t('title')}
+      icon={<SettingOutlined />}
+      doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/rules/alert-rules/'
+      headerCenter={IS_ENT ? <ObsLoopAlertRulesTip /> : undefined}
+    >
+      <AlertRulesContent />
+    </PageLayout>
+  );
+}
+
+export function AlertRulesContent({ initialDatasourceId, embedded }: { initialDatasourceId?: number; embedded?: boolean }) {
   const { businessGroup } = useContext(CommonStateContext);
   const { t } = useTranslation('alertRules');
   const [gids, setGids] = useState<string | undefined>(getDefaultGids(N9E_GIDS_LOCALKEY, businessGroup));
@@ -45,21 +59,21 @@ export default function index() {
     setGroupSwitchCount((count) => count + 1);
   };
 
-  return (
-    <PageLayout
-      title={t('title')}
-      icon={<SettingOutlined />}
-      doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/rules/alert-rules/'
-      headerCenter={IS_ENT ? <ObsLoopAlertRulesTip /> : undefined}
-    >
+  if (embedded) {
+    return (
       <div className='alert-rules-container'>
-        <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
-        {businessGroup.ids ? (
-          <List gids={gids} groupSwitchCount={groupSwitchCount} viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }} />
-        ) : (
-          <BlankBusinessPlaceholder text={t('title')} />
-        )}
+        <List embedded initialDatasourceId={initialDatasourceId} gids={businessGroup.ids || '-2'} />
       </div>
-    </PageLayout>
+    );
+  }
+  return (
+    <div className='alert-rules-container'>
+      <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
+      {businessGroup.ids ? (
+        <List gids={gids} groupSwitchCount={groupSwitchCount} viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }} />
+      ) : (
+        <BlankBusinessPlaceholder text={t('title')} />
+      )}
+    </div>
   );
 }

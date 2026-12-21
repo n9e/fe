@@ -22,6 +22,8 @@ interface ListProps {
   gids?: string;
   groupSwitchCount?: number;
   viewGroup?: RuleViewGroup;
+  initialDatasourceId?: number;
+  embedded?: boolean;
 }
 
 function HeaderExtra(
@@ -40,7 +42,7 @@ function HeaderExtra(
 
   return (
     <Button.Group>
-      {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton path={`/alert-rules/add/${businessGroup.id}`} />}
+      {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton state={props.embedded ? { fromEmbeddedRules: true } : undefined} path={`/alert-rules/add/${businessGroup.id}`} />}
       {getList && (
         <MoreOperations
           runMutation={props.runMutation!}
@@ -97,12 +99,14 @@ export default function List(props: ListProps) {
       {/* 从数据源引导「去创建告警规则」跳过来时接住上下文，无该标记时不渲染 */}
       <GuideLandingBanner target='alert' />
       <ListNG
+        embedded={props.embedded}
+        initialDatasourceId={props.initialDatasourceId}
         hideBusinessGroupColumn={businessGroup.isLeaf && gids !== '-2'}
         showRowSelection
         gids={gids}
         groupSwitchCount={groupSwitchCount}
         viewGroup={props.viewGroup}
-        headerExtra={<HeaderExtra gids={gids} />}
+        headerExtra={<HeaderExtra gids={gids} embedded={props.embedded} />}
         data={data}
         loading={loading}
         setRefreshFlag={setRefreshFlag}
@@ -114,7 +118,7 @@ export default function List(props: ListProps) {
             actions={
               <>
                 {canManageInGroup && (
-                  <Button type='primary' onClick={() => history.push(`/alert-rules/add/${businessGroup.id}`)}>
+                  <Button type='primary' onClick={() => history.push(`/alert-rules/add/${businessGroup.id}`, props.embedded ? { fromEmbeddedRules: true } : undefined)}>
                     {t('common:btn.add')}
                   </Button>
                 )}

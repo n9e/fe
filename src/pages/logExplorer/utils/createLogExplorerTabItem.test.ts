@@ -1,3 +1,5 @@
+export {};
+
 const datasourceCateEnum = {
   doris: 'doris',
   ck: 'ck',
@@ -32,6 +34,21 @@ function loadCreateLogExplorerTabItem(isPlus: boolean) {
 }
 
 describe('createLogExplorerTabItem', () => {
+  it('starts a new embedded query with the original topic scope even after changing the active source', () => {
+    const create = loadCreateLogExplorerTabItem(false);
+    const initialValues = { datasourceCate: 'elasticsearch', datasourceValue: 9, query: { index: 'topic-*', date_field: '@timestamp' } };
+    const result = create({
+      mode: 'new',
+      key: 'next',
+      name: 'Query 2',
+      initialValues,
+      activeItem: { key: 'old', name: 'Query 1', isInited: true, formValues: { datasourceCate: 'elasticsearch', datasourceValue: 3 } },
+      defaultDatasourceCate: 'elasticsearch',
+      defaultDatasourceValue: 1,
+    });
+    expect(result).toMatchObject({ isNewTab: true, isInited: false, formValues: initialValues });
+  });
+
   afterEach(() => {
     jest.dontMock('@/utils/constant');
     jest.dontMock('@/components/AdvancedWrap/utils');
