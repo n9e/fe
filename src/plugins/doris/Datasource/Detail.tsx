@@ -12,6 +12,7 @@ export default function Index(props: Props) {
   const { data } = props;
   const type = 'doris';
   const queryViaEdge = IS_PRO && data.settings?.use_edge === true;
+  const internalAddr = typeof data.settings?.['doris.internal_addr'] === 'string' ? data.settings['doris.internal_addr'].trim() : '';
 
   return (
     <div>
@@ -22,6 +23,16 @@ export default function Index(props: Props) {
           <Col span={24} className='second-color'>
             {data.settings?.[queryViaEdge ? 'doris.internal_addr' : 'doris.addr'] || '-'}
           </Col>
+          {!queryViaEdge && internalAddr && (
+            <>
+              <Col span={24} className='mt-2'>
+                {t('form.doris_internal_addr')}：
+              </Col>
+              <Col span={24} className='second-color'>
+                {internalAddr}
+              </Col>
+            </>
+          )}
         </Row>
       </div>
       <div className='page-title'>{t('form.auth')}</div>
