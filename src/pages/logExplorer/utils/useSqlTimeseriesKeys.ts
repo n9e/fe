@@ -32,39 +32,48 @@ interface SqlFields {
   time_field?: string;
 }
 
-function getOptions(datasourceCate: string, query: SqlFields, metadata?: BuilderKeys, fallback?: TimeseriesKeys) {
+function getOptions(
+  datasourceCate: string,
+  query: SqlFields,
+  metadata?: BuilderKeys,
+  { fallback, includeOutputNames }: { fallback?: TimeseriesKeys; includeOutputNames?: boolean } = {},
+) {
   const isES = datasourceCate === DatasourceCateEnum.elasticsearch || datasourceCate === DatasourceCateEnum.opensearch;
   const parsed = query.sql
     ? parseSqlTimeseriesKeys(query.sql, {
+        includeOutputNames,
         dialect: datasourceCate === DatasourceCateEnum.doris ? 'doris' : 'clickhouse',
         preserveDottedFields: isES,
         timeField: isES ? query.date_field : query.time_field,
       })
     : undefined;
   return {
+    outputNames: parsed?.outputNames,
     value: metadata?.value_key ?? (parsed?.value.length ? parsed.value : fallback?.valueKey || []),
     label: metadata?.label_key ?? (parsed?.label.length ? parsed.label : fallback?.labelKey || []),
   };
 }
 
-// 只在用户点击表格中的时序图按钮时补空项，恢复视图时不改写保存的字段。
+// 仅在表格切换到时序图时校验，直接恢复视图不改写保存的字段。
 export function useSwitchToSqlTimeseries(workspace: SqlTimeseriesWorkspace) {
   const form = Form.useFormInstance();
   return () => {
     const query = form.getFieldValue('query') ?? {};
-    const { keys } = query;
-    const { value, label } = getOptions(form.getFieldValue('datasourceCate'), workspace.assistEnabled ? {} : query, workspace.preview?.metadata);
-    const defaults: TimeseriesKeys = {};
-    if (!keys?.valueKey?.length) {
-      const firstValue = value.find((name) => !keys?.labelKey?.includes(name));
-      if (firstValue) defaults.valueKey = [firstValue];
+    const keys: TimeseriesKeys = query.keys ?? {};
+    const { value, label, outputNames } = getOptions(form.getFieldValue('datasourceCate'), workspace.assistEnabled ? {} : query, workspace.preview?.metadata, {
+      includeOutputNames: true,
+    });
+    const valueKey = keys.valueKey?.filter((name) => !outputNames || outputNames.has(name)) ?? [];
+    const labelKey = keys.labelKey?.filter((name) => !outputNames || outputNames.has(name)) ?? [];
+    if (!valueKey.length) {
+      const firstValue = value.find((name) => !labelKey.includes(name));
+      if (firstValue) valueKey.push(firstValue);
     }
-    if (!keys?.labelKey?.length) {
-      const selectedValues = defaults.valueKey ?? keys?.valueKey;
-      const firstLabel = label.find((name) => !selectedValues?.includes(name));
-      if (firstLabel) defaults.labelKey = [firstLabel];
+    if (!labelKey.length) {
+      const firstLabel = label.find((name) => !valueKey.includes(name));
+      if (firstLabel) labelKey.push(firstLabel);
     }
-    form.setFieldsValue({ query: { sqlVizType: 'timeseries', keys: defaults } });
+    form.setFieldsValue({ query: { sqlVizType: 'timeseries', keys: { valueKey, labelKey } } });
   };
 }
 
@@ -85,7 +94,7 @@ export function SqlTimeseriesKeys({
   const manualSql = workspace.assistEnabled ? undefined : sql;
   const metadata = workspace.preview?.metadata;
   const options = useMemo(
-    () => getOptions(datasourceCate, { sql: manualSql, date_field: dateField, time_field: timeField }, metadata, fallback),
+    () => getOptions(datasourceCate, { sql: manualSql, date_field: dateField, time_field: timeField }, metadata, { fallback }),
     [datasourceCate, manualSql, dateField, timeField, metadata, fallback],
   );
   return children(options);

@@ -84,7 +84,7 @@ export default function index({ setFieldsValue, cate, datasourceList, mode, requ
               {_.isEmpty(invalidDatasourceIds) ? null : (
                 <span style={{ color: '#ff4d4f' }}>
                   <span>
-                    <WarningOutlined /> {t('invalid_datasource_tip_1')}
+                    <WarningOutlined /> {t('datasourceManage:form.unassociated_clusters')}
                   </span>
                   {_.map(invalidDatasourceIds, (item) => {
                     const result = _.find(fullDatasourceList, { id: item });
@@ -107,7 +107,6 @@ export default function index({ setFieldsValue, cate, datasourceList, mode, requ
                       );
                     }
                   })}
-                  <span style={{ paddingLeft: 8 }}>{t('invalid_datasource_tip_2')}</span>
                   <a
                     style={{ paddingLeft: 8 }}
                     onClick={(e) => {

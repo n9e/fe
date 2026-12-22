@@ -90,13 +90,20 @@
 }
 
 // kebab trigger
-.fc-table-action-trigger.ant-btn {
+// Keep `.ant-btn-icon-only` in the selector so this fixed 28px box outranks the
+// dark/blue/gold themes' later-loaded 32px icon-button baseline.
+.fc-table-action-trigger.ant-btn.ant-btn-icon-only {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
   padding: 0;
+  // Cap layout footprint at 24px (same as sort buttons / inline icons) so rows keep the
+  // 40px rhythm (8px padding + 24px content); the 28px paint/hit area overflows into the
+  // cell padding instead of stretching every row to 45px.
+  margin-top: -2px;
+  margin-bottom: -2px;
   border-radius: 6px;
   color: var(--fc-text-3);
 
@@ -120,6 +127,16 @@
     line-height: normal;
   }
 
+  // Keep tooltip-wrapped disabled items visually disabled even though Menu.Item itself stays enabled.
+  .ant-dropdown-menu-item:has(.fc-table-action-menu-btn[disabled]) {
+    cursor: not-allowed;
+
+    &:hover,
+    &.ant-dropdown-menu-item-active {
+      background-color: transparent;
+    }
+  }
+
   .ant-dropdown-menu-item-divider {
     margin: 4px 0;
     background-color: var(--fc-border-color);
@@ -138,7 +155,7 @@
     width: 100%;
     height: 32px;
     padding: 0 16px;
-    color: var(--fc-text-3);
+    color: var(--fc-text-2);
     font-size: 12px;
     font-weight: 500;
     text-align: left;
@@ -152,8 +169,9 @@
     }
 
     &:hover,
-    &:focus {
-      color: var(--fc-text-2);
+    &:focus,
+    &:active {
+      color: var(--fc-text-1);
     }
 
     &.is-danger {
@@ -161,13 +179,35 @@
     }
 
     &.is-danger:hover,
-    &.is-danger:focus {
+    &.is-danger:focus,
+    &.is-danger:active {
       color: color-mix(in srgb, var(--fc-fill-error) 82%, #000);
     }
 
     &[disabled],
-    &[disabled]:hover {
-      color: var(--fc-text-4);
+    &[disabled]:hover,
+    &[disabled]:focus,
+    &[disabled]:active,
+    &.is-danger[disabled],
+    &.is-danger[disabled]:hover,
+    &.is-danger[disabled]:focus,
+    &.is-danger[disabled]:active {
+      color: var(--fc-disabled-color);
+      cursor: not-allowed;
+    }
+  }
+
+  .ant-dropdown-menu-item-disabled {
+    .fc-table-action-menu-btn.ant-btn,
+    .fc-table-action-menu-btn.ant-btn:hover,
+    .fc-table-action-menu-btn.ant-btn:focus,
+    .fc-table-action-menu-btn.ant-btn:active,
+    .fc-table-action-menu-btn.ant-btn.is-danger,
+    .fc-table-action-menu-btn.ant-btn.is-danger:hover,
+    .fc-table-action-menu-btn.ant-btn.is-danger:focus,
+    .fc-table-action-menu-btn.ant-btn.is-danger:active {
+      color: var(--fc-disabled-color);
+      cursor: not-allowed;
     }
   }
 }
