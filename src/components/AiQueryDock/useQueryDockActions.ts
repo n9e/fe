@@ -20,6 +20,8 @@ export interface QueryDockControl<S extends QueryDockSnapshot = QueryDockSnapsho
   snapshot(): S;
   /** Bumps whenever the user touches the panel; a turn that started on an older revision may not write. */
   revision(): number;
+  /** Reject an invalid proposal before replacing the current input or its undo snapshot. */
+  guardFill?(query: string, settings: Record<string, string>): string | undefined;
   /** Writes the statement, the window when one was asked for, and the panel settings the action declared. */
   fill(query: string, range?: IRawTimeRange, settings?: Record<string, string>): void;
   run(options?: { signal?: AbortSignal }): Promise<{ empty: boolean; count?: number }>;
@@ -197,14 +199,16 @@ export function useQueryDockActions<S extends QueryDockSnapshot = QueryDockSnaps
             report(turn, { phase: 'applying', stage: 'unchanged' });
             await ctx.feedback.moveCursor(control.queryInput());
             guard();
-            undoRef.current = { snapshot: control.snapshot(), datasource: turn.datasource, revision: turn.revision };
-            ctx.feedback.highlight(control.queryInput());
             const settings = Object.fromEntries(
               (action.settings ?? []).flatMap((setting) => {
                 const value = args[setting.name];
                 return typeof value === 'string' && value.trim() ? [[setting.name, value.trim()]] : [];
               }),
             );
+            const refusal = control.guardFill?.(query, settings);
+            if (refusal) throw new Error(refusal);
+            undoRef.current = { snapshot: control.snapshot(), datasource: turn.datasource, revision: turn.revision };
+            ctx.feedback.highlight(control.queryInput());
             if (action.settings) control.fill(query, args.time_range ?? undefined, settings);
             else control.fill(query, args.time_range ?? undefined);
             turn.stage = 'filled';
