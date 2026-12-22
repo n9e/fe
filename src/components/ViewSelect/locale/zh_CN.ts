@@ -1,4 +1,7 @@
 const zh_CN = {
+  public_groups_loading: '业务组正在加载，请稍后再选择此视图。',
+  public_groups_failed: '业务组加载失败，请点击列表刷新按钮后重试。',
+  invalid_view_filters: '视图中的筛选条件格式有误，未应用此视图。',
   rule_view_unavailable: '视图中的业务组或数据源已删除或无权访问，未应用此视图。',
   tip: '目前只支持 Prometheus, Doris, GCM 数据源的视图功能',
   placeholder: '筛选视图',

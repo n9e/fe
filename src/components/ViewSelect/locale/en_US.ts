@@ -1,4 +1,7 @@
 const en_US = {
+  public_groups_loading: 'Business groups are loading. Select this view again shortly.',
+  public_groups_failed: 'Could not load business groups. Refresh the list and try again.',
+  invalid_view_filters: 'View not applied. The saved filters are invalid.',
   rule_view_unavailable: 'View not applied. A business group or data source was deleted or is inaccessible.',
   tip: 'Currently, the view feature only supports Prometheus, Doris, and GCM data sources',
   placeholder: 'Filter views',

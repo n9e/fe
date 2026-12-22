@@ -2,9 +2,10 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
 import _ from 'lodash';
-import { Button } from 'antd';
+import { Button, Space } from 'antd';
 import { useMemoizedFn, useRequest } from 'ahooks';
 
+import { ListImportButton } from '@/components/ListActionButtons';
 import RuleAddButton from '@/pages/warning/components/RuleAddButton';
 import type { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
@@ -37,26 +38,37 @@ function HeaderExtra(
     clearSelection?: () => void;
   },
 ) {
-  const { businessGroup } = useContext(CommonStateContext);
+  const { businessGroup, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions } = useContext(CommonStateContext);
   const { gids, selectRowKeys = [], selectedRows = [], getList, clearSelection } = props;
 
+  const hasPendingSelection = selectRowKeys.some((id) => props.pendingIds?.has(id));
+  const bgid = businessGroup.id;
+  const isLeaf = !!(businessGroup.isLeaf && bgid && gids !== '-2');
   return (
-    <Button.Group>
-      {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton state={props.embedded ? { fromEmbeddedRules: true } : undefined} path={`/alert-rules/add/${businessGroup.id}`} />}
-      {getList && (
-        <MoreOperations
-          runMutation={props.runMutation!}
-          pendingIds={props.pendingIds!}
-          bgid={businessGroup.id}
-          isLeaf={!!(businessGroup.isLeaf && businessGroup.id && gids !== '-2')}
-          selectRowKeys={selectRowKeys}
-          selectedRows={selectedRows}
-          getAlertRules={getList}
-          onStatusChange={props.onStatusChange}
-          clearSelection={clearSelection}
+    <Space size={8}>
+      <Button.Group>
+        {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton state={props.embedded ? { fromEmbeddedRules: true } : undefined} path={`/alert-rules/add/${businessGroup.id}`} />}
+        {getList && (
+          <MoreOperations
+            runMutation={props.runMutation!}
+            hasPendingSelection={hasPendingSelection}
+            bgid={bgid}
+            isLeaf={isLeaf}
+            selectRowKeys={selectRowKeys}
+            selectedRows={selectedRows}
+            getAlertRules={getList}
+            onStatusChange={props.onStatusChange}
+            clearSelection={clearSelection}
+          />
+        )}
+      </Button.Group>
+      {isLeaf && bgid != null && getList && (
+        <ListImportButton
+          disabled={hasPendingSelection}
+          onClick={() => Import({ busiId: bgid, refreshList: getList, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions })}
         />
       )}
-    </Button.Group>
+    </Space>
   );
 }
 

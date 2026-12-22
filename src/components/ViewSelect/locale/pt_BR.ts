@@ -1,4 +1,7 @@
 const pt_BR = {
+  public_groups_loading: 'Os grupos de negócios estão sendo carregados. Selecione esta visualização novamente em instantes.',
+  public_groups_failed: 'Não foi possível carregar os grupos de negócios. Atualize a lista e tente novamente.',
+  invalid_view_filters: 'Visualização não aplicada. Os filtros salvos são inválidos.',
   rule_view_unavailable: 'Visualização não aplicada. Um grupo de negócios ou uma fonte de dados foi excluído ou está inacessível.',
   tip: 'No momento, as visões só funcionam com as fontes de dados Prometheus, Doris e GCM',
   placeholder: 'Filtrar visões',

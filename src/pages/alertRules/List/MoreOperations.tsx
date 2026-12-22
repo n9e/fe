@@ -17,14 +17,13 @@
 import React, { useContext, useState } from 'react';
 import _ from 'lodash';
 import moment from 'moment';
-import { Dropdown, Button, Modal, message, Tooltip } from 'antd';
-import { Ellipsis } from 'lucide-react';
+import { Modal, message } from 'antd';
+import { ListMoreButton } from '@/components/ListActionButtons';
 import { useTranslation } from 'react-i18next';
 import { json2csv } from 'json-2-csv';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { deleteStrategy, updateAlertRules, updateServiceCal, updateNotifyChannels } from '@/services/warning';
 import { CommonStateContext } from '@/App';
-import Import from './Import';
 import Export from './Export';
 import EditModal from './EditModal';
 import CloneToHosts from './CloneToHosts';
@@ -33,7 +32,7 @@ import { downloadFile } from './utils';
 
 interface MoreOperationsProps {
   runMutation: ReturnType<typeof useRowMutation>['run'];
-  pendingIds: ReadonlySet<React.Key>;
+  hasPendingSelection: boolean;
   bgid?: number; // 如果 isLeaf 为 true，则 bgid 必须存在
   isLeaf: boolean;
   selectRowKeys: React.Key[];
@@ -74,120 +73,55 @@ const ignoreFields = [
 export default function MoreOperations(props: MoreOperationsProps) {
   const { t } = useTranslation('alertRules');
   const { bgid, isLeaf, selectRowKeys, selectedRows, getAlertRules, clearSelection } = props;
-  const { runMutation, pendingIds } = props;
+  const { runMutation, hasPendingSelection } = props;
   const [isModalVisible, setisModalVisible] = useState<boolean>(false);
-  const { isPlus, busiGroups, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions } = useContext(CommonStateContext);
+  const { isPlus, busiGroups } = useContext(CommonStateContext);
 
   return (
     <>
-      <Dropdown
-        overlay={
-          <ul className='ant-dropdown-menu'>
-            {isLeaf && bgid != null && (
-              <li
-                className='ant-dropdown-menu-item'
-                onClick={() => Import({ busiId: bgid, refreshList: getAlertRules, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions })}
-              >
-                <span>{t('common:btn.import')}</span>
-              </li>
-            )}
+      <ListMoreButton disabled={hasPendingSelection}>
+        <ul className='ant-dropdown-menu'>
+          <li
+            className='ant-dropdown-menu-item'
+            onClick={() => {
+              if (selectedRows.length) {
+                const exportData = selectedRows.map((item) => {
+                  return _.omit(item, ignoreFields);
+                });
+                Export({
+                  data: JSON.stringify(exportData, null, 2),
+                });
+              } else {
+                message.warning(t('batch.not_select'));
+              }
+            }}
+          >
+            <span>{t('batch.export.title')}</span>
+          </li>
+          {isLeaf && (
             <li
               className='ant-dropdown-menu-item'
               onClick={() => {
-                if (selectedRows.length) {
-                  const exportData = selectedRows.map((item) => {
-                    return _.omit(item, ignoreFields);
-                  });
-                  Export({
-                    data: JSON.stringify(exportData, null, 2),
+                if (selectRowKeys.length) {
+                  Modal.confirm({
+                    title: t('batch.delete_confirm'),
+                    onOk: () => {
+                      deleteStrategy(selectRowKeys as number[], bgid!).then(() => {
+                        message.success(t('batch.delete_success'));
+                        clearSelection?.();
+                        getAlertRules();
+                      });
+                    },
                   });
                 } else {
                   message.warning(t('batch.not_select'));
                 }
               }}
             >
-              <span>{t('batch.export.title')}</span>
+              <span>{t('batch.delete')}</span>
             </li>
-            {isLeaf && (
-              <li
-                className='ant-dropdown-menu-item'
-                onClick={() => {
-                  if (selectRowKeys.length) {
-                    Modal.confirm({
-                      title: t('batch.delete_confirm'),
-                      onOk: () => {
-                        deleteStrategy(selectRowKeys as number[], bgid!).then(() => {
-                          message.success(t('batch.delete_success'));
-                          clearSelection?.();
-                          getAlertRules();
-                        });
-                      },
-                    });
-                  } else {
-                    message.warning(t('batch.not_select'));
-                  }
-                }}
-              >
-                <span>{t('batch.delete')}</span>
-              </li>
-            )}
-            {isLeaf && (
-              <li
-                className='ant-dropdown-menu-item'
-                onClick={() => {
-                  if (selectRowKeys.length == 0) {
-                    message.warning(t('batch.not_select'));
-                    return;
-                  }
-                  setisModalVisible(true);
-                }}
-              >
-                <span>{t('batch.update.title')}</span>
-              </li>
-            )}
-            {isLeaf && (
-              <li
-                className='ant-dropdown-menu-item'
-                onClick={() => {
-                  if (selectRowKeys.length == 0) {
-                    message.warning(t('batch.not_select'));
-                    return;
-                  }
-                  CloneToBgids({
-                    ids: selectRowKeys,
-                    busiGroups,
-                    onOk: () => {
-                      clearSelection?.();
-                      getAlertRules();
-                    },
-                  });
-                }}
-              >
-                <span>{t('batch.clone_to_bgids.title')}</span>
-              </li>
-            )}
-            {isPlus && isLeaf && (
-              <li
-                className='ant-dropdown-menu-item'
-                onClick={() => {
-                  if (selectRowKeys.length == 0) {
-                    message.warning(t('batch.not_select'));
-                    return;
-                  }
-                  CloneToHosts({
-                    gid: bgid!,
-                    ids: selectRowKeys,
-                    busiGroups,
-                    onOk: () => {
-                      clearSelection?.();
-                      getAlertRules();
-                    },
-                  });
-                }}
-              >
-                <span>{t('batch.cloneToHosts.title')}</span>
-              </li>
-            )}
+          )}
+          {isLeaf && (
             <li
               className='ant-dropdown-menu-item'
               onClick={() => {
@@ -195,31 +129,75 @@ export default function MoreOperations(props: MoreOperationsProps) {
                   message.warning(t('batch.not_select'));
                   return;
                 }
-                json2csv(selectedRows, (err, csv) => {
-                  if (err) {
-                    message.error(t('export_failed'));
-                  } else {
-                    downloadFile(csv, `alert_rules_${moment().format('YYYY-MM-DD_HH-mm-ss')}.csv`);
-                  }
+                setisModalVisible(true);
+              }}
+            >
+              <span>{t('batch.update.title')}</span>
+            </li>
+          )}
+          {isLeaf && (
+            <li
+              className='ant-dropdown-menu-item'
+              onClick={() => {
+                if (selectRowKeys.length == 0) {
+                  message.warning(t('batch.not_select'));
+                  return;
+                }
+                CloneToBgids({
+                  ids: selectRowKeys,
+                  busiGroups,
+                  onOk: () => {
+                    clearSelection?.();
+                    getAlertRules();
+                  },
                 });
               }}
             >
-              <span>{t('batch.export_to_csv')}</span>
+              <span>{t('batch.clone_to_bgids.title')}</span>
             </li>
-          </ul>
-        }
-        trigger={['click']}
-      >
-        <Tooltip title={t('common:btn.more')}>
-          <Button
-            aria-label={t('common:btn.more')}
-            icon={<Ellipsis size={14} />}
-            className='inline-flex items-center justify-center'
-            disabled={selectRowKeys.some((id) => pendingIds.has(id))}
-            onClick={(e) => e.stopPropagation()}
-          />
-        </Tooltip>
-      </Dropdown>
+          )}
+          {isPlus && isLeaf && (
+            <li
+              className='ant-dropdown-menu-item'
+              onClick={() => {
+                if (selectRowKeys.length == 0) {
+                  message.warning(t('batch.not_select'));
+                  return;
+                }
+                CloneToHosts({
+                  gid: bgid!,
+                  ids: selectRowKeys,
+                  busiGroups,
+                  onOk: () => {
+                    clearSelection?.();
+                    getAlertRules();
+                  },
+                });
+              }}
+            >
+              <span>{t('batch.cloneToHosts.title')}</span>
+            </li>
+          )}
+          <li
+            className='ant-dropdown-menu-item'
+            onClick={() => {
+              if (selectRowKeys.length == 0) {
+                message.warning(t('batch.not_select'));
+                return;
+              }
+              json2csv(selectedRows, (err, csv) => {
+                if (err) {
+                  message.error(t('export_failed'));
+                } else {
+                  downloadFile(csv, `alert_rules_${moment().format('YYYY-MM-DD_HH-mm-ss')}.csv`);
+                }
+              });
+            }}
+          >
+            <span>{t('batch.export_to_csv')}</span>
+          </li>
+        </ul>
+      </ListMoreButton>
       <EditModal
         isModalVisible={isModalVisible}
         editModalFinish={async (isOk, fieldsData) => {
