@@ -306,6 +306,10 @@
     width: 32px;
     height: 32px;
     padding: 0;
+    // 切换图标时保持鼠标命中同一个按钮，避免重新触发悬停。
+    > svg {
+      pointer-events: none;
+    }
   }
   > strong {
     flex: none;

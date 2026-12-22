@@ -7,20 +7,21 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 
 const headerProps = { title: '业务组', selection: '生产环境', onToggle: jest.fn() };
 
-it('keeps the view mounted while moving the toggle and showing the selected group', () => {
+it('keeps the toggle before the mounted view in both states', () => {
   const headerExtra = <input aria-label='筛选视图' />;
   const header = (collapsed: boolean) => <BusinessGroupSidebarHeader {...headerProps} headerExtra={headerExtra} collapsed={collapsed} />;
   const { rerender } = render(header(false));
   const view = screen.getByRole('textbox');
   fireEvent.change(view, { target: { value: '生产环境的严重告警' } });
   const close = screen.getByRole('button', { name: 'sidebar.collapse' });
-  expect(view.nextElementSibling).toBe(close);
+  expect(view.previousElementSibling).toBe(close);
   close.focus();
   fireEvent.click(close);
   expect(headerProps.onToggle).toHaveBeenCalledTimes(1);
 
   rerender(header(true));
   expect(screen.getByRole('textbox')).toBe(view);
+  expect(view.previousElementSibling).toBe(close);
   expect(screen.getByRole('button', { name: 'sidebar.expand' })).toBe(close);
   expect(document.activeElement).toBe(close);
   expect(view.parentElement?.nextElementSibling?.textContent).toBe('业务组');
