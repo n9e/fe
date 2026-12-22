@@ -95,7 +95,10 @@ export default function List(props: ListProps) {
   const canManageInGroup = !!(businessGroup.isLeaf && businessGroup.id && gids !== '-2');
 
   return (
-    <div className='fc-border rounded-lg alert-rules-list-container' style={{ height: '100%', overflowY: 'auto' }}>
+    <div
+      className={props.embedded ? 'alert-rules-list-container fc-border rounded-lg p-4' : 'alert-rules-list-container min-w-0 best-looking-scroll'}
+      style={{ height: '100%', overflowY: 'auto' }}
+    >
       {/* 从数据源引导「去创建告警规则」跳过来时接住上下文，无该标记时不渲染 */}
       <GuideLandingBanner target='alert' />
       <ListNG

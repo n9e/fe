@@ -12,6 +12,9 @@ import './locale';
 // const ids = gids === '-2' ? undefined : gids;
 
 interface Props {
+  /** 展开时显示在业务组卡片上方，收起时显示在已选业务组左侧。 */
+  headerExtra?: React.ReactNode;
+  collapsedHeaderPaddingBottom?: number;
   gids?: string;
   setGids: (gids?: string) => void;
   localeKey: string;
@@ -56,6 +59,8 @@ export default function BusinessGroupSideBarWithAll(props: Props) {
 
   return (
     <BusinessGroup
+      headerExtra={props.headerExtra}
+      collapsedHeaderPaddingBottom={props.collapsedHeaderPaddingBottom}
       selected={gids}
       presetFilters={presetFilters}
       presetFilterTitle={t('default_filter.title')}

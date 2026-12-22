@@ -363,6 +363,20 @@ const Subscribe = (props: Props) => {
 
   return (
     <>
+      {props.viewGroup && (
+        <RuleViewSelect
+          page='/alert-subscribes'
+          group={props.viewGroup}
+          filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+          onApply={({ keyword = '', datasourceIds, disabled }) => {
+            setQuery(keyword);
+            setDatasourceIds(datasourceIds);
+            setFilterDisabled(disabled);
+            setCurrent(1);
+            saveState({ query: keyword, datasourceIds, disabled });
+          }}
+        />
+      )}
       <div className={readonly ? 'flex justify-between' : 'flex items-start justify-between gap-3'}>
         <Space wrap={!readonly} size={readonly ? undefined : 8} className={readonly ? undefined : 'min-w-0 flex-1'}>
           <RefreshIcon
@@ -370,20 +384,6 @@ const Subscribe = (props: Props) => {
               refreshList();
             }}
           />
-          {props.viewGroup && (
-            <RuleViewSelect
-              page='/alert-subscribes'
-              group={props.viewGroup}
-              filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
-              onApply={({ keyword = '', datasourceIds, disabled }) => {
-                setQuery(keyword);
-                setDatasourceIds(datasourceIds);
-                setFilterDisabled(disabled);
-                setCurrent(1);
-                saveState({ query: keyword, datasourceIds, disabled });
-              }}
-            />
-          )}
           <DatasourceSelectV3
             style={{ width: 100 }}
             filterKey='alertRule'

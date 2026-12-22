@@ -18,7 +18,8 @@ import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingOutlined } from '@ant-design/icons';
 import PageLayout from '@/components/pageLayout';
-import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import BlankBusinessPlaceholder from '@/components/BlankBusinessPlaceholder';
 import { CommonStateContext } from '@/App';
 import { IS_ENT } from '@/utils/constant';
@@ -67,13 +68,12 @@ export function AlertRulesContent({ initialDatasourceId, embedded }: { initialDa
     );
   }
   return (
-    <div className='alert-rules-container'>
-      <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
+    <RuleListLayout className='alert-rules-container' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
       {businessGroup.ids ? (
         <List gids={gids} groupSwitchCount={groupSwitchCount} viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }} />
       ) : (
         <BlankBusinessPlaceholder text={t('title')} />
       )}
-    </div>
+    </RuleListLayout>
   );
 }

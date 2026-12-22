@@ -7,7 +7,8 @@ import { useMemoizedFn, useRequest } from 'ahooks';
 
 import PageLayout from '@/components/pageLayout';
 import { getBusiGroupsAlertSubscribes } from '@/services/subscribe';
-import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import { CommonStateContext } from '@/App';
 
 import './locale';
@@ -58,10 +59,9 @@ export default function List() {
 
   return (
     <PageLayout title={t('title')} icon={<CopyOutlined />} doc={DOC_URL}>
-      <div className='shield-content'>
-        <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
+      <RuleListLayout className='shield-content' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
         <div
-          className='fc-border rounded-lg p-4'
+          className='min-w-0 best-looking-scroll'
           style={{
             width: '100%',
             overflow: 'hidden auto',
@@ -80,7 +80,7 @@ export default function List() {
             onStatusChange={updateStatus}
           />
         </div>
-      </div>
+      </RuleListLayout>
     </PageLayout>
   );
 }
