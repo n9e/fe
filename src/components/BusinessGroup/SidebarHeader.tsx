@@ -15,6 +15,7 @@ interface Props {
 
 export default function BusinessGroupSidebarHeader({ title, collapsed, selection, onToggle, actions, headerExtra, sidebarWidth }: Props) {
   const { t } = useTranslation('BusinessGroup');
+  const [tip, setTip] = React.useState<'hidden' | 'visible' | 'dismissed'>('hidden');
   const action = t(collapsed ? 'sidebar.expand' : 'sidebar.collapse');
   const selected = collapsed && (
     <Tooltip title={t('sidebar.selected', { selection })}>
@@ -22,13 +23,27 @@ export default function BusinessGroupSidebarHeader({ title, collapsed, selection
     </Tooltip>
   );
   const toggle = onToggle && (
-    <Tooltip title={action}>
+    <Tooltip
+      title={action}
+      {...(headerExtra && {
+        visible: tip === 'visible',
+        transitionName: '',
+        onVisibleChange: (visible: boolean) => {
+          // 点击后忽略尚未触发的延迟悬停，直到鼠标重新进入按钮。
+          setTip((current) => (current === 'dismissed' ? current : visible ? 'visible' : 'hidden'));
+        },
+      })}
+    >
       <Button
         type={headerExtra ? 'default' : 'text'}
         size={headerExtra ? 'middle' : 'small'}
         aria-label={action}
         aria-expanded={!collapsed}
-        onClick={onToggle}
+        onMouseEnter={headerExtra ? () => setTip('hidden') : undefined}
+        onClick={() => {
+          if (headerExtra) setTip('dismissed');
+          onToggle();
+        }}
         icon={collapsed ? <PanelLeftOpen size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
       />
     </Tooltip>
@@ -36,9 +51,9 @@ export default function BusinessGroupSidebarHeader({ title, collapsed, selection
   if (headerExtra) {
     return (
       <header className='n9e-business-group-toolbar'>
-        <div className={`flex min-w-0 shrink-0 items-center gap-2 ${collapsed ? 'flex-row-reverse' : ''}`} style={{ width: collapsed ? sidebarWidth : '100%' }}>
-          {headerExtra}
+        <div className='flex min-w-0 shrink-0 items-center gap-2' style={{ width: collapsed ? sidebarWidth : '100%' }}>
           {toggle}
+          {headerExtra}
         </div>
         {collapsed && (
           <>
