@@ -15,21 +15,22 @@
  *
  */
 import React, { useContext } from 'react';
-import { Input, Button, Dropdown, Modal, Space, message } from 'antd';
-import { SearchOutlined, DownOutlined } from '@ant-design/icons';
+import { Input, Button, Modal, Space, message } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { removeDashboards } from '@/services/dashboardV2';
+import { ListAddButton, ListImportButton, ListMoreButton } from '@/components/ListActionButtons';
 import RefreshIcon from '@/components/RefreshIcon';
-import TableColumnSelect, { setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import TableColumnSelect from '@/components/TableColumnSelect';
 import { CommonStateContext } from '@/App';
 import { BusinessGroupSelectWithAll } from '@/components/BusinessGroup';
-import { LOCAL_STORAGE_KEY } from './constants';
 import FormModal from './FormModal';
 import Import, { ModalType } from './Import';
 import BatchClone from './BatchClone';
 
 interface IProps {
   gids?: string;
+  canManageInGroup: boolean;
   selectRowKeys: number[];
   setSelectRowKeys: (keys: number[]) => void;
   refreshList: () => void;
@@ -47,6 +48,7 @@ export default function Header(props: IProps) {
   const { t } = useTranslation('dashboard');
   const {
     gids,
+    canManageInGroup,
     selectRowKeys,
     setSelectRowKeys,
     refreshList,
@@ -68,13 +70,8 @@ export default function Header(props: IProps) {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Space>
+      <div className='flex items-start justify-between gap-3'>
+        <Space wrap className='min-w-0 flex-1'>
           <RefreshIcon
             onClick={() => {
               refreshList();
@@ -91,106 +88,57 @@ export default function Header(props: IProps) {
           />
           {gids === '-1' && <BusinessGroupSelectWithAll value={selectedBusinessGroup} onChange={setSelectedBusinessGroup} mode='multiple' />}
         </Space>
-        <Space>
-          {businessGroup.isLeaf && gids && gids !== '-1' && gids !== '-2' && (
-            <Button
-              type='primary'
-              onClick={() => {
-                FormModal({
-                  action: 'create',
-                  busiId: businessGroup.id,
-                  onOk: refreshList,
-                });
-              }}
-            >
-              {t('common:btn.add')}
-            </Button>
-          )}
-          {businessGroup.isLeaf && gids && gids !== '-1' && gids !== '-2' && (
-            <Button
-              onClick={() => {
-                if (businessGroup.id) {
-                  setImportData({
-                    visible: true,
-                    busiId: businessGroup.id,
-                    type: 'ImportBuiltin',
-                  });
-                }
-              }}
-            >
-              {t('common:btn.import')}
-            </Button>
-          )}
-          {businessGroup.isLeaf && gids && gids !== '-1' && gids !== '-2' && (
-            <div className={'table-more-options'}>
-              <Dropdown
-                overlay={
-                  <ul className='ant-dropdown-menu'>
-                    <li
-                      className='ant-dropdown-menu-item'
-                      onClick={() => {
-                        if (selectRowKeys.length) {
-                          BatchClone({
-                            board_ids: selectRowKeys,
-                            busiGroups,
-                            onOk: () => {
-                              setSelectRowKeys([]);
-                            },
-                          });
-                        } else {
-                          message.warning(t('batch.noSelected'));
-                        }
-                      }}
-                    >
-                      <span>{t('common:btn.batch_clone')}</span>
-                    </li>
-                    <li
-                      className='ant-dropdown-menu-item'
-                      onClick={() => {
-                        if (selectRowKeys.length) {
-                          Modal.confirm({
-                            title: t('common:confirm.delete'),
-                            onOk: async () => {
-                              removeDashboards(selectRowKeys).then(() => {
-                                message.success(t('common:success.delete'));
-                                setSelectRowKeys([]);
-                                refreshList();
-                              });
-                            },
-                          });
-                        } else {
-                          message.warning(t('batch.noSelected'));
-                        }
-                      }}
-                    >
-                      <span>{t('common:btn.batch_delete')}</span>
-                    </li>
-                  </ul>
-                }
-                trigger={['click']}
-              >
-                <Button onClick={(e) => e.stopPropagation()}>
-                  {t('common:btn.more')}
-                  <DownOutlined
-                    style={{
-                      marginLeft: 2,
+        <Space className='shrink-0'>
+          {canManageInGroup && (
+            <Button.Group>
+              <ListAddButton onClick={() => FormModal({ action: 'create', busiId: businessGroup.id, onOk: refreshList })} />
+              <ListMoreButton>
+                <ul className='ant-dropdown-menu'>
+                  <li
+                    className='ant-dropdown-menu-item'
+                    onClick={() => {
+                      if (selectRowKeys.length) {
+                        BatchClone({
+                          board_ids: selectRowKeys,
+                          busiGroups,
+                          onOk: () => {
+                            setSelectRowKeys([]);
+                          },
+                        });
+                      } else {
+                        message.warning(t('batch.noSelected'));
+                      }
                     }}
-                  />
-                </Button>
-              </Dropdown>
-            </div>
+                  >
+                    <span>{t('common:btn.batch_clone')}</span>
+                  </li>
+                  <li
+                    className='ant-dropdown-menu-item'
+                    onClick={() => {
+                      if (selectRowKeys.length) {
+                        Modal.confirm({
+                          title: t('common:confirm.delete'),
+                          onOk: async () => {
+                            removeDashboards(selectRowKeys).then(() => {
+                              message.success(t('common:success.delete'));
+                              setSelectRowKeys([]);
+                              refreshList();
+                            });
+                          },
+                        });
+                      } else {
+                        message.warning(t('batch.noSelected'));
+                      }
+                    }}
+                  >
+                    <span>{t('common:btn.batch_delete')}</span>
+                  </li>
+                </ul>
+              </ListMoreButton>
+            </Button.Group>
           )}
-          <TableColumnSelect
-            options={columnOptions}
-            value={visibleColumns}
-            onChange={(vals) => {
-              setVisibleColumns(vals);
-              setDefaultColumnsConfigs(vals, LOCAL_STORAGE_KEY);
-            }}
-            sortable={false}
-            showAll
-            buttonSize='middle'
-          />
+          {canManageInGroup && <ListImportButton onClick={() => setImportData({ visible: true, busiId: businessGroup.id, type: 'ImportBuiltin' })} />}
+          <TableColumnSelect options={columnOptions} value={visibleColumns} onChange={setVisibleColumns} sortable={false} showAll buttonText='' buttonSize='middle' />
         </Space>
       </div>
       {importData.busiId && importData.type && (

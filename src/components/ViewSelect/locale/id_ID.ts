@@ -1,4 +1,7 @@
 const id_ID = {
+  public_groups_loading: 'Grup bisnis sedang dimuat. Pilih kembali tampilan ini sebentar lagi.',
+  public_groups_failed: 'Gagal memuat grup bisnis. Segarkan daftar lalu coba lagi.',
+  invalid_view_filters: 'Tampilan tidak diterapkan. Filter tersimpan tidak valid.',
   rule_view_unavailable: 'Tampilan tidak diterapkan. Grup bisnis atau sumber data telah dihapus atau tidak dapat diakses.',
   tip: 'Saat ini tampilan hanya berfungsi dengan sumber data Prometheus, Doris, dan GCM',
   placeholder: 'Filter tampilan',

@@ -1,4 +1,7 @@
 const fr_FR = {
+  public_groups_loading: 'Chargement des groupes métier en cours. Resélectionnez cette vue dans un instant.',
+  public_groups_failed: 'Impossible de charger les groupes métier. Actualisez la liste et réessayez.',
+  invalid_view_filters: 'Vue non appliquée. Les filtres enregistrés sont invalides.',
   rule_view_unavailable: 'Vue non appliquée. Un groupe métier ou une source de données a été supprimé ou est inaccessible.',
   tip: "Les vues ne fonctionnent aujourd'hui qu'avec les sources de données Prometheus, Doris et GCM",
   placeholder: 'Filtrer les vues',

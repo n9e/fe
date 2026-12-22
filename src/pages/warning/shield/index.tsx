@@ -18,7 +18,9 @@ import { useMemoizedFn, useRequest } from 'ahooks';
 import React, { useState, useEffect, useContext } from 'react';
 import { Button, Input, Tooltip, message, Modal, Switch, Space, Tag, Select } from 'antd';
 import { BrushCleaning } from 'lucide-react';
-import { ColumnsType } from 'antd/lib/table';
+import { ColumnType } from 'antd/lib/table';
+import TableColumnSelect from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
 import { CloseCircleOutlined, ExclamationCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import moment from 'moment';
 import _ from 'lodash';
@@ -101,7 +103,7 @@ const Shield: React.FC = () => {
     history.replace({ pathname: location.pathname, search: removePageFromSearch(location.search) });
   };
   const { run: runMutation, pendingIds } = useRowMutation();
-  const columns: ColumnsType = [
+  const columns: ColumnType<shieldItem>[] = [
     {
       title: t('note'),
       dataIndex: 'note',
@@ -298,6 +300,11 @@ const Shield: React.FC = () => {
       ),
     },
   ];
+  const columnOptions = columns.map(({ dataIndex, title }) => ({ value: String(dataIndex), label: String(title) }));
+  const columnsState = useVisibleColumns(
+    columnOptions.map(({ value }) => ({ name: value, visible: true })),
+    'alert_mutes_columns_configs',
+  );
   const pagination = usePagination({ pageSizeLocalstorageKey: 'alert-mutes-table-pagesize' });
 
   useEffect(() => {
@@ -377,6 +384,7 @@ const Shield: React.FC = () => {
       <RuleListLayout className='shield-content' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
         <div className='shield-index min-w-0 best-looking-scroll' style={{ height: '100%', overflowY: 'auto' }}>
           <RuleViewSelect
+            columns={columnsState}
             page='/alert-mutes'
             group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
             filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
@@ -451,6 +459,15 @@ const Shield: React.FC = () => {
                   onClick={() => setDeleteMutesModalVisible(true)}
                 />
               </Tooltip>
+              <TableColumnSelect
+                options={columnOptions}
+                value={columnsState.visibleColumns}
+                onChange={columnsState.setVisibleColumns}
+                sortable={false}
+                showAll
+                buttonText=''
+                buttonSize='middle'
+              />
             </Space>
           </div>
           <EnhancedTable
@@ -466,7 +483,7 @@ const Shield: React.FC = () => {
             }}
             loading={loading}
             dataSource={currentShieldData}
-            columns={columns}
+            columns={columns.filter((col) => columnsState.visibleColumns.includes(String(col.dataIndex)))}
             // 仅在「确实一条规则都没有」时展示引导；筛选命中为空时回退到默认空态，避免误导
             // 加载中不展示，否则首屏接口返回前会闪现「还没有屏蔽规则」
             locale={
