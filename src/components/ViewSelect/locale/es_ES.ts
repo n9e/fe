@@ -1,4 +1,7 @@
 const es_ES = {
+  public_groups_loading: 'Se están cargando los grupos de negocio. Vuelve a seleccionar esta vista en unos instantes.',
+  public_groups_failed: 'No se pudieron cargar los grupos de negocio. Actualiza la lista e inténtalo de nuevo.',
+  invalid_view_filters: 'No se aplicó la vista. Los filtros guardados no son válidos.',
   rule_view_unavailable: 'No se aplicó la vista. Un grupo de negocio o una fuente de datos se eliminó o no está disponible.',
   tip: 'Por ahora las vistas solo funcionan con los orígenes de datos Prometheus, Doris y GCM',
   placeholder: 'Filtrar vistas',

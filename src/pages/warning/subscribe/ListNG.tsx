@@ -22,7 +22,8 @@ import DocumentDrawer from '@/components/DocumentDrawer';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
 import EnhancedTable, { getEnabledStatusColumn } from '@/components/EnhancedTable';
 import { updateByColumn, dateColumn } from '@/components/EnhancedTable/columns';
-import TableColumnSelect, { getDefaultColumnsConfigs, setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
+import TableColumnSelect, { buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import { NS as notificationRulesNS, PERM as notificationRulesPerm } from '@/pages/notificationRules/constants';
 import { getItems as getNotificationRules, RuleItem as NotificationRuleItem } from '@/pages/notificationRules/services';
@@ -70,7 +71,8 @@ const Subscribe = (props: Props) => {
   const location = useLocation();
   const { datasourceList, datasourceCateOptions, busiGroups, darkMode } = useContext(CommonStateContext);
   const { hideBusinessGroupColumn, readonly, canCreate, headerExtra, data, loading, setRefreshFlag, linkTarget, gids, groupSwitchCount } = props;
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
+  const { visibleColumns, setVisibleColumns } = columnsState;
   const columnOptions = buildColumnOptions(defaultColumnsConfigs, t);
   let defaultFilter = {} as Filter;
   try {
@@ -365,6 +367,7 @@ const Subscribe = (props: Props) => {
     <>
       {props.viewGroup && (
         <RuleViewSelect
+          columns={columnsState}
           page='/alert-subscribes'
           group={props.viewGroup}
           filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
@@ -438,10 +441,7 @@ const Subscribe = (props: Props) => {
           <TableColumnSelect
             options={columnOptions}
             value={visibleColumns}
-            onChange={(vals) => {
-              setVisibleColumns(vals);
-              setDefaultColumnsConfigs(vals, LOCAL_STORAGE_KEY);
-            }}
+            onChange={setVisibleColumns}
             sortable={false}
             showAll
             buttonText={readonly ? undefined : ''}

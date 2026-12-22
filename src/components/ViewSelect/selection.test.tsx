@@ -26,16 +26,19 @@ jest.mock('antd', () => {
     Menu: Container,
     Modal: {},
     message: {},
-    Select: ({ value, options, placeholder }: any) => (
+    Select: ({ value, options, placeholder, onChange }: any) => (
       <div data-testid='selection' data-value={value ?? ''}>
         {options.find((option: any) => option.value === value)?.labelName ?? placeholder}
+        {options.map((option: any) => (
+          <button key={option.value} aria-label={option.labelName} onClick={() => onChange(option.value)} />
+        ))}
       </div>
     ),
   };
 });
 
 const savedView = { id: 17, name: '应用错误日志', filter: JSON.stringify({ query: { query: 'saved-condition' } }) };
-function setup(value = 17) {
+function setup(value = 17, beforeSelect?: () => boolean) {
   const onChange = jest.fn();
   const onSelect = jest.fn();
   render(
@@ -43,6 +46,7 @@ function setup(value = 17) {
       value={value}
       onChange={onChange}
       onSelect={onSelect}
+      beforeSelect={beforeSelect}
       validateSelection
       page='/log/explorer'
       filters={{ searchText: '' }}
@@ -127,4 +131,16 @@ it('clears a missing or inaccessible selection without changing the query', asyn
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(undefined));
   expect(screen.getByTestId('selection')).toHaveTextContent('日志视图');
   expect(onSelect).not.toHaveBeenCalled();
+});
+
+it.each(['null', '{invalid'])('passes an empty object to validation for malformed filter %s and preserves selection', async (filter) => {
+  (getViews as jest.Mock).mockResolvedValueOnce([savedView, { id: 18, name: 'Invalid', filter }]);
+  const beforeSelect = jest.fn(() => false);
+  const { onChange, onSelect } = setup(savedView.id, beforeSelect);
+  const option = await screen.findByRole('button', { name: 'Invalid' });
+  act(() => option.click());
+  expect(beforeSelect).toHaveBeenCalledWith({});
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(screen.getByTestId('selection')).toHaveTextContent(savedView.name);
 });

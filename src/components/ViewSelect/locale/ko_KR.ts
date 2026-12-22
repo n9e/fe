@@ -1,4 +1,7 @@
 const ko_KR = {
+  public_groups_loading: '비즈니스 그룹을 불러오는 중입니다. 잠시 후 이 뷰를 다시 선택하세요.',
+  public_groups_failed: '비즈니스 그룹을 불러오지 못했습니다. 목록을 새로 고친 후 다시 시도하세요.',
+  invalid_view_filters: '저장된 필터가 유효하지 않아 뷰를 적용하지 않았습니다.',
   rule_view_unavailable: '비즈니스 그룹 또는 데이터 소스가 삭제되었거나 접근 권한이 없어 보기를 적용하지 못했습니다.',
   tip: '현재 뷰 기능은 Prometheus, Doris, GCM 데이터 소스에서만 지원합니다',
   placeholder: '뷰 필터',

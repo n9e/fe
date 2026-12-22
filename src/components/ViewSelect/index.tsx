@@ -29,6 +29,7 @@ interface Props<FilterValues> {
   page: string;
   getFilterValues: () => FilterValues;
   renderOptionExtra: (filterValues: FilterValues) => React.ReactNode;
+  normalizeForComparison?: (values: FilterValues) => FilterValues;
   beforeSelect?: (values: FilterValues) => boolean;
   onSelect?: (filterValues: FilterValues) => void;
 
@@ -67,7 +68,7 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
       return _.map(res, (item) => {
         let filterValues = {} as any;
         try {
-          filterValues = JSON.parse(item.filter);
+          filterValues = JSON.parse(item.filter) ?? {};
         } catch (e) {
           console.warn('parse filter error', e);
         }
@@ -143,14 +144,15 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
       const finded = _.find(views, { id: selected });
       if (finded) {
         try {
-          return JSON.parse(finded.filter);
+          const values = JSON.parse(finded.filter);
+          return props.normalizeForComparison ? props.normalizeForComparison(values) : values;
         } catch (e) {
           console.warn('parse filter error', e);
         }
       }
     }
     return {} as FilterValues;
-  }, [selected, views]);
+  }, [selected, views, props.normalizeForComparison]);
 
   // getFilterValues 用于保存数据前，这里包装一层，添加 __version__ 字段
   const getFilterValues = () => {

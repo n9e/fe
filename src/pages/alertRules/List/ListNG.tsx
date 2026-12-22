@@ -20,7 +20,8 @@ import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
 import RefreshIcon from '@/components/RefreshIcon';
 import RuleViewSelect, { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
-import TableColumnSelect, { getDefaultColumnsConfigs, setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
+import TableColumnSelect, { buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import Tags from '@/components/TableTags/Tags';
 import EnhancedTable, { getEnabledStatusColumn } from '@/components/EnhancedTable';
@@ -123,7 +124,8 @@ export default function AlertRules(props: Props) {
     setSelectRowKeys([]);
     setSelectedRows([]);
   };
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
+  const { visibleColumns, setVisibleColumns } = columnsState;
   const pagination = usePagination({ PAGESIZE_KEY: 'alert-rules-pagesize' });
   const [eventsDrawerProps, setEventsDrawerProps] = useState<EventsDrawerProps>({
     visible: false,
@@ -478,6 +480,7 @@ export default function AlertRules(props: Props) {
     <>
       {props.viewGroup && (
         <RuleViewSelect
+          columns={columnsState}
           page='/alert-rules'
           group={props.viewGroup}
           filters={{
@@ -608,10 +611,7 @@ export default function AlertRules(props: Props) {
           <TableColumnSelect
             options={buildColumnOptions(defaultColumnsConfigs, t)}
             value={visibleColumns}
-            onChange={(vals) => {
-              setVisibleColumns(vals);
-              setDefaultColumnsConfigs(vals, LOCAL_STORAGE_KEY);
-            }}
+            onChange={setVisibleColumns}
             sortable={false}
             showAll
             buttonText={readonly ? undefined : ''}
