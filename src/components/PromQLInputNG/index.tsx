@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect, useLayoutEffect } from 'react';
-import { Search } from 'lucide-react';
+import { Tooltip } from 'antd';
+import { Globe } from 'lucide-react';
 import { PromQLMonacoEditor } from '@fc-components/monaco-editor';
 import _ from 'lodash';
 import { useGetState } from 'ahooks';
@@ -199,13 +200,16 @@ export default function index(props: MonacoEditorPromQLProps) {
           />
           {showGlobalMetrics && validDatasourceValue !== undefined && (
             <span className='ant-input-suffix'>
-              <Search
-                size={16}
-                className='prom-graph-metrics-target'
-                onClick={() => {
-                  setMetricsExplorerVisible(true);
-                }}
-              />
+              <Tooltip title={t('promQLInput:browseMetrics')} trigger={['hover', 'focus']}>
+                <button
+                  type='button'
+                  aria-label={t('promQLInput:browseMetrics')}
+                  className='prom-graph-metrics-target inline-flex cursor-pointer items-center border-0 bg-transparent p-0'
+                  onClick={() => setMetricsExplorerVisible(true)}
+                >
+                  <Globe size={16} />
+                </button>
+              </Tooltip>
             </span>
           )}
         </span>
