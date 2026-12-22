@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Form, message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
@@ -8,6 +9,8 @@ import { CommonStateContext } from '@/App';
 import { getCleanBusinessGroupIds, getSelectedBusinessGroupKey } from '@/components/BusinessGroup/utils';
 import ViewSelect, { ModalState } from '@/components/ViewSelect';
 import type { TriggerType } from '@/pages/alertRules/List/utils';
+
+export const RuleViewTarget = React.createContext<HTMLDivElement | null | undefined>(undefined);
 
 export interface RuleViewGroup {
   gids?: string;
@@ -88,8 +91,10 @@ export default function RuleViewSelect({ page, group, filters, onApply }: Props)
     onApply(view.filters ?? {});
   };
 
-  return (
-    <div className='w-[140px]'>
+  // 筛选状态由列表维护，视图入口挂在不会随业务组折叠而卸载的工具栏。
+  const target = useContext(RuleViewTarget);
+  const control = (
+    <div className={target ? 'w-full' : 'w-[140px]'}>
       <Form component={false}>
         <ViewSelect<RuleView>
           page={page}
@@ -109,4 +114,6 @@ export default function RuleViewSelect({ page, group, filters, onApply }: Props)
       </Form>
     </div>
   );
+  if (target === undefined) return control;
+  return target && createPortal(control, target);
 }

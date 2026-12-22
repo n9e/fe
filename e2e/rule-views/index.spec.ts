@@ -8,6 +8,7 @@ for (const dark of [false, true]) {
         test.setTimeout(90000);
         page.setDefaultTimeout(10000);
         const alert = path === '/alert-rules';
+        const longGroup = dark && alert;
         const filters = { keyword: 'CPU', disabled: 0, datasourceIds: [7], ...(alert ? { severities: [1, 2], triggerType: 'threshold' } : {}) };
         const views = [
           { id: 1, name: 'Team CPU', filter: JSON.stringify({ businessGroupKey: 'group,42', filters }) },
@@ -26,13 +27,17 @@ for (const dark of [false, true]) {
         await page.route('**/api/**', async (route) => {
           const url = new URL(route.request().url());
           const endpoint = url.pathname;
+          if (endpoint === '/api/n9e-plus/license') {
+            return route.fulfill({ json: { data: { plugins: ['prometheus'], expire: Math.floor(Date.now() / 1000) + 86400 * 90 }, err: '' } });
+          }
           let dat: unknown = [];
+          if (endpoint === '/api/n9e-plus/notification') dat = { items: [], total: 0 };
           if (endpoint.endsWith('/self/profile')) dat = { id: 1, username: 'tester', roles: ['Admin'], admin: true };
           if (endpoint.endsWith('/self/perms')) dat = routes;
           if (endpoint.endsWith('/busi-groups'))
             dat = [
               { id: 1, name: 'Default' },
-              { id: 42, name: 'Pay-Web' },
+              { id: 42, name: longGroup ? `${'Payments'.repeat(24)}-Web` : 'Pay-Web' },
             ];
           if (endpoint.endsWith('/datasource/brief')) dat = [{ id: 7, name: 'Prom', plugin_type: 'prometheus', is_default: true }];
           if (endpoint.endsWith('/busi-groups' + path)) {
@@ -98,11 +103,56 @@ for (const dark of [false, true]) {
           const style = getComputedStyle(el.querySelector('.ant-select-selector')!);
           return { width, height, inViewport: right <= window.innerWidth, color: style.color, background: style.backgroundColor };
         });
-        await expect(select.locator('xpath=ancestor::*[contains(@class, "ant-space-item")][1]')).toHaveCSS('width', '140px');
+        const toolbar = page.locator('.n9e-business-group-toolbar');
+        await expect(toolbar.locator('.n9e-view-select')).toHaveCount(1);
+        const panel = page.locator('.n9e-business-group-sidebar + .best-looking-scroll');
+        await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        const groupCard = await page.locator('.n9e-biz-group-container').boundingBox();
+        const viewBar = await toolbar.boundingBox();
+        const filtersBar = await panel.locator(':scope > .flex.items-start').boundingBox();
+        const ruleTable = await panel.locator(':scope > .fc-enhanced-table').boundingBox();
+        const groupGap = groupCard!.y - viewBar!.y - viewBar!.height;
+        expect(groupGap).toBe(8);
+        expect(filtersBar!.y).toBe(viewBar!.y);
+        expect(ruleTable!.y - filtersBar!.y - filtersBar!.height).toBeCloseTo(groupGap, 1);
         expect(bounds.width).toBeGreaterThan(100);
         expect(bounds.height).toBe(32);
         expect(bounds.inViewport).toBe(true);
         expect(bounds.color).not.toBe(bounds.background);
+        const toggle = toolbar.locator('button[aria-expanded]');
+        const view = toolbar.locator('.ant-input-group');
+        const expandedWidth = await view.evaluate((el) => el.getBoundingClientRect().width);
+        expect((await toggle.boundingBox())!.x).toBeGreaterThan((await view.boundingBox())!.x);
+        await toggle.press('Enter');
+        await expect(toggle).toBeFocused();
+        expect((await toggle.boundingBox())!.x).toBeLessThan((await view.boundingBox())!.x);
+        await expect(page.locator('.n9e-business-group-sidebar--collapsed')).toHaveCSS('margin-bottom', '8px');
+        await expect(select).toContainText('Team CPU');
+        await expect(view).toHaveCSS('width', `${expandedWidth}px`);
+        await expect(select).toHaveCSS('height', '32px');
+        await expect(toggle).toHaveCSS('height', '32px');
+        const collapsedBar = (await toolbar.boundingBox())!;
+        const collapsedView = (await select.boundingBox())!;
+        const dividerBottom = collapsedBar.y + collapsedBar.height;
+        const dividerWidth = await toolbar.evaluate((el) => parseFloat(getComputedStyle(el).borderBottomWidth));
+        expect(dividerWidth).toBe(1);
+        expect(dividerBottom - dividerWidth - collapsedView.y - collapsedView.height).toBeCloseTo(8, 1);
+        expect((await panel.boundingBox())!.y - dividerBottom).toBeCloseTo(8, 1);
+        const selection = toolbar.locator('.n9e-business-group-header__selection');
+        const groupName = (await selection.innerText()).trim();
+        expect(groupName).not.toBe('');
+        if (longGroup) {
+          expect(await selection.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+          await expect(selection).toHaveCSS('text-overflow', 'ellipsis');
+        }
+        const selectionTip = page.getByRole('tooltip').filter({ hasText: groupName });
+        await selection.hover();
+        await expect(selectionTip).toBeVisible();
+        await toolbar.hover({ position: { x: collapsedBar.width - 12, y: longGroup ? 2 : 16 } });
+        await expect(selectionTip).toBeHidden();
+        await page.keyboard.press('Space');
+        await expect(toggle).toBeFocused();
+        await expect(page.locator('.n9e-biz-group-container')).toBeVisible();
         await select.click();
         await page.locator('.ant-select-dropdown:visible .ant-btn-dashed').click();
         const dialog = page.getByRole('dialog');
