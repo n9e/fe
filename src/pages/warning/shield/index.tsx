@@ -32,7 +32,8 @@ import { dateColumn, updateByColumn } from '@/components/EnhancedTable/columns';
 import PageLayout from '@/components/pageLayout';
 import { getBusiGroupsAlertMutes, deleteShields, updateShields } from '@/services/shield';
 import { shieldItem, strategyStatus } from '@/store/warningInterface';
-import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import RefreshIcon from '@/components/RefreshIcon';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
 import RuleAddButton from '@/pages/warning/components/RuleAddButton';
@@ -373,26 +374,25 @@ const Shield: React.FC = () => {
 
   return (
     <PageLayout title={t('title')} icon={<CloseCircleOutlined />} doc={DOC_PATH}>
-      <div className='shield-content'>
-        <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
-        <div className='shield-index fc-border rounded-lg min-w-0' style={{ height: '100%', overflowY: 'auto' }}>
+      <RuleListLayout className='shield-content' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
+        <div className='shield-index min-w-0 best-looking-scroll' style={{ height: '100%', overflowY: 'auto' }}>
+          <RuleViewSelect
+            page='/alert-mutes'
+            group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+            filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+            onApply={({ keyword = '', datasourceIds, disabled }) => {
+              setQuery(keyword);
+              setDatasourceIds(datasourceIds);
+              setFilterDisabled(disabled);
+              setCurrent(1);
+              saveState({ query: keyword, datasourceIds, disabled });
+            }}
+          />
           <div className='flex items-start justify-between gap-3'>
             <Space wrap size={8} className='min-w-0 flex-1'>
               <RefreshIcon
                 onClick={() => {
                   refreshList();
-                }}
-              />
-              <RuleViewSelect
-                page='/alert-mutes'
-                group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
-                filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
-                onApply={({ keyword = '', datasourceIds, disabled }) => {
-                  setQuery(keyword);
-                  setDatasourceIds(datasourceIds);
-                  setFilterDisabled(disabled);
-                  setCurrent(1);
-                  saveState({ query: keyword, datasourceIds, disabled });
                 }}
               />
               <DatasourceSelectV3
@@ -557,7 +557,7 @@ const Shield: React.FC = () => {
             }}
           />
         </div>
-      </div>
+      </RuleListLayout>
     </PageLayout>
   );
 };

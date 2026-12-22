@@ -55,6 +55,10 @@ interface IProps {
   selected?: string;
   onSelect?: (key: string, item?: any) => void;
   title?: string;
+  /** 展开时显示在业务组卡片上方，收起时显示在已选业务组左侧。 */
+  headerExtra?: React.ReactNode;
+  collapsedHeaderPaddingBottom?: number;
+  /** 显示在卡片内部，收起业务组时隐藏。 */
   renderHeadExtra?: () => React.ReactNode;
   showSelected?: boolean;
   presetFilters?: PresetFilterOption[];
@@ -211,13 +215,16 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
     },
   }));
 
+  const autoSizeHeader = props.headerExtra && props.collapsedHeaderPaddingBottom != null;
   return (
     <Resizable
       className={`n9e-business-group-sidebar${collapse ? ' n9e-business-group-sidebar--collapsed' : ''}`}
       style={{
-        marginRight: collapse ? 0 : 10,
+        marginRight: collapse ? 0 : props.headerExtra ? 16 : 10,
+        ...(autoSizeHeader && { '--collapsed-header-padding-bottom': `${props.collapsedHeaderPaddingBottom}px` }),
+        ...(props.headerExtra && { display: 'flex', flexDirection: 'column' as const }),
       }}
-      size={{ width: collapse ? '100%' : width, height: collapse ? 40 : '100%' }}
+      size={{ width: collapse ? '100%' : width, height: collapse ? (autoSizeHeader ? 'auto' : 40) : '100%' }}
       maxWidth={collapse ? undefined : 480}
       minWidth={collapse ? undefined : 200}
       enable={{
@@ -232,12 +239,18 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
         localStorage.setItem('leftwidth', curWidth.toString());
       }}
     >
-      <div className='n9e-biz-group-container n9e-biz-group-container--retained'>
+      {props.headerExtra && (
+        <BusinessGroupSidebarHeader headerExtra={props.headerExtra} sidebarWidth={width} title={title} collapsed={collapse} selection={selectionLabel} onToggle={toggleCollapse} />
+      )}
+      <div
+        className='n9e-biz-group-container n9e-biz-group-container--retained'
+        style={props.headerExtra ? { display: collapse ? 'none' : 'flex', flex: 1, minHeight: 0 } : undefined}
+      >
         <BusinessGroupSidebarHeader
           title={title}
           collapsed={collapse}
           selection={selectionLabel}
-          onToggle={toggleCollapse}
+          onToggle={props.headerExtra ? undefined : toggleCollapse}
           actions={<Button size='small' type='text' aria-label={t('sidebar.create')} onClick={() => setCreateBusiVisible(true)} icon={<PlusOutlined />} />}
         />
         <div className='n9e-biz-group-container__body' hidden={collapse}>

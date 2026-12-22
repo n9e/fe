@@ -484,6 +484,25 @@ export default function AlertRules(props: Props) {
 
   return (
     <>
+      {props.viewGroup && (
+        <RuleViewSelect
+          page='/alert-rules'
+          group={props.viewGroup}
+          filters={{
+            keyword: queryValue ?? '',
+            datasourceIds: filter.datasourceIds,
+            disabled: filter.disabled,
+            severities: filter.severities,
+            triggerType: filter.triggerType,
+          }}
+          onApply={({ keyword, ...values }) => {
+            cancelSearch();
+            setQueryValue(keyword ?? '');
+            updateFilters({ ...values, search: keyword ?? '' });
+            clearSelection();
+          }}
+        />
+      )}
       <div className={props.viewGroup ? 'flex items-start justify-between gap-3' : 'flex justify-between flex-wrap gap-[8px]'}>
         <Space wrap={!readonly} size={props.viewGroup ? 8 : undefined} className={props.viewGroup ? 'min-w-0 flex-1' : undefined}>
           <RefreshIcon
@@ -491,25 +510,6 @@ export default function AlertRules(props: Props) {
               fetchData();
             }}
           />
-          {props.viewGroup && (
-            <RuleViewSelect
-              page='/alert-rules'
-              group={props.viewGroup}
-              filters={{
-                keyword: queryValue ?? '',
-                datasourceIds: filter.datasourceIds,
-                disabled: filter.disabled,
-                severities: filter.severities,
-                triggerType: filter.triggerType,
-              }}
-              onApply={({ keyword, ...values }) => {
-                cancelSearch();
-                setQueryValue(keyword ?? '');
-                updateFilters({ ...values, search: keyword ?? '' });
-                clearSelection();
-              }}
-            />
-          )}
           <DatasourceSelectV3
             style={{ width: 100 }}
             filterKey='alertRule'
