@@ -1,4 +1,5 @@
 const ja_JP = {
+  browseMetrics: 'メトリックを参照',
   builder_btn: 'ビギナーモード',
   builtinMetrics: {
     btn: '組み込みメトリック',

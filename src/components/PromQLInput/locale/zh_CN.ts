@@ -1,4 +1,5 @@
 const zh_CN = {
+  browseMetrics: '浏览指标',
   builder_btn: '新手模式',
   builtinMetrics: {
     btn: '内置指标',
