@@ -18,8 +18,10 @@ import { openAuditHistory } from '@/utils/auditLink';
 import { updateAlertRules, deleteStrategy } from '@/services/warning';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
 import RefreshIcon from '@/components/RefreshIcon';
+import RuleViewSelect, { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
-import TableColumnSelect, { getDefaultColumnsConfigs, setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
+import TableColumnSelect, { buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import Tags from '@/components/TableTags/Tags';
 import EnhancedTable, { getEnabledStatusColumn, type ColumnWidths } from '@/components/EnhancedTable';
@@ -34,7 +36,7 @@ import EvalRecordsDrawer, { Props as EvalRecordsDrawerProps } from '@/pages/aler
 import { getNorthstarBusinessWorkspaceMapping, type NorthstarBusinessWorkspace } from '@/pages/alertRules/List/services';
 import { getNorthstarRuleName, getProductRuleLink, isProductRule, matchSearch, matchTriggerType, TRIGGER_TYPE_OPTIONS, TriggerType } from '@/pages/alertRules/List/utils';
 import { getPageFromSearch, setPageInSearch, removePageFromSearch } from '@/utils/urlPage';
-import { getAlertSeverityName } from '@/utils/alertSeverity';
+import { getAlertSeverityName, getCompactAlertSeverityName } from '@/utils/alertSeverity';
 
 interface Filter {
   cate?: string;
@@ -67,6 +69,7 @@ interface Props {
   emptyGuide?: React.ReactNode;
   gids?: string;
   groupSwitchCount?: number;
+  viewGroup?: RuleViewGroup;
 }
 
 export default function AlertRules(props: Props) {
@@ -88,10 +91,13 @@ export default function AlertRules(props: Props) {
   const defaultPage = getPageFromSearch(location.search);
   const [filter, setFilter] = useState<Filter>(defaultFilter);
   const [current, setCurrent] = useState<number>(defaultPage);
-  const handleFilterChange = (newFilter: Filter) => {
+  const updateFilters = (newFilter: Filter) => {
     setFilter(newFilter);
     setCurrent(1);
     window.sessionStorage.setItem(FILTER_SESSION_STORAGE_KEY, JSON.stringify(newFilter));
+  };
+  const handleFilterChange = (newFilter: Filter) => {
+    updateFilters(newFilter);
     history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, 1) });
   };
   // 新增/编辑/批量操作保存成功后，记录的更新时间会变化，按更新时间倒序的列表会把刚操作的记录排到第一页，
@@ -118,7 +124,8 @@ export default function AlertRules(props: Props) {
     setSelectRowKeys([]);
     setSelectedRows([]);
   };
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
+  const { visibleColumns, setVisibleColumns } = columnsState;
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const pagination = usePagination({ PAGESIZE_KEY: 'alert-rules-pagesize' });
   const [eventsDrawerProps, setEventsDrawerProps] = useState<EventsDrawerProps>({
@@ -422,7 +429,7 @@ export default function AlertRules(props: Props) {
           },
         ] as any),
   );
-  const { run: searchChange } = useDebounceFn(
+  const { run: searchChange, cancel: cancelSearch } = useDebounceFn(
     (search) => {
       const newFilter = { ...filter, search };
       handleFilterChange(newFilter);
@@ -479,8 +486,28 @@ export default function AlertRules(props: Props) {
 
   return (
     <>
-      <div className='flex justify-between flex-wrap gap-[8px]'>
-        <Space wrap={!readonly}>
+      {props.viewGroup && (
+        <RuleViewSelect
+          columns={columnsState}
+          page='/alert-rules'
+          group={props.viewGroup}
+          filters={{
+            keyword: queryValue ?? '',
+            datasourceIds: filter.datasourceIds,
+            disabled: filter.disabled,
+            severities: filter.severities,
+            triggerType: filter.triggerType,
+          }}
+          onApply={({ keyword, ...values }) => {
+            cancelSearch();
+            setQueryValue(keyword ?? '');
+            updateFilters({ ...values, search: keyword ?? '' });
+            clearSelection();
+          }}
+        />
+      )}
+      <div className={props.viewGroup ? 'flex items-start justify-between gap-3' : 'flex justify-between flex-wrap gap-[8px]'}>
+        <Space wrap={!readonly} size={props.viewGroup ? 8 : undefined} className={props.viewGroup ? 'min-w-0 flex-1' : undefined}>
           <RefreshIcon
             onClick={() => {
               fetchData();
@@ -512,6 +539,7 @@ export default function AlertRules(props: Props) {
           <Select
             mode='multiple'
             placeholder={t('severity')}
+            optionFilterProp='children'
             style={{ minWidth: 120 }}
             value={filter.severities}
             onChange={(val) => {
@@ -523,9 +551,9 @@ export default function AlertRules(props: Props) {
             }}
             dropdownMatchSelectWidth={false}
           >
-            <Select.Option value={1}>{getAlertSeverityName(1)}</Select.Option>
-            <Select.Option value={2}>{getAlertSeverityName(2)}</Select.Option>
-            <Select.Option value={3}>{getAlertSeverityName(3)}</Select.Option>
+            <Select.Option value={1}>{getCompactAlertSeverityName(1)}</Select.Option>
+            <Select.Option value={2}>{getCompactAlertSeverityName(2)}</Select.Option>
+            <Select.Option value={3}>{getCompactAlertSeverityName(3)}</Select.Option>
           </Select>
           <Input
             placeholder={t('search_placeholder')}
@@ -562,7 +590,7 @@ export default function AlertRules(props: Props) {
           <Select
             allowClear
             placeholder={t('filter_trigger_type.placeholder')}
-            style={{ minWidth: 130 }}
+            style={{ minWidth: 112 }}
             options={TRIGGER_TYPE_OPTIONS.filter((opt) => opt.value !== 'anomaly' || feats?.fcBrain === true).map((opt) => ({
               label: t(`filter_trigger_type.${opt.value}`),
               value: opt.value,
@@ -577,7 +605,7 @@ export default function AlertRules(props: Props) {
             }}
           />
         </Space>
-        <Space>
+        <Space className='shrink-0'>
           {headerExtra &&
             React.cloneElement(headerExtra, {
               selectRowKeys,
@@ -591,12 +619,10 @@ export default function AlertRules(props: Props) {
           <TableColumnSelect
             options={buildColumnOptions(defaultColumnsConfigs, t)}
             value={visibleColumns}
-            onChange={(vals) => {
-              setVisibleColumns(vals);
-              setDefaultColumnsConfigs(vals, LOCAL_STORAGE_KEY);
-            }}
+            onChange={setVisibleColumns}
             sortable={false}
             showAll
+            buttonText={readonly ? undefined : ''}
             buttonSize='middle'
           />
         </Space>

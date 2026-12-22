@@ -17,7 +17,10 @@
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React, { useState, useEffect, useContext } from 'react';
 import { Button, Input, Tooltip, message, Modal, Switch, Space, Tag, Select } from 'antd';
-import { ColumnsType } from 'antd/lib/table';
+import { BrushCleaning } from 'lucide-react';
+import { ColumnType } from 'antd/lib/table';
+import TableColumnSelect from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
 import { CloseCircleOutlined, ExclamationCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import moment from 'moment';
 import _ from 'lodash';
@@ -31,9 +34,12 @@ import { dateColumn, updateByColumn } from '@/components/EnhancedTable/columns';
 import PageLayout from '@/components/pageLayout';
 import { getBusiGroupsAlertMutes, deleteShields, updateShields } from '@/services/shield';
 import { shieldItem, strategyStatus } from '@/store/warningInterface';
-import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import RefreshIcon from '@/components/RefreshIcon';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
+import RuleViewSelect from '@/pages/warning/components/RuleViewSelect';
 import { CommonStateContext } from '@/App';
 import { IS_PLUS } from '@/utils/constant';
 import { openAuditHistory } from '@/utils/auditLink';
@@ -97,7 +103,7 @@ const Shield: React.FC = () => {
     history.replace({ pathname: location.pathname, search: removePageFromSearch(location.search) });
   };
   const { run: runMutation, pendingIds } = useRowMutation();
-  const columns: ColumnsType = [
+  const columns: ColumnType<shieldItem>[] = [
     {
       title: t('note'),
       dataIndex: 'note',
@@ -294,6 +300,11 @@ const Shield: React.FC = () => {
       ),
     },
   ];
+  const columnOptions = columns.map(({ dataIndex, title }) => ({ value: String(dataIndex), label: String(title) }));
+  const columnsState = useVisibleColumns(
+    columnOptions.map(({ value }) => ({ name: value, visible: true })),
+    'alert_mutes_columns_configs',
+  );
   const pagination = usePagination({ pageSizeLocalstorageKey: 'alert-mutes-table-pagesize' });
 
   useEffect(() => {
@@ -370,11 +381,23 @@ const Shield: React.FC = () => {
 
   return (
     <PageLayout title={t('title')} icon={<CloseCircleOutlined />} doc={DOC_PATH}>
-      <div className='shield-content'>
-        <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
-        <div className='shield-index fc-border rounded-lg' style={{ height: '100%', overflowY: 'auto' }}>
-          <div className='flex justify-between'>
-            <Space>
+      <RuleListLayout className='shield-content' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
+        <div className='shield-index min-w-0 best-looking-scroll' style={{ height: '100%', overflowY: 'auto' }}>
+          <RuleViewSelect
+            columns={columnsState}
+            page='/alert-mutes'
+            group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+            filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+            onApply={({ keyword = '', datasourceIds, disabled }) => {
+              setQuery(keyword);
+              setDatasourceIds(datasourceIds);
+              setFilterDisabled(disabled);
+              setCurrent(1);
+              saveState({ query: keyword, datasourceIds, disabled });
+            }}
+          />
+          <div className='flex items-start justify-between gap-3'>
+            <Space wrap size={8} className='min-w-0 flex-1'>
               <RefreshIcon
                 onClick={() => {
                   refreshList();
@@ -426,25 +449,25 @@ const Shield: React.FC = () => {
                 }}
               />
             </Space>
-            <Space>
-              {canAdd && (
+            <Space className='shrink-0'>
+              {canAdd && <RuleAddButton path='/alert-mutes/add' />}
+              <Tooltip title={t('delete_mutes.title')}>
                 <Button
-                  type='primary'
-                  className='add'
-                  onClick={() => {
-                    history.push('/alert-mutes/add');
-                  }}
-                >
-                  {t('common:btn.add')}
-                </Button>
-              )}
-              <Button
-                onClick={() => {
-                  setDeleteMutesModalVisible(true);
-                }}
-              >
-                {t('delete_mutes.title')}
-              </Button>
+                  aria-label={t('delete_mutes.title')}
+                  icon={<BrushCleaning size={14} />}
+                  className='inline-flex items-center justify-center'
+                  onClick={() => setDeleteMutesModalVisible(true)}
+                />
+              </Tooltip>
+              <TableColumnSelect
+                options={columnOptions}
+                value={columnsState.visibleColumns}
+                onChange={columnsState.setVisibleColumns}
+                sortable={false}
+                showAll
+                buttonText=''
+                buttonSize='middle'
+              />
             </Space>
           </div>
           <EnhancedTable
@@ -460,7 +483,7 @@ const Shield: React.FC = () => {
             }}
             loading={loading}
             dataSource={currentShieldData}
-            columns={columns}
+            columns={columns.filter((col) => columnsState.visibleColumns.includes(String(col.dataIndex)))}
             // 仅在「确实一条规则都没有」时展示引导；筛选命中为空时回退到默认空态，避免误导
             // 加载中不展示，否则首屏接口返回前会闪现「还没有屏蔽规则」
             locale={
@@ -551,7 +574,7 @@ const Shield: React.FC = () => {
             }}
           />
         </div>
-      </div>
+      </RuleListLayout>
     </PageLayout>
   );
 };

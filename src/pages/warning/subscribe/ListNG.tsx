@@ -9,6 +9,7 @@ import _ from 'lodash';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { deleteSubscribes, editSubscribe } from '@/services/subscribe';
 import { subscribeItem } from '@/store/warningInterface/subscribe';
+import RuleViewSelect, { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import RefreshIcon from '@/components/RefreshIcon';
 import { CommonStateContext } from '@/App';
 import { priorityColor } from '@/utils/constant';
@@ -21,7 +22,8 @@ import DocumentDrawer from '@/components/DocumentDrawer';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
 import EnhancedTable, { getEnabledStatusColumn } from '@/components/EnhancedTable';
 import { updateByColumn, dateColumn } from '@/components/EnhancedTable/columns';
-import TableColumnSelect, { getDefaultColumnsConfigs, setDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
+import TableColumnSelect, { buildColumnOptions } from '@/components/TableColumnSelect';
 import usePagination from '@/components/usePagination';
 import { NS as notificationRulesNS, PERM as notificationRulesPerm } from '@/pages/notificationRules/constants';
 import { getItems as getNotificationRules, RuleItem as NotificationRuleItem } from '@/pages/notificationRules/services';
@@ -60,6 +62,7 @@ interface Props {
   linkTarget?: string;
   gids?: string;
   groupSwitchCount?: number;
+  viewGroup?: RuleViewGroup;
 }
 
 const Subscribe = (props: Props) => {
@@ -68,7 +71,8 @@ const Subscribe = (props: Props) => {
   const location = useLocation();
   const { datasourceList, datasourceCateOptions, busiGroups, darkMode } = useContext(CommonStateContext);
   const { hideBusinessGroupColumn, readonly, canCreate, headerExtra, data, loading, setRefreshFlag, linkTarget, gids, groupSwitchCount } = props;
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
+  const { visibleColumns, setVisibleColumns } = columnsState;
   const columnOptions = buildColumnOptions(defaultColumnsConfigs, t);
   let defaultFilter = {} as Filter;
   try {
@@ -361,13 +365,23 @@ const Subscribe = (props: Props) => {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Space>
+      {props.viewGroup && (
+        <RuleViewSelect
+          columns={columnsState}
+          page='/alert-subscribes'
+          group={props.viewGroup}
+          filters={{ keyword: query, datasourceIds, disabled: filterDisabled }}
+          onApply={({ keyword = '', datasourceIds, disabled }) => {
+            setQuery(keyword);
+            setDatasourceIds(datasourceIds);
+            setFilterDisabled(disabled);
+            setCurrent(1);
+            saveState({ query: keyword, datasourceIds, disabled });
+          }}
+        />
+      )}
+      <div className={readonly ? 'flex justify-between' : 'flex items-start justify-between gap-3'}>
+        <Space wrap={!readonly} size={readonly ? undefined : 8} className={readonly ? undefined : 'min-w-0 flex-1'}>
           <RefreshIcon
             onClick={() => {
               refreshList();
@@ -422,17 +436,15 @@ const Subscribe = (props: Props) => {
             }}
           />
         </Space>
-        <Space>
+        <Space className='shrink-0'>
           {headerExtra}
           <TableColumnSelect
             options={columnOptions}
             value={visibleColumns}
-            onChange={(vals) => {
-              setVisibleColumns(vals);
-              setDefaultColumnsConfigs(vals, LOCAL_STORAGE_KEY);
-            }}
+            onChange={setVisibleColumns}
             sortable={false}
             showAll
+            buttonText={readonly ? undefined : ''}
             buttonSize='middle'
           />
         </Space>
