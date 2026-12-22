@@ -1,4 +1,5 @@
 const ru_RU = {
+  browseMetrics: 'Просмотреть метрики',
   builder_btn: 'Новый режим',
   builtinMetrics: {
     btn: 'Встроенные метрики',

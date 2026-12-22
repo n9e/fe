@@ -1,4 +1,5 @@
 const zh_HK = {
+  browseMetrics: '瀏覽指標',
   builder_btn: '新手模式',
   builtinMetrics: {
     btn: '內置指標',

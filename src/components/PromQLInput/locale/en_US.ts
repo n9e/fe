@@ -1,4 +1,5 @@
 const en_US = {
+  browseMetrics: 'Browse metrics',
   builder_btn: 'Builder',
   builtinMetrics: {
     btn: 'Built-in metrics',
