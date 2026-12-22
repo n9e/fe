@@ -269,6 +269,19 @@ it('declares the tool and reads the statement under the names the action gives',
   expect(box.fill).toHaveBeenCalledWith('select 1', undefined);
   expect(outcome.result).toMatchObject({ sql: 'draft', datasource_id: 1 });
 });
+it('refuses invalid proposals before replacing the draft or running a query', async () => {
+  const { result, scope, box } = setup();
+  const guardFill = jest.fn(() => 'invalid statement');
+  Object.assign(box, { guardFill });
+  await act(async () => {
+    await scope.executePageAction(request);
+  });
+  expect(guardFill).toHaveBeenCalledWith('up', {});
+  expect(box.fill).not.toHaveBeenCalled();
+  expect(box.run).not.toHaveBeenCalled();
+  expect(result.current.canUndo).toBe(false);
+  expect(result.current.progress).toMatchObject({ phase: 'failed', stage: 'unchanged', message: expect.stringContaining('invalid statement') });
+});
 it('passes the settings the action declares along with the statement', async () => {
   const search: QueryDockAction = {
     ...action,
