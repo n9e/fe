@@ -23,7 +23,7 @@ import { Button, Modal, Space, message, Tooltip } from 'antd';
 import { FundViewOutlined, EditOutlined, ShareAltOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { useUpdateEffect } from 'ahooks';
+import { useRequest, useUpdateEffect } from 'ahooks';
 import { getPageFromSearch, setPageInSearch, removePageFromSearch } from '@/utils/urlPage';
 import { useLocation } from 'react-router-dom';
 import queryString from 'query-string';
@@ -34,7 +34,9 @@ import PageLayout from '@/components/pageLayout';
 import { CommonStateContext } from '@/App';
 import { IS_PLUS } from '@/utils/constant';
 import { openAuditHistory } from '@/utils/auditLink';
-import BusinessGroupSideBarWithAll, { getDefaultGidsInDashboard } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import RuleViewSelect from '@/pages/warning/components/RuleViewSelect';
+import { getDefaultGidsInDashboard } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import { getDashboardCompatibleGids } from '@/components/BusinessGroup/presetFilters';
 import EnhancedTable from '@/components/EnhancedTable';
 import type { RowAction } from '@/components/EnhancedTable/types';
@@ -42,7 +44,8 @@ import { dateColumn, updateByColumn } from '@/components/EnhancedTable/columns';
 import Tags from '@/components/TableTags/Tags';
 import EllipsisText from '@/components/EllipsisText';
 import usePagination from '@/components/usePagination';
-import { getDefaultColumnsConfigs, buildColumnOptions } from '@/components/TableColumnSelect';
+import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
+import { buildColumnOptions } from '@/components/TableColumnSelect';
 import { getBusiGroups } from '@/components/BusinessGroup';
 import EmptyGuide from '@/components/EmptyGuide';
 
@@ -78,15 +81,22 @@ export default function index() {
   const location = useLocation();
   const queryParams = queryString.parse(location.search);
   const [gids, setGids] = useState<string | undefined>(() => getDashboardCompatibleGids(getDefaultGidsInDashboard(queryParams, N9E_GIDS_LOCALKEY, businessGroup)));
-  const [list, setList] = useState<DashboardType[]>([]);
+  const [result, setResult] = useState<{ gids?: string; refreshKey: string; rows: DashboardType[]; failed: boolean }>();
   const [selectRowKeys, setSelectRowKeys] = useState<number[]>([]);
   const [refreshKey, setRefreshKey] = useState(_.uniqueId('refreshKey_'));
   const [searchVal, setsearchVal] = useState<string>(sessionStorage.getItem(SEARCH_SESSION_STORAGE_KEY) || '');
   const [current, setCurrent] = useState<number>(() => getPageFromSearch(location.search, PAGE_SEARCH_KEY));
   const [selectedBusinessGroup, setSelectedBusinessGroup] = useState<number[] | undefined>(getDefaultPublicSelectGids(PUBLIC_SELECT_GIDS_LOCALKEY)); // 目前只有公开仪表盘会用到
-  const [busiGroups, setBusiGroups] = useState<Array<{ id: number; name: string }>>([]);
+  const {
+    data: busiGroups = [],
+    loading: groupsLoading,
+    error: groupsError,
+    refresh: refreshGroups,
+  } = useRequest<Array<{ id: number; name: string }>, []>(() => getBusiGroups({ all: true }));
+  const publicGroups = groupsLoading ? 'loading' : groupsError ? 'failed' : busiGroups;
   const pagination = usePagination({ PAGESIZE_KEY: 'dashboard-pagesize' });
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => getDefaultColumnsConfigs(defaultColumnsConfigs, LOCAL_STORAGE_KEY));
+  const columnsState = useVisibleColumns(defaultColumnsConfigs, LOCAL_STORAGE_KEY);
+  const { visibleColumns, setVisibleColumns } = columnsState;
   const columnOptions = buildColumnOptions(defaultColumnsConfigs, t);
   const [importData, setImportData] = useState<{ visible: boolean; busiId?: number; type?: ModalType }>({ visible: false });
   const [builtinDashboard, setBuiltinDashboard] = useState<DashboardType>();
@@ -95,34 +105,52 @@ export default function index() {
     if (!canSaveToBuiltin) setBuiltinDashboard(undefined);
   }, [canSaveToBuiltin]);
 
-  useUpdateEffect(() => {
-    setGids(getDashboardCompatibleGids(businessGroup.ids));
-    setsearchVal('');
+  const changeSearch = (value: string) => {
+    setsearchVal(value);
+    sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, value);
     setCurrent(1);
-    sessionStorage.removeItem(SEARCH_SESSION_STORAGE_KEY);
-    history.replace({ pathname: history.location.pathname, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
-  }, [businessGroup.ids]);
-  // 侧边栏会先写入 ids/isLeaf；这里基于路由当前参数清理页码，避免覆盖业务组筛选条件
-  const handleSelectGids = (ids: string) => {
+  };
+  const changePublicGroups = (ids: number[] = []) => {
+    setSelectedBusinessGroup(ids);
+    localStorage.setItem(PUBLIC_SELECT_GIDS_LOCALKEY, ids.join(','));
+  };
+  const handleSelectGids = (ids?: string) => {
+    if (ids !== gids) changeSearch('');
     setGids(ids);
     setCurrent(1);
     setSelectRowKeys([]);
     history.replace({ pathname: history.location.pathname, search: removePageFromSearch(history.location.search, PAGE_SEARCH_KEY) });
   };
 
+  useUpdateEffect(() => {
+    // 视图和侧边栏已同步更新本地 gids，仅在外部切组时清空搜索。
+    const next = getDashboardCompatibleGids(businessGroup.ids);
+    if (next !== gids) handleSelectGids(next);
+  }, [businessGroup.ids]);
+
   useEffect(() => {
-    if (gids === '-1') {
-      getBusiGroupsPublicDashboards().then((res) => {
-        setList(res);
-      });
-    } else {
-      getBusiGroupsDashboards(gids === '-2' ? undefined : gids).then((res) => {
-        setList(res);
-      });
-    }
+    let active = true;
+    setResult((previous) => (previous?.gids === gids ? previous : undefined));
+    const request = gids === '-1' ? getBusiGroupsPublicDashboards() : getBusiGroupsDashboards(gids === '-2' ? undefined : gids);
+    request.then(
+      (rows) => {
+        if (active) setResult({ gids, refreshKey, rows: rows ?? [], failed: false });
+      },
+      () => {
+        if (!active) return;
+        setSelectRowKeys([]);
+        setResult({ gids, refreshKey, rows: [], failed: true });
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [gids, refreshKey]);
 
-  const data = _.filter(list, (item) => {
+  // 切组当次渲染就隔离上一组的行，避免用新业务组的操作处理旧数据。
+  const currentResult = result?.gids === gids ? result : undefined;
+  const loading = currentResult?.refreshKey !== refreshKey;
+  const data = _.filter(currentResult?.rows ?? [], (item) => {
     let flag = true;
     // 公开仪表盘需要对单独的业务组选择器选择的值过滤
     if (gids === '-1' && !_.isEmpty(selectedBusinessGroup)) {
@@ -136,55 +164,59 @@ export default function index() {
     return flag;
   });
 
-  useEffect(() => {
-    getBusiGroups({ all: true }).then((res) => {
-      setBusiGroups(res);
-    });
-  }, []);
-
   // 仅在选中具体叶子业务组（有 id，且非「全部」-1 /「未归组」-2）时，才允许在组内新建 / 导入大盘
   const canManageInGroup = !!(businessGroup.isLeaf && businessGroup.id && gids && gids !== '-1' && gids !== '-2');
 
   return (
     <PageLayout title={t('title')} icon={<FundViewOutlined />} doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/dashboard/'>
-      <div style={{ display: 'flex' }}>
-        <BusinessGroupSideBarWithAll
-          gids={gids}
-          setGids={handleSelectGids}
-          localeKey={N9E_GIDS_LOCALKEY}
-          showPublicOption={_.includes(perms, '/public-dashboards')}
-          publicOptionLabel={t('default_filter.public')}
-          allOptionLabel={t('default_filter.all')}
-          allOptionTooltip={t('default_filter.all_tip')}
-        />
-        <div className='fc-border rounded-lg dashboards-v2'>
+      <RuleListLayout
+        className='flex'
+        gids={gids}
+        setGids={handleSelectGids}
+        localeKey={N9E_GIDS_LOCALKEY}
+        showPublicOption={_.includes(perms, '/public-dashboards')}
+        publicOptionLabel={t('default_filter.public')}
+        allOptionLabel={t('default_filter.all')}
+        allOptionTooltip={t('default_filter.all_tip')}
+      >
+        <div className='min-w-0 best-looking-scroll dashboards-v2'>
+          <RuleViewSelect
+            columns={columnsState}
+            page='/dashboards'
+            group={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+            publicGroups={perms?.includes('/public-dashboards') ? publicGroups : undefined}
+            filters={{ keyword: searchVal, publicGroupIds: gids === '-1' ? selectedBusinessGroup ?? [] : undefined }}
+            onApply={({ keyword, publicGroupIds }) => {
+              changeSearch(keyword ?? '');
+              setSelectRowKeys([]);
+              if (publicGroupIds) changePublicGroups(publicGroupIds);
+            }}
+          />
           {/* 从数据源引导「去创建仪表盘」跳过来时接住上下文，无该标记时不渲染 */}
           <GuideLandingBanner target='dashboard' />
           <Header
+            canManageInGroup={canManageInGroup}
             gids={gids}
             selectRowKeys={selectRowKeys}
             setSelectRowKeys={setSelectRowKeys}
             refreshList={() => {
+              if (groupsError && !groupsLoading) refreshGroups();
               setRefreshKey(_.uniqueId('refreshKey_'));
             }}
             searchVal={searchVal}
             onSearchChange={(val) => {
-              setsearchVal(val);
-              setCurrent(1);
-              sessionStorage.setItem(SEARCH_SESSION_STORAGE_KEY, val);
+              changeSearch(val);
               history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, 1, PAGE_SEARCH_KEY) });
             }}
             visibleColumns={visibleColumns}
             setVisibleColumns={setVisibleColumns}
             columnOptions={columnOptions}
             selectedBusinessGroup={selectedBusinessGroup}
-            setSelectedBusinessGroup={(val) => {
-              setSelectedBusinessGroup(val);
-              localStorage.setItem(PUBLIC_SELECT_GIDS_LOCALKEY, _.join(val, ','));
-            }}
+            setSelectedBusinessGroup={changePublicGroups}
           />
           <EnhancedTable
             className='mt-2'
+            loading={loading}
             dataSource={data}
             columns={(() => {
               const cols = _.concat([
@@ -431,7 +463,9 @@ export default function index() {
               },
             }}
             locale={{
-              emptyText: (
+              emptyText: loading ? null : currentResult?.failed ? (
+                <span role='alert'>{t('load_failed')}</span>
+              ) : (
                 <EmptyGuide
                   title={t('empty_guide.title')}
                   description={t('empty_guide.desc')}
@@ -471,7 +505,7 @@ export default function index() {
             }}
           />
         </div>
-      </div>
+      </RuleListLayout>
       {canSaveToBuiltin && builtinDashboard && <SaveToBuiltinModal key={builtinDashboard.id} dashboard={builtinDashboard} onClose={() => setBuiltinDashboard(undefined)} />}
       {importData.busiId && importData.type && (
         <Import

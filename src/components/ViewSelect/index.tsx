@@ -10,6 +10,7 @@ import { ModalState } from './types';
 import FormModal from './FormModal';
 import DropdownTrigger from './DropdownTrigger';
 
+import '../InputGroupWithFormItem/style.less';
 import './style.less';
 
 export type { ModalState } from './types';
@@ -28,6 +29,8 @@ interface Props<FilterValues> {
   page: string;
   getFilterValues: () => FilterValues;
   renderOptionExtra: (filterValues: FilterValues) => React.ReactNode;
+  normalizeForComparison?: (values: FilterValues) => FilterValues;
+  beforeSelect?: (values: FilterValues) => boolean;
   onSelect?: (filterValues: FilterValues) => void;
 
   oldFilterValues?: FilterValues;
@@ -65,7 +68,7 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
       return _.map(res, (item) => {
         let filterValues = {} as any;
         try {
-          filterValues = JSON.parse(item.filter);
+          filterValues = JSON.parse(item.filter) ?? {};
         } catch (e) {
           console.warn('parse filter error', e);
         }
@@ -141,14 +144,15 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
       const finded = _.find(views, { id: selected });
       if (finded) {
         try {
-          return JSON.parse(finded.filter);
+          const values = JSON.parse(finded.filter);
+          return props.normalizeForComparison ? props.normalizeForComparison(values) : values;
         } catch (e) {
           console.warn('parse filter error', e);
         }
       }
     }
     return {} as FilterValues;
-  }, [selected, views]);
+  }, [selected, views, props.normalizeForComparison]);
 
   // getFilterValues 用于保存数据前，这里包装一层，添加 __version__ 字段
   const getFilterValues = () => {
@@ -157,6 +161,15 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
       ...filterValues,
       __version__: VERSION,
     };
+  };
+
+  // 校验通过后才更新受控选中值。清空选择不需要校验，重置需要重新校验。
+  const applySelection = (id: number | undefined, reset = false) => {
+    const view = views?.find((item) => item.id === id);
+    const values = view ? JSON.parse(view.filter) : {};
+    if (id !== undefined && props.beforeSelect && !props.beforeSelect(values)) return;
+    if (!reset) setSelected(id);
+    onSelect?.(values);
   };
 
   return (
@@ -328,21 +341,7 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
             })}
             optionLabelProp='labelName'
             value={props.validateSelection && (!views || (!loading && !views.some((view) => view.id === selected))) ? undefined : selected}
-            onChange={(val) => {
-              setSelected(val);
-              if (onSelect) {
-                let filterValues: FilterValues = {} as FilterValues;
-                const finded = _.find(views, { id: val });
-                if (finded) {
-                  try {
-                    filterValues = JSON.parse(finded.filter);
-                  } catch (e) {
-                    console.warn('parse filter error', e);
-                  }
-                }
-                onSelect(_.omit(filterValues as any, '__version__'));
-              }
-            }}
+            onChange={(val) => applySelection(val)}
           />
         </div>
         <Dropdown
@@ -441,18 +440,7 @@ export default function index<FilterValues>(props: Props<FilterValues>) {
                     },
                   });
                 } else if (key === 'reset') {
-                  if (onSelect) {
-                    let filterValues: FilterValues = {} as FilterValues;
-                    const finded = _.find(views, { id: selected });
-                    if (finded) {
-                      try {
-                        filterValues = JSON.parse(finded.filter);
-                      } catch (e) {
-                        console.warn('parse filter error', e);
-                      }
-                    }
-                    onSelect(filterValues);
-                  }
+                  applySelection(selected, true);
                 }
               }}
             />
