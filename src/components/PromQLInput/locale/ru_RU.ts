@@ -1,5 +1,10 @@
 const ru_RU = {
   browseMetrics: 'Просмотреть метрики',
+  metricSearchPlaceholder: 'Введите имя метрики и нажмите Enter для фильтрации',
+  metricsLoadFailed: 'Не удалось загрузить метрики',
+  metricsRetry: 'Повторить',
+  metricsEmpty: 'Нет доступных метрик',
+  metricsNoMatch: 'Подходящие метрики не найдены',
   builder_btn: 'Новый режим',
   builtinMetrics: {
     btn: 'Встроенные метрики',
