@@ -82,6 +82,7 @@ const fr_FR = {
   prom_status_link: 'État',
   prom_status_tip: 'Voir l’exécution et la compilation de ce Prometheus',
   prom_status_open: 'Ouvrir dans une nouvelle fenêtre',
+  engine_clusters: 'Clusters de moteurs',
   form: {
     advanced_settings: 'Réglages avancés',
     other: 'Autres',

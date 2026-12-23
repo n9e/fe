@@ -82,6 +82,7 @@ const pt_BR = {
   prom_status_link: 'Status',
   prom_status_tip: 'Ver informações de execução e build deste Prometheus',
   prom_status_open: 'Abrir em nova janela',
+  engine_clusters: 'Clusters de mecanismos',
   form: {
     advanced_settings: 'Configurações avançadas',
     other: 'Outros',

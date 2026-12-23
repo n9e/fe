@@ -81,6 +81,7 @@ const ru_RU = {
   prom_status_link: 'Статус',
   prom_status_tip: 'Смотреть сведения о работе и сборке этого Prometheus',
   prom_status_open: 'Открыть в новом окне',
+  engine_clusters: 'Кластеры движков',
   form: {
     advanced_settings: 'Расширенные настройки',
     other: 'Другое',

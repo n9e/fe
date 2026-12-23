@@ -82,6 +82,7 @@ const id_ID = {
   prom_status_link: 'Status',
   prom_status_tip: 'Lihat informasi runtime dan build Prometheus ini',
   prom_status_open: 'Buka di jendela baru',
+  engine_clusters: 'Kluster engine',
   form: {
     advanced_settings: 'Pengaturan lanjutan',
     other: 'Lainnya',

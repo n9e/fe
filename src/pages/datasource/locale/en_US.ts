@@ -81,6 +81,7 @@ const en_US = {
   prom_status_link: 'Status page',
   prom_status_tip: 'View runtime and build information for this Prometheus',
   prom_status_open: 'Open in new window',
+  engine_clusters: 'Engine clusters',
   form: {
     advanced_settings: 'Advanced settings',
     other: 'Other',

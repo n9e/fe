@@ -81,6 +81,7 @@ const ko_KR = {
   prom_status_link: '상태',
   prom_status_tip: '이 Prometheus의 런타임과 빌드 정보 보기',
   prom_status_open: '새 창에서 열기',
+  engine_clusters: '엔진 클러스터',
   form: {
     advanced_settings: '고급 설정',
     other: '기타',

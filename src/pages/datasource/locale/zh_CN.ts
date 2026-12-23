@@ -81,6 +81,7 @@ const zh_CN = {
   prom_status_link: '状态页',
   prom_status_tip: '查看该数据源 Prometheus 的运行与构建信息',
   prom_status_open: '新窗口打开',
+  engine_clusters: '引擎集群',
   form: {
     advanced_settings: '高级设置',
     other: '其他',
