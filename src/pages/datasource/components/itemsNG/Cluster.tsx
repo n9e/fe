@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Form, Select } from 'antd';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
+
+import { FormSection } from '../FormLayout';
 import { getServerClusters } from '../../services';
 
 export default function Cluster({ cate, clusterRef }) {
@@ -20,16 +22,18 @@ export default function Cluster({ cate, clusterRef }) {
     });
   }, []);
   return (
-    <Form.Item label={t('form.cluster')} name={['settings', `${cate}.cluster_name`]} tooltip={t('form.cluster_tip')}>
-      <Select ref={clusterRef} allowClear>
-        {_.map(_.concat(clusters, 'no_assigned_engine'), (item) => {
-          return (
-            <Select.Option key={item} value={item}>
-              {item}
-            </Select.Option>
-          );
-        })}
-      </Select>
-    </Form.Item>
+    <FormSection title={<label htmlFor={`settings_${cate}.cluster_name`}>{t('form.cluster')}</label>} help={t('form.cluster_tip')}>
+      <Form.Item name={['settings', `${cate}.cluster_name`]}>
+        <Select ref={clusterRef} allowClear>
+          {_.map(_.concat(clusters, 'no_assigned_engine'), (item) => {
+            return (
+              <Select.Option key={item} value={item}>
+                {item}
+              </Select.Option>
+            );
+          })}
+        </Select>
+      </Form.Item>
+    </FormSection>
   );
 }

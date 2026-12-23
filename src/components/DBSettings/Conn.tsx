@@ -1,11 +1,12 @@
 import React from 'react';
-import { Form, Tooltip, Space } from 'antd';
+import { Button, Form, Tooltip, Space } from 'antd';
 import { PlusCircleOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 
+import { FormSection } from '@/pages/datasource/components/FormLayout';
 import { NAME_SPACE } from '@/plugins/mysql/constants';
 
+import AdvancedSettings from './AdvancedSettings';
 import Shard from './Shard';
 import { defaultShardValues } from './config';
 
@@ -17,31 +18,32 @@ export default function PermissionConn(props: IProps) {
   const { type } = props;
   const form = Form.useFormInstance();
   const namePrefix = ['settings'];
+  const hasAdvancedSettings = type === 'mysql' || type === 'pgsql';
 
   return (
-    <div className='mb-4'>
-      <Form.List name={[...namePrefix, `${type}.shards`]} initialValue={[{}]}>
-        {(fields, { add, remove }) => (
-          <>
-            <div className='page-title'>
-              <Space>
-                {t(`${NAME_SPACE}:datasource.shards.title`)}
-                {!_.includes(['mysql', 'pgsql'], type) && (
-                  <Space>
-                    <Tooltip placement='bottomLeft' title={t(`${NAME_SPACE}:datasource.shards.title_tip`)}>
-                      <InfoCircleOutlined />
-                    </Tooltip>
-                    <PlusCircleOutlined onClick={() => add(defaultShardValues(type))} />
-                  </Space>
-                )}
-              </Space>
-            </div>
-            {fields.map((field) => {
-              return <Shard key={field.key} form={form} field={field} fields={fields} remove={remove} type={type} />;
-            })}
-          </>
-        )}
-      </Form.List>
-    </div>
+    <Form.List name={[...namePrefix, `${type}.shards`]} initialValue={[{}]}>
+      {(fields, { add, remove }) => (
+        <>
+          <FormSection
+            title={t(`${NAME_SPACE}:datasource.shards.title`)}
+            extra={
+              !hasAdvancedSettings && (
+                <Space>
+                  <Tooltip title={t(`${NAME_SPACE}:datasource.shards.title_tip`)}>
+                    <InfoCircleOutlined />
+                  </Tooltip>
+                  <Button size='small' type='text' aria-label={t('common:btn.add')} icon={<PlusCircleOutlined />} onClick={() => add(defaultShardValues(type))} />
+                </Space>
+              )
+            }
+          >
+            {fields.map((field) => (
+              <Shard key={field.key} form={form} field={field} fields={fields} remove={remove} type={type} />
+            ))}
+          </FormSection>
+          {hasAdvancedSettings && <AdvancedSettings type={type} fields={fields} />}
+        </>
+      )}
+    </Form.List>
   );
 }
