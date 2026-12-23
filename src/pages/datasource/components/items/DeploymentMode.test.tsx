@@ -102,8 +102,7 @@ it('clears forwarding and the submitted internal address on return to default, w
   expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Internal address')).not.toBeInTheDocument();
   const center = screen.getByLabelText('Center URL');
-  expect(center).toHaveValue('');
-  await user.type(center, 'http://center');
+  expect(center).toHaveValue('http://center');
   await user.click(screen.getByRole('button', { name: 'Test' }));
   await waitFor(() => expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ settings: { use_edge: false, internal_addr: '', write_addr: 'http://write' } })));
 
@@ -190,7 +189,8 @@ it('validates the address for the active query route as the user changes forward
   expect(onFinish).toHaveBeenCalledTimes(1);
   await user.click(toggle);
   const restoredCenter = screen.getByLabelText('Center URL');
-  expect(restoredCenter).toHaveValue('');
+  expect(restoredCenter).toHaveValue('http://old-center:9090');
+  await user.clear(restoredCenter);
   await user.type(restoredCenter, 'http://shared:9090');
   await user.click(save);
   await waitFor(() =>
@@ -244,7 +244,8 @@ it('requires the internal Doris FE address for forwarding and the center address
   const center = screen.getByLabelText('form.doris_center_addr');
   const centerItem = center.closest<HTMLElement>('.ant-form-item')!;
   centerItem.scrollIntoView = jest.fn();
-  expect(center).toHaveValue('');
+  expect(center).toHaveValue('center:9030');
+  await user.clear(center);
   await user.click(save);
   await waitFor(() => expect(centerItem).toHaveClass('ant-form-item-has-error'));
   expect(onFinish).toHaveBeenCalledTimes(1);
@@ -260,7 +261,7 @@ function renderElasticsearch(http: { url?: string; urls?: string[] }, settings: 
   return onFinish;
 }
 
-it('clears all center Elasticsearch nodes when enabling forwarding and keeps the internal node list editable', async () => {
+it('preserves center Elasticsearch nodes across toggles and excludes them from Edge submissions', async () => {
   const user = userEvent.setup();
   const onFinish = renderElasticsearch({ urls: ['http://center-a', 'http://center-b'] }, { internal_urls: ['http://edge-a', 'http://edge-b'] });
   const center = () => screen.getAllByRole('textbox', { name: 'form.center_url' });
@@ -291,13 +292,15 @@ it('clears all center Elasticsearch nodes when enabling forwarding and keeps the
   expect(onFinish.mock.calls[0][0].settings).not.toHaveProperty('deployment_mode');
 
   await user.click(toggle);
-  expect(center()).toHaveLength(1);
-  expect(center()[0]).toHaveValue('');
+  expect(center()).toHaveLength(2);
+  expect(center()[0]).toHaveValue('http://center-a');
+  expect(center()[1]).toHaveValue('http://center-b');
+  await user.clear(center()[0]);
   await user.type(center()[0], 'http://new-center');
   await user.click(save);
   await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(2));
   expect(onFinish.mock.calls[1][0]).toMatchObject({
-    http: { urls: ['http://new-center'] },
+    http: { urls: ['http://new-center', 'http://center-b'] },
     settings: { use_edge: false, internal_urls: ['http://edge-b', 'http://edge-c'] },
   });
 
@@ -305,7 +308,7 @@ it('clears all center Elasticsearch nodes when enabling forwarding and keeps the
   await user.click(save);
   await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(3));
   expect(onFinish.mock.calls[2][0].settings).not.toHaveProperty('internal_urls');
-  expect(onFinish.mock.calls[2][0].http.urls).toEqual(['http://new-center']);
+  expect(onFinish.mock.calls[2][0].http.urls).toEqual(['http://new-center', 'http://center-b']);
   await user.click(screen.getByRole('radio', { name: 'form.edge_mode' }));
   expect(internal()[0]).toHaveValue('http://edge-b');
   expect(internal()[1]).toHaveValue('http://edge-c');
@@ -330,7 +333,8 @@ it('requires the Elasticsearch address for the active route and clears a legacy 
   expect(onFinish.mock.calls[0][0]).toMatchObject({ http: { url: '', urls: [] }, settings: { internal_urls: ['http://private'], use_edge: true } });
   await user.click(toggle);
   const center = screen.getByRole('textbox', { name: 'form.center_url' });
-  expect(center).toHaveValue('');
+  expect(center).toHaveValue('http://legacy');
+  await user.clear(center);
   const centerItem = center.closest<HTMLElement>('.ant-form-item')!;
   centerItem.scrollIntoView = jest.fn();
   await user.click(save);
