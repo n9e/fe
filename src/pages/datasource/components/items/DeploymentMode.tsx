@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useContext } from 'react';
 import { Button, Form, Radio, Tooltip } from 'antd';
 import type { FormInstance } from 'antd';
 import { BookOutlined, CloudServerOutlined, DeploymentUnitOutlined, QuestionCircleOutlined } from '@ant-design/icons';
@@ -22,19 +22,6 @@ export function useDeploymentMode(form: FormInstance, type: DeploymentDatasource
   const watchedUseEdge = Form.useWatch(['settings', 'use_edge'], form);
   const useEdge = IS_PRO ? watchedUseEdge ?? form.getFieldValue(['settings', 'use_edge']) ?? initialUseEdge : false;
   const queryViaEdge = isQueryViaEdge(mode, useEdge);
-
-  useEffect(() => {
-    if (!queryViaEdge) {
-      return;
-    }
-    if (type === 'doris') {
-      form.setFieldsValue({ settings: { 'doris.addr': '' } });
-    } else if (type === 'elasticsearch') {
-      form.setFieldsValue({ http: { url: '', urls: [''] } });
-    } else {
-      form.setFieldsValue({ http: { url: '' } });
-    }
-  }, [form, queryViaEdge, type]);
 
   return {
     mode,
