@@ -51,6 +51,33 @@ interface MonacoEditorPromQLProps {
 
 const URL_PREFIX = `/api/${N9E_PATHNAME}/proxy`;
 
+function MetricsButton({ explorerVisible, onOpen }: { explorerVisible: boolean; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const [hovered, setHovered] = useState(false);
+  const label = t('promQLInput:browseMetrics');
+
+  return (
+    <Tooltip title={label} trigger={[]} visible={hovered && !explorerVisible} transitionName='' destroyTooltipOnHide>
+      <button
+        type='button'
+        aria-label={label}
+        className='prom-graph-metrics-target inline-flex cursor-pointer items-center border-0 bg-transparent p-0'
+        // 弹窗关闭时鼠标可能仍在原位，只有实际移动才重新显示提示。
+        onMouseMove={() => {
+          if (!explorerVisible && !hovered) setHovered(true);
+        }}
+        onMouseLeave={() => setHovered(false)}
+        onClick={() => {
+          setHovered(false);
+          onOpen();
+        }}
+      >
+        <Globe size={16} />
+      </button>
+    </Tooltip>
+  );
+}
+
 export default function index(props: MonacoEditorPromQLProps) {
   const { t } = useTranslation();
   const { darkMode: appDarkMode } = useContext(CommonStateContext);
@@ -200,16 +227,7 @@ export default function index(props: MonacoEditorPromQLProps) {
           />
           {showGlobalMetrics && validDatasourceValue !== undefined && (
             <span className='ant-input-suffix'>
-              <Tooltip title={t('promQLInput:browseMetrics')} trigger={['hover', 'focus']}>
-                <button
-                  type='button'
-                  aria-label={t('promQLInput:browseMetrics')}
-                  className='prom-graph-metrics-target inline-flex cursor-pointer items-center border-0 bg-transparent p-0'
-                  onClick={() => setMetricsExplorerVisible(true)}
-                >
-                  <Globe size={16} />
-                </button>
-              </Tooltip>
+              <MetricsButton explorerVisible={metricsExplorerVisible} onOpen={() => setMetricsExplorerVisible(true)} />
             </span>
           )}
         </span>
@@ -223,7 +241,8 @@ export default function index(props: MonacoEditorPromQLProps) {
           insertAtCursor={(val) => {
             if (editorRef.current) {
               const editor = editorRef.current;
-              editor.trigger('keyboard', 'type', { text: val });
+              // Monaco 对 keyboard 来源逐字符处理，指标名应作为一次编辑插入。
+              editor.trigger('metricsExplorer', 'type', { text: val });
               editor.focus();
             }
           }}
