@@ -21,6 +21,7 @@ import QuickCreateModal from './QuickCreateModal';
 import useNotificationRules from './useNotificationRules';
 
 const channelTypes = getNotificationChannelTypes();
+const CONFIG_PREVIEW_LIMIT = 5;
 
 type NotifyConfig = {
   channel_id: number;
@@ -142,6 +143,37 @@ interface NotificationRuleItemProps {
   className?: string;
 }
 
+// 仅在悬浮详情挂载时构建完整配置列表。
+function NotifyConfigDetails({ rule, templatesById, channelNamesById }: Pick<NotificationRuleItemProps, 'rule' | 'templatesById' | 'channelNamesById'>) {
+  const { t } = useTranslation(NS);
+  const popoverConfigs = (rule.notify_configs ?? [])
+    .map((config, index) => ({
+      key: `${config.channel_id}-${index}`,
+      icon: getRuleIcon(config.channel_ident),
+      fields: getNotifyConfigPopoverFields(config, templatesById, channelNamesById, t),
+    }))
+    .filter(({ fields }) => fields.length > 0);
+
+  return (
+    <div className='best-looking-scroll max-h-[min(320px,50vh)] space-y-1 whitespace-normal break-words'>
+      {popoverConfigs.map(({ key, icon, fields }) => (
+        <div key={key} className='flex items-start gap-2'>
+          {icon && <span className='mt-[3px] inline-flex shrink-0 items-center'>{icon}</span>}
+          <div className='min-w-0'>
+            {fields.map((field, index) => (
+              <React.Fragment key={field.key}>
+                {index > 0 && <span className='mx-1'>·</span>}
+                <span className='text-soft'>{field.key}: </span>
+                <span>{field.value}</span>
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function NotificationRuleItem({
   rule,
   templatesById,
@@ -155,23 +187,16 @@ function NotificationRuleItem({
   className = '',
 }: NotificationRuleItemProps) {
   const { t } = useTranslation(NS);
-  const configCount = rule.notify_configs?.length ?? 0;
-  const summaryConfigs = (rule.notify_configs ?? [])
-    .map((config) => {
-      return {
-        icon: getRuleIcon(config.channel_ident),
-        subtitle: getNotifyConfigSummary(config, templatesById),
-        config,
-      };
-    })
-    .filter(({ icon, subtitle }) => Boolean(icon || subtitle));
-  const popoverConfigs = (rule.notify_configs ?? [])
-    .map((config, index) => ({
-      key: `${config.channel_id}-${index}`,
-      icon: getRuleIcon(config.channel_ident),
-      fields: getNotifyConfigPopoverFields(config, templatesById, channelNamesById, t),
-    }))
-    .filter(({ fields }) => fields.length > 0);
+  const configs = rule.notify_configs ?? [];
+  const summaryConfigs: { config: NotifyConfig; icon: React.ReactNode; subtitle: string }[] = [];
+  for (const config of configs) {
+    const icon = getRuleIcon(config.channel_ident);
+    const subtitle = getNotifyConfigSummary(config, templatesById);
+    if (!icon && !subtitle) continue;
+    summaryConfigs.push({ config, icon, subtitle });
+    if (summaryConfigs.length === CONFIG_PREVIEW_LIMIT) break;
+  }
+  const remainingCount = configs.length - summaryConfigs.length;
 
   return (
     <div className={`flex items-center px-3 py-2 ${onClick ? 'cursor-pointer' : ''} ${className}`} onClick={onClick}>
@@ -187,32 +212,16 @@ function NotificationRuleItem({
         <div className='flex items-center gap-1'>
           <span className='font-bold leading-[1.4] max-w-[500px] truncate'>{rule.name}</span>
           {rule.enable === false && <span className='px-1 py-0 rounded text-[10px] bg-error/10 text-error shrink-0'>{t('common:disabled')}</span>}
-          {configCount > 1 && <span className='px-1 py-0 rounded text-[10px] bg-primary/10 text-primary shrink-0'>{t('rule_select.total', { total: configCount })}</span>}
+          {configs.length > 1 && <span className='px-1 py-0 rounded text-[10px] bg-primary/10 text-primary shrink-0'>{t('rule_select.total', { total: configs.length })}</span>}
         </div>
         {summaryConfigs.length > 0 && (
           <Popover
             placement='right'
             mouseEnterDelay={0.5}
+            destroyTooltipOnHide
             zIndex={1060}
-            overlayStyle={{ maxWidth: 600 }}
-            content={
-              <div className='max-w-[600px] whitespace-normal break-words space-y-1'>
-                {popoverConfigs.map(({ key, icon, fields }) => (
-                  <div key={key} className='flex items-start gap-2'>
-                    {icon && <span className='mt-[3px] inline-flex shrink-0 items-center'>{icon}</span>}
-                    <div className='min-w-0'>
-                      {fields.map((field, index) => (
-                        <React.Fragment key={field.key}>
-                          {index > 0 && <span className='mx-1'>·</span>}
-                          <span className='text-soft'>{field.key}: </span>
-                          <span>{field.value}</span>
-                        </React.Fragment>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            }
+            overlayStyle={{ maxWidth: 'min(600px, calc(100vw - 24px))' }}
+            content={<NotifyConfigDetails rule={rule} templatesById={templatesById} channelNamesById={channelNamesById} />}
           >
             <div className='mt-0.5 inline-flex min-w-0 max-w-full cursor-help items-center overflow-hidden whitespace-nowrap leading-[1.4] text-soft'>
               {summaryConfigs.map(({ config, icon, subtitle }, index) => {
@@ -228,6 +237,7 @@ function NotificationRuleItem({
                   </span>
                 );
               })}
+              {remainingCount > 0 && <span className='ml-2 shrink-0 text-hint'>+{remainingCount}</span>}
             </div>
           </Popover>
         )}
@@ -417,7 +427,7 @@ function Content(props: ContentProps) {
   };
 
   const overlay = (
-    <div className='min-w-[500px] max-h-[480px] flex flex-col rounded bg-fc-100 fc-border n9e-base-shadow'>
+    <div className='max-h-[480px] flex flex-col rounded bg-fc-100 fc-border n9e-base-shadow'>
       <div
         className='px-3 py-2'
         style={{
@@ -426,7 +436,7 @@ function Content(props: ContentProps) {
       >
         <Input.Search placeholder={t('common:search_placeholder')} value={searchText} onChange={(e) => setSearchText(e.target.value)} onSearch={() => {}} allowClear />
       </div>
-      <div className='flex-1 overflow-y-auto max-h-[320px]'>
+      <div className='best-looking-scroll min-h-0 max-h-[320px] flex-1 overflow-x-hidden'>
         {filteredRules.map((rule) => {
           const isSelected = _.includes(selectedIds, rule.id);
           return (
@@ -523,7 +533,14 @@ function Content(props: ContentProps) {
           ))}
         </div>
       )}
-      <Dropdown overlay={overlay} trigger={['click']} placement='bottomLeft' visible={dropdownOpen} onVisibleChange={handleDropdownVisibleChange}>
+      <Dropdown
+        overlay={overlay}
+        overlayClassName='w-[min(500px,calc(100vw-48px))]'
+        trigger={['click']}
+        placement='bottomLeft'
+        visible={dropdownOpen}
+        onVisibleChange={handleDropdownVisibleChange}
+      >
         <Button type='dashed' icon={<PlusOutlined />} className='w-full justify-start text-left'>
           {t('rule_select.select')}
         </Button>
