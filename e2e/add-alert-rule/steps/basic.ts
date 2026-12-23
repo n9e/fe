@@ -1,6 +1,6 @@
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-import { fillAntFormItemInput, fillAntFormItemTags, selectAntFormItemOption } from '../../helpers';
+import { antFormItem, fillAntFormItemInput, fillAntFormItemTags, selectAntFormItemOption } from '../../helpers';
 import type { AiTap } from '../../types';
 import type { NormalizedAlertRuleConfig } from '../types';
 
@@ -26,7 +26,22 @@ export async function fillBasicStep(page: Page, uiConfig: NormalizedAlertRuleCon
     await fillAntFormItemInput(page, '备注', uiConfig.note);
   }
 
-  if (uiConfig.appendTagStrings.length > 0) {
-    await fillAntFormItemTags(page, '附加标签', uiConfig.appendTagStrings);
+  const tags = uiConfig.appendTagStrings;
+  if (tags.length > 0) {
+    // 先填入临时值，再原位修改。最终顺序和值仍按原配置做 API 回查。
+    const index = Math.floor(tags.length / 2);
+    const original = tags[index] + '_draft';
+    await fillAntFormItemTags(
+      page,
+      '附加标签',
+      tags.map((tag, i) => (i === index ? original : tag)),
+    );
+    const field = antFormItem(page, '附加标签');
+    await field.getByRole('button', { name: original, exact: true }).dblclick();
+    const editor = field.getByRole('textbox');
+    await expect(editor).toHaveValue(original);
+    await editor.fill(tags[index]);
+    await editor.press('Enter');
+    await expect(field.locator('.ant-tag')).toHaveText(tags);
   }
 }

@@ -1,0 +1,62 @@
+export default {
+  EditableTagsSelect: {
+    zh_CN: { edit: '双击编辑', empty: '标签不能为空', duplicate: '该标签已存在', duplicate_hint: '标签重复，请先删除多余的标签再编辑', spaces: '标签首尾不能有空格' },
+    zh_HK: { edit: '雙擊編輯', empty: '標籤不能為空', duplicate: '該標籤已存在', duplicate_hint: '標籤重複，請先刪除多餘的標籤再編輯', spaces: '標籤首尾不能有空格' },
+    en_US: {
+      edit: 'Double-click to edit',
+      empty: 'A tag cannot be empty',
+      duplicate: 'This tag already exists',
+      duplicate_hint: 'Remove duplicate copies of this tag before editing.',
+      spaces: 'Remove leading and trailing spaces',
+    },
+    ja_JP: {
+      edit: 'ダブルクリックで編集',
+      empty: 'タグは空にできません',
+      duplicate: 'このタグは既に存在します',
+      duplicate_hint: '重複しているタグを1つだけ残してから編集してください。',
+      spaces: 'タグの前後の空白を削除してください',
+    },
+    ko_KR: {
+      edit: '두 번 클릭하여 편집',
+      empty: '태그를 비워 둘 수 없습니다',
+      duplicate: '이미 있는 태그입니다',
+      duplicate_hint: '중복된 태그를 하나만 남긴 후 편집하세요.',
+      spaces: '태그 앞뒤의 공백을 제거하세요',
+    },
+    es_ES: {
+      edit: 'Doble clic para editar',
+      empty: 'La etiqueta no puede estar vacía',
+      duplicate: 'La etiqueta ya existe',
+      duplicate_hint: 'Elimina las copias de esta etiqueta antes de editarla.',
+      spaces: 'Elimina los espacios iniciales y finales',
+    },
+    fr_FR: {
+      edit: 'Double-cliquez pour modifier',
+      empty: 'Le tag ne peut pas être vide',
+      duplicate: 'Ce tag existe déjà',
+      duplicate_hint: 'Supprimez les doublons de ce tag avant de le modifier.',
+      spaces: 'Supprimez les espaces au début et à la fin',
+    },
+    pt_BR: {
+      edit: 'Clique duas vezes para editar',
+      empty: 'A etiqueta não pode estar vazia',
+      duplicate: 'Esta etiqueta já existe',
+      duplicate_hint: 'Remova as cópias desta etiqueta antes de editá-la.',
+      spaces: 'Remova espaços no início e no fim',
+    },
+    id_ID: {
+      edit: 'Klik dua kali untuk mengedit',
+      empty: 'Tag tidak boleh kosong',
+      duplicate: 'Tag ini sudah ada',
+      duplicate_hint: 'Hapus duplikat tag ini sebelum mengeditnya.',
+      spaces: 'Hapus spasi di awal dan akhir tag',
+    },
+    ru_RU: {
+      edit: 'Двойной щелчок для изменения',
+      empty: 'Тег не может быть пустым',
+      duplicate: 'Такой тег уже есть',
+      duplicate_hint: 'Перед редактированием удалите дубликаты этого тега.',
+      spaces: 'Удалите пробелы в начале и конце тега',
+    },
+  },
+};
