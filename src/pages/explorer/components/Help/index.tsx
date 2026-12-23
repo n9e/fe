@@ -34,6 +34,7 @@ export default function index(props: Props) {
     <span className='ant-input-group-addon'>
       <Tooltip title={t('help')}>
         <QuestionCircleOutlined
+          className='text-soft'
           onClick={() => {
             DocumentDrawer({
               language: i18n.language,
