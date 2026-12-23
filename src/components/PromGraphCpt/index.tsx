@@ -18,8 +18,9 @@
  * 类似 prometheus graph 的组件
  */
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
-import { Tabs, Button, Alert, Checkbox } from 'antd';
+import { Tabs, Button, Alert, Checkbox, Tooltip } from 'antd';
 import { TooltipPlacement } from 'antd/lib/tooltip';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
@@ -299,35 +300,21 @@ export default function index(props: IProps) {
     };
   });
 
+  const headerContainer = globalOperates.enabled ? headerExtra : null;
+  const autocompleteControl = (
+    <div className='prom-graph-global-operate' style={{ marginTop: headerContainer ? 5 : undefined }}>
+      <Checkbox className='n9e-checkbox-padding-right-0' checked={completeEnabled} onChange={(e) => setCompleteEnabled(e.target.checked)}>
+        {t('enable_autocomplete')}
+      </Checkbox>
+      <Tooltip title={t('autocomplete_tip')}>
+        <QuestionCircleOutlined className='text-soft cursor-help' style={{ marginLeft: 4, fontSize: 12 }} />
+      </Tooltip>
+    </div>
+  );
+
   return (
     <div className={`prom-graph-container${resultsOnly ? ' prom-graph-results-only' : ''}`}>
-      {resultsOnly ? null : headerExtra && globalOperates.enabled ? (
-        createPortal(
-          <div className='prom-graph-global-operate' style={{ marginTop: 5 }}>
-            <Checkbox
-              checked={completeEnabled}
-              onChange={(e) => {
-                setCompleteEnabled(e.target.checked);
-              }}
-            >
-              {t('enable_autocomplete')}
-            </Checkbox>
-          </div>,
-          headerExtra,
-        )
-      ) : (
-        <div className='prom-graph-global-operate'>
-          <Checkbox
-            checked={completeEnabled}
-            onChange={(e) => {
-              setCompleteEnabled(e.target.checked);
-            }}
-          >
-            {t('enable_autocomplete')}
-          </Checkbox>
-        </div>
-      )}
-
+      {!resultsOnly && (headerContainer ? createPortal(autocompleteControl, headerContainer) : autocompleteControl)}
       {!resultsOnly && (
         <div className={`prom-graph-expression-input-ng${queryExtra ? ' ai-query-prom-with-dock' : ''}`} ref={inputWrapRef}>
           {/* With a dock, the buttons align to the box's top and the dock hangs under the box only. */}
