@@ -305,10 +305,8 @@ export default function index(props: Props) {
           }}
           setExecuteLoading={setExecuteLoading}
           executeQuery={executeQuery}
-          timeseriesKeys={{
-            value: workspace.preview?.metadata.value_key || queryValues?.keys?.valueKey || [],
-            label: workspace.preview?.metadata.label_key || queryValues?.keys?.labelKey || [],
-          }}
+          workspace={workspace}
+          fallbackKeys={queryValues?.keys}
         />
       ) : (
         <RawMain
