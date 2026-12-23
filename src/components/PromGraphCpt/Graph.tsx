@@ -297,7 +297,7 @@ export default function Graph(props: IProps) {
               <Space>
                 {t('promGraphCpt:max_data_points')}
                 <Tooltip title={t('dashboard:query.prometheus.maxDataPoints.tip_2')}>
-                  <QuestionCircleOutlined />
+                  <QuestionCircleOutlined className='text-soft' />
                 </Tooltip>
               </Space>
             }
@@ -331,7 +331,7 @@ export default function Graph(props: IProps) {
               <Space>
                 {t('promGraphCpt:min_step')}
                 <Tooltip title={t('dashboard:query.prometheus.minStep.tip')}>
-                  <QuestionCircleOutlined />
+                  <QuestionCircleOutlined className='text-soft' />
                 </Tooltip>
               </Space>
             }
@@ -362,54 +362,60 @@ export default function Graph(props: IProps) {
             />
           </InputGroupWithFormItem>
           <Radio.Group
-            options={[
-              { label: <LineChartOutlined />, value: ChartType.Line },
-              { label: <AreaChartOutlined />, value: ChartType.StackArea },
-            ]}
             onChange={(e) => {
-              e.preventDefault();
               setChartType(e.target.value);
             }}
             value={chartType}
             optionType='button'
             buttonStyle='solid'
-          />
+          >
+            <Tooltip title={t('line_chart')}>
+              <Radio.Button value={ChartType.Line} aria-label={t('line_chart')}>
+                <LineChartOutlined />
+              </Radio.Button>
+            </Tooltip>
+            <Tooltip title={t('stacked_area_chart')}>
+              <Radio.Button value={ChartType.StackArea} aria-label={t('stacked_area_chart')}>
+                <AreaChartOutlined />
+              </Radio.Button>
+            </Tooltip>
+          </Radio.Group>
           {graphOperates.enabled && (
             <>
-              <Button
-                icon={
-                  <ShareAltOutlined
-                    onClick={() => {
-                      const dataProps = {
-                        type: 'timeseries',
-                        version: DASHBOARD_VERSION,
-                        name: promql,
-                        step: minStep,
-                        range: effectiveRange,
-                        ...lineGraphProps,
-                        targets: [
-                          {
-                            expr: promql,
-                          },
-                        ],
-                        datasourceCate: 'prometheus',
-                        datasourceName: _.find(datasourceList, { id: datasourceValue })?.name,
-                        datasourceValue,
-                      };
-                      setTmpChartData([
+              <Tooltip title={t('share_chart')}>
+                <Button
+                  icon={<ShareAltOutlined />}
+                  aria-label={t('share_chart')}
+                  onClick={() => {
+                    const dataProps = {
+                      type: 'timeseries',
+                      version: DASHBOARD_VERSION,
+                      name: promql,
+                      step: minStep,
+                      range: effectiveRange,
+                      ...lineGraphProps,
+                      targets: [
                         {
-                          configs: JSON.stringify({
-                            dataProps,
-                          }),
+                          expr: promql,
                         },
-                      ]).then((res) => {
-                        const ids = res.dat;
-                        window.open(basePrefix + '/chart/' + ids);
-                      });
-                    }}
-                  />
-                }
-              />
+                      ],
+                      datasourceCate: 'prometheus',
+                      datasourceName: _.find(datasourceList, { id: datasourceValue })?.name,
+                      datasourceValue,
+                    };
+                    setTmpChartData([
+                      {
+                        configs: JSON.stringify({
+                          dataProps,
+                        }),
+                      },
+                    ]).then((res) => {
+                      const ids = res.dat;
+                      window.open(basePrefix + '/chart/' + ids);
+                    });
+                  }}
+                />
+              </Tooltip>
               {graphStandardOptionsType === 'horizontal' ? (
                 <LineGraphStandardOptions highLevelConfig={highLevelConfig} setHighLevelConfig={setHighLevelConfig} type={graphStandardOptionsType} />
               ) : (
@@ -420,7 +426,9 @@ export default function Graph(props: IProps) {
                   autoAdjustOverflow={false}
                   getPopupContainer={() => document.body}
                 >
-                  <Button icon={<SettingOutlined />} />
+                  <Tooltip title={t('chart_settings')}>
+                    <Button icon={<SettingOutlined />} aria-label={t('chart_settings')} />
+                  </Tooltip>
                 </Popover>
               )}
             </>
