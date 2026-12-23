@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { VirtuosoMockContext } from 'react-virtuoso';
 import PromQLInputNG from '@/components/PromQLInputNG';
 import PromGraph from './index';
 import Table from './Table';
@@ -37,7 +38,8 @@ jest.mock('@/components/TimeRangePicker', () => ({
   timeRangeUnix: jest.requireActual('@/components/TimeRangePicker/utils').timeRangeUnix,
 }));
 jest.mock('@/components/PromQLInput/BuiltinMetrics', () => () => null);
-jest.mock('./components/MetricsExplorer', () => () => null);
+const mockEditorTrigger = jest.fn();
+const mockEditorFocus = jest.fn();
 const mockEditorSetValue = jest.fn();
 jest.mock('@fc-components/monaco-editor', () => ({
   PromQLMonacoEditor: (props: any) => {
@@ -46,6 +48,8 @@ jest.mock('@fc-components/monaco-editor', () => ({
     const onChange = React.useRef(props.onChange);
     onChange.current = props.onChange;
     const editor = React.useRef({
+      trigger: mockEditorTrigger,
+      focus: mockEditorFocus,
       getValue: () => editorValue.current,
       setValue: (next: string) => {
         mockEditorSetValue(next);
@@ -77,9 +81,42 @@ const response = (name: string) => ({ resultType: 'vector', result: [{ metric: {
 let requests: Array<{ resolve: (value: any) => void; reject: (error: Error) => void }>;
 beforeEach(() => {
   requests = [];
+  mockEditorTrigger.mockClear();
+  mockEditorFocus.mockClear();
   mockEditorSetValue.mockClear();
   (parseRange as jest.Mock).mockReturnValue({ start: new Date(0), end: new Date(100000) });
   (getPromData as jest.Mock).mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+});
+
+it('shows the metrics tooltip on mouse movement only and hides it when opening the explorer', async () => {
+  render(<PromQLInputNG datasourceValue={1} showGlobalMetrics />);
+  const button = screen.getByRole('button', { name: 'promQLInput:browseMetrics' });
+  fireEvent.focus(button);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.mouseMove(button);
+  await screen.findByRole('tooltip');
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+  fireEvent.mouseMove(button);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
+it('inserts the selected metric with one Monaco type command and refocuses the editor', async () => {
+  const metric = 'http_request_duration_seconds_bucket';
+  jest.mocked(getPromData).mockResolvedValueOnce([metric]);
+  render(
+    <VirtuosoMockContext.Provider value={{ viewportHeight: 320, itemHeight: 32 }}>
+      <PromQLInputNG datasourceValue={1} showGlobalMetrics value='sum(up)' />
+    </VirtuosoMockContext.Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'promQLInput:browseMetrics' }));
+  fireEvent.click(await screen.findByText(metric));
+
+  expect(mockEditorTrigger).toHaveBeenCalledTimes(1);
+  expect(mockEditorTrigger).toHaveBeenCalledWith('metricsExplorer', 'type', { text: metric });
+  expect(mockEditorFocus).toHaveBeenCalledTimes(1);
+  expect(mockEditorSetValue).not.toHaveBeenCalled();
 });
 
 it('resets the model only for a new token and does not report it as a user edit', () => {
