@@ -394,8 +394,8 @@ export default function List(props: Props) {
               />
             )}
             {explorable && (
-              <Tooltip title={t('explorer_selected_metrics_tip')}>
-                <span>
+              <Tooltip title={t('explorer_selected_metrics_tip')} placement='topRight' arrowPointAtCenter>
+                <span className='inline-flex'>
                   <Explorer selectedIdents={selectedIdents} />
                 </span>
               </Tooltip>
