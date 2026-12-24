@@ -18,6 +18,7 @@ import { DefaultFormValuesControl, RenderCommonSettingsParams } from './types';
 import { NAME_SPACE } from './constants';
 import ExplorerContent from './ExplorerContent';
 import { SideBarCollapseButton } from './components/SideBar';
+import { restoreShareDisplay, type LogDisplay } from './utils/restoreShareDisplay';
 
 // @ts-ignore
 import PlusLogExplorer from 'plus:/parcels/LogExplorer';
@@ -26,6 +27,7 @@ interface Props {
   active: boolean;
   tabKey: string;
   tabIndex?: number;
+  sharedDisplay?: LogDisplay;
   defaultFormValuesControl?: DefaultFormValuesControl;
 }
 
@@ -50,6 +52,34 @@ function Explorer(props: Props) {
   const [form] = Form.useForm();
   const datasourceCate = Form.useWatch('datasourceCate', form);
   const datasourceValue = Form.useWatch('datasourceValue', form);
+  const index = Form.useWatch(['query', 'index'], form);
+  const indexPattern = Form.useWatch(['query', 'index_pattern'], form);
+  const mode = Form.useWatch(['query', 'mode'], form);
+  const refreshFlag = Form.useWatch('refreshFlag', form);
+
+  // ES 索引模式异步补齐索引名。在侧栏读取列缓存前应用分享设置。
+  React.useLayoutEffect(() => {
+    const pending = form.getFieldValue('initialIndexFields');
+    if (!pending) return;
+    const query = form.getFieldValue('query');
+    if (query?.mode === 'index-patterns' && query.index_pattern === pending.indexPattern) {
+      if (!index || !datasourceValue || (datasourceCate !== DatasourceCateEnum.elasticsearch && datasourceCate !== DatasourceCateEnum.opensearch)) return;
+      restoreShareDisplay({ datasourceCate, datasourceValue, query: { index } }, { organizeFields: pending.fields });
+    }
+    form.setFieldsValue({ initialIndexFields: undefined });
+  }, [form, datasourceCate, datasourceValue, index, indexPattern, mode]);
+
+  React.useLayoutEffect(() => {
+    const pending = form.getFieldValue('initialTableFields');
+    if (!pending) return;
+    const query = form.getFieldValue('query');
+    const currentFlag = form.getFieldValue('refreshFlag');
+    const patternChanged = pending.indexPattern && (query?.mode !== 'index-patterns' || query.index_pattern !== pending.indexPattern);
+    if (!patternChanged && pending.refreshFlag === currentFlag) return;
+    // ES 补齐索引后会自动重跑同一条 SQL，仅允许这一次查询接续使用分享列。
+    const resolved = !patternChanged && pending.indexPattern && query.index && query.syntax === 'sql' && query.sql === pending.sql && currentFlag;
+    form.setFields([{ name: 'initialTableFields', value: resolved ? { refreshFlag: currentFlag, fields: pending.fields } : undefined }]);
+  }, [form, refreshFlag, indexPattern, mode]);
 
   const cateGraphPro = getGraphProByCate(datasourceCate);
   const primaryType = getPrimaryTypeByCate(datasourceCate);
@@ -107,9 +137,12 @@ function Explorer(props: Props) {
       // 仅新增页签（isNewTab）不自动查询，只恢复查询条件，等用户手动点查询；外部分享链接（__execute__）始终自动查询。
       const searchParams = new URLSearchParams(location.search);
       const shouldQuery = !defaultFormValuesControl.isNewTab || !!searchParams.get('__execute__');
+      const values = defaultFormValuesControl.defaultFormValues;
+      const initialRefreshFlag = shouldQuery ? _.uniqueId('refreshFlag_') : undefined;
       form.setFieldsValue({
-        ...defaultFormValuesControl.defaultFormValues,
-        refreshFlag: shouldQuery ? _.uniqueId('refreshFlag_') : undefined,
+        ...values,
+        ...restoreShareDisplay(values, props.sharedDisplay, initialRefreshFlag),
+        refreshFlag: initialRefreshFlag,
       });
     }
   }, [active]);
@@ -195,7 +228,7 @@ function Explorer(props: Props) {
 
                 const isCateChanged = datasourceCate !== filterValues.datasourceCate;
 
-                form.resetFields(['refreshFlag', 'query']);
+                form.resetFields(['refreshFlag', 'query', 'initialIndexFields', 'initialTableFields']);
                 form.setFieldsValue({
                   ...filterValues,
                   query: {
@@ -252,7 +285,7 @@ function Explorer(props: Props) {
             }}
             onChange={(datasourceValue, datasourceCate) => {
               setDefaultDatasourceValue(datasourceCate, datasourceValue);
-              form.resetFields(['refreshFlag', 'query']);
+              form.resetFields(['refreshFlag', 'query', 'initialIndexFields', 'initialTableFields']);
               form.setFieldsValue({
                 datasourceCate,
                 datasourceValue,
