@@ -56,6 +56,7 @@ export default function GraphStyles() {
           <Col span={8}>
             <Form.Item
               label={t('panel.custom.barchart.xAxisField')}
+              tooltip={t('panel.custom.barchart.colorField_tip')}
               name={[...namePrefix, 'xAxisField']}
               rules={[
                 {
@@ -122,7 +123,7 @@ export default function GraphStyles() {
           </Col>
           <Col span={12}>
             <Form.Item label={t('panel.custom.barchart.barMaxWidth')} name={[...namePrefix, 'barMaxWidth']}>
-              <InputNumber style={{ width: '100%' }} placeholder='auto' min={1} />
+              <InputNumber style={{ width: '100%' }} placeholder={t('panel.auto')} min={1} />
             </Form.Item>
           </Col>
         </Row>

@@ -50,7 +50,7 @@ export default function GraphStyles() {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item label={t('panel.custom.valueField')} name={[...namePrefix, 'valueField']}>
+          <Form.Item label={t('panel.custom.valueField')} tooltip={t('panel.custom.valueField_tip')} name={[...namePrefix, 'valueField']}>
             <Select>
               {_.map(fields, (item) => (
                 <Select.Option key={item} value={item}>
@@ -104,7 +104,7 @@ export default function GraphStyles() {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item label={t('panel.custom.gauge.barWidthFactor')} name={[...namePrefix, 'barWidthFactor']} initialValue={1}>
+          <Form.Item label={t('panel.custom.gauge.barWidthFactor')} tooltip={t('panel.custom.gauge.barWidthFactor_tip')} name={[...namePrefix, 'barWidthFactor']} initialValue={1}>
             <Slider min={0.1} max={1} step={0.1} marks={{ 0.1: '0.1', 1: '1' }} />
           </Form.Item>
         </Col>

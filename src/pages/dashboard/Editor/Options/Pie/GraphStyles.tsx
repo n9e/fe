@@ -84,7 +84,7 @@ export default function GraphStyles() {
                 {legendPostion.map((item) => {
                   return (
                     <Select.Option key={item} value={item}>
-                      {item}
+                      {t(`panel.options.legend.position.${item}`)}
                     </Select.Option>
                   );
                 })}

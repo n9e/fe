@@ -136,7 +136,7 @@ export default function index(props: Props) {
                             <div />
                           </Form.Item>
                           <Form.Item noStyle {...restField} name={[name, 'value']}>
-                            <InputNumber style={{ width }} disabled={type === 'base'} placeholder={type} />
+                            <InputNumber style={{ width }} disabled={type === 'base'} placeholder={type === 'base' ? t('panel.options.thresholds.base') : type} />
                           </Form.Item>
                           {type === 'base' ? null : (
                             <Button
