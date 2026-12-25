@@ -92,12 +92,17 @@ describe('dashboard ValueMappings', () => {
   });
 
   it('按值映射类型生成条件摘要', () => {
-    expect(getValueMappingConditionText(numericMapping)).toBe('1');
-    expect(getValueMappingConditionText({ type: 'textValue', match: { textValue: 'ok' }, result: { text: '', color: '' } })).toBe('ok');
-    expect(getValueMappingConditionText({ type: 'range', match: { from: 0, to: 100 }, result: { text: '', color: '' } })).toBe('[0 - 100]');
-    expect(getValueMappingConditionText({ type: 'range', match: {}, result: { text: '', color: '' } })).toBe('[-Infinity - Infinity]');
-    expect(getValueMappingConditionText({ type: 'specialValue', match: { specialValue: 'null' }, result: { text: '', color: '' } })).toBe('Null');
-    expect(getValueMappingConditionText({ type: 'specialValue', match: { specialValue: 'empty' }, result: { text: '', color: '' } })).toBe('Empty string');
+    const t = (key: string) => key;
+    expect(getValueMappingConditionText(numericMapping, t)).toBe('1');
+    expect(getValueMappingConditionText({ type: 'textValue', match: { textValue: 'ok' }, result: { text: '', color: '' } }, t)).toBe('ok');
+    expect(getValueMappingConditionText({ type: 'range', match: { from: 0, to: 100 }, result: { text: '', color: '' } }, t)).toBe('[0 - 100]');
+    expect(getValueMappingConditionText({ type: 'range', match: {}, result: { text: '', color: '' } }, t)).toBe('[−∞ - ∞]');
+    expect(getValueMappingConditionText({ type: 'specialValue', match: { specialValue: 'null' }, result: { text: '', color: '' } }, t)).toBe(
+      'panel.options.valueMappings.nullValue',
+    );
+    expect(getValueMappingConditionText({ type: 'specialValue', match: { specialValue: 'empty' }, result: { text: '', color: '' } }, t)).toBe(
+      'panel.options.valueMappings.emptyString',
+    );
   });
 
   it('展示现有映射摘要，并在弹窗更新后写回主表单', async () => {

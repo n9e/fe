@@ -60,7 +60,7 @@ export default function GraphStyles() {
               name={[...namePrefix, 'valueField']}
               tooltip={
                 <div>
-                  <div>{t('panel.custom.valueField_tip2')}</div>
+                  <div>{t('panel.custom.heatmap.valueField_tip')}</div>
                   <div>{t('panel.custom.valueField_tip')}</div>
                 </div>
               }

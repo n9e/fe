@@ -30,7 +30,7 @@ export default function index() {
   const legendSizeKey = placement === 'bottom' ? 'height' : 'width';
 
   return (
-    <Panel header='Legend'>
+    <Panel header={t('panel.options.legend.title')}>
       <Row gutter={10}>
         <Col span={9}>
           <Form.Item label={t('panel.options.legend.displayMode.label')} name={[...namePrefix, 'displayMode']}>
@@ -44,8 +44,8 @@ export default function index() {
         <Col span={7}>
           <Form.Item label={t('panel.options.legend.placement')} name={[...namePrefix, 'placement']} initialValue='bottom' hidden={displayMode === 'hidden'}>
             <Radio.Group buttonStyle='solid'>
-              <Radio.Button value='bottom'>Bottom</Radio.Button>
-              <Radio.Button value='right'>Right</Radio.Button>
+              <Radio.Button value='bottom'>{t('panel.options.legend.position.bottom')}</Radio.Button>
+              <Radio.Button value='right'>{t('panel.options.legend.position.right')}</Radio.Button>
             </Radio.Group>
           </Form.Item>
         </Col>
@@ -56,12 +56,15 @@ export default function index() {
             tooltip={t(`panel.options.legend.${legendSizeKey}InPercentage_tip`)}
             hidden={displayMode === 'hidden'}
           >
-            <InputNumber min={20} max={80} style={{ width: '100%' }} placeholder='auto' />
+            <InputNumber min={20} max={80} style={{ width: '100%' }} placeholder={t('panel.auto')} />
           </Form.Item>
         </Col>
         <Col span={24}>
           <Form.Item label={t('panel.options.legend.columns')} name={[...namePrefix, 'columns']} hidden={displayMode === 'hidden'}>
-            <Select mode='multiple' placeholder={displayMode === 'list' ? t('panel.options.legend.none') : _.map(defaultLegendColumns, (item) => t(`panel.options.legend.${item}`)).join(', ')}>
+            <Select
+              mode='multiple'
+              placeholder={displayMode === 'list' ? t('panel.options.legend.none') : _.map(defaultLegendColumns, (item) => t(`panel.options.legend.${item}`)).join(', ')}
+            >
               {_.map(tableColumn, (item) => {
                 return (
                   <Select.Option key={item} value={item}>
@@ -102,7 +105,13 @@ export default function index() {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item label={t('panel.options.legend.behaviour.label')} name={[...namePrefix, 'behaviour']} initialValue='showItem' hidden={displayMode === 'hidden'}>
+          <Form.Item
+            label={t('panel.options.legend.behaviour.label')}
+            tooltip={t('panel.options.legend.behaviour.tip')}
+            name={[...namePrefix, 'behaviour']}
+            initialValue='showItem'
+            hidden={displayMode === 'hidden'}
+          >
             <Select
               options={[
                 {
