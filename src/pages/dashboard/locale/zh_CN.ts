@@ -314,6 +314,8 @@ const zh_CN = {
     panels_plural: '{{count}} 个图表',
   },
   panel: {
+    auto: '自动',
+    sort: { none: '不排序', asc: '升序', desc: '降序' },
     title: {
       add: '添加图表',
       edit: '编辑图表',
@@ -345,6 +347,8 @@ const zh_CN = {
     },
     options: {
       legend: {
+        title: '图例',
+        position: { top: '顶部', bottom: '底部', left: '左侧', right: '右侧', hidden: '隐藏' },
         displayMode: {
           label: '显示模式',
           table: '表格',
@@ -364,6 +368,7 @@ const zh_CN = {
         columns: '显示列',
         none: '无',
         behaviour: {
+          tip: '点击图例后，「显示项目」只显示选中的序列，「隐藏项目」则隐藏选中的序列。',
           label: '单击触发行为',
           showItem: '显示项目',
           hideItem: '隐藏项目',
@@ -379,16 +384,17 @@ const zh_CN = {
         sortDir: '排序方向',
         sortDirAsc: '升序',
         sortDirDesc: '降序',
-        heightInPercentage_tip: 'Legend 高度占据面板的最大高度百分比，最小值为 20%，最大值为 80%',
+        heightInPercentage_tip: '设置图例高度上限，范围为面板高度的 20% 到 80%。',
         widthInPercentage: '宽度百分比',
-        widthInPercentage_tip: 'Legend 宽度占据面板的最大宽度百分比，最小值为 20%，最大值为 80%',
+        widthInPercentage_tip: '设置图例宽度上限，范围为面板宽度的 20% 到 80%。',
       },
       thresholds: {
+        base: '基础值',
         title: '阈值',
         btn: '添加阈值',
         mode: {
           label: '阈值模式',
-          tip: '百分比模式计算公式 Y轴最小值 + (Y轴最大值 - Y轴最小值) * (百分比值 / 100)',
+          tip: '绝对值直接使用输入的数值。百分比按最小值到最大值的范围换算，例如范围为 20 到 100 时，50% 对应 60。',
           absolute: '绝对值',
           percentage: '百分比',
         },
@@ -402,20 +408,27 @@ const zh_CN = {
         'dashed+area': '虚线+区域',
       },
       tooltip: {
+        title: '悬浮提示',
+        single: '单个',
+        all: '全部',
+        mode_tip: '「单个」显示离鼠标最近的数据点。「全部」列出同一时刻有值的可见序列，空间不足时只显示部分结果。',
         mode: '模式',
         sort: '排序',
       },
       valueMappings: {
+        from: '下限',
+        to: '上限',
+        nullValue: 'Null',
+        emptyString: '空字符串（""）',
+        text_tip: '输入序列名称或正则表达式，例如 /^cpu_/ 匹配以 cpu_ 开头的名称。图例和悬浮提示会显示替换后的名称。',
         title: '值映射',
         btn: '添加',
         edit_btn: '编辑值映射',
         update_btn: '更新',
         cancel_btn: '取消',
         type: '条件',
-        type_tip: `
-          <0>范围值默认值: from=-Infinity; to=Infinity </0>
-          <1>特殊值Null说明: 匹配值为 null 或 undefined 或 no data</1>
-        `,
+        type_tip:
+          '<0>只填下限或上限时，另一端不限。</0><1>Null 匹配值为 null 或 undefined 的数据。面板查询无数据时，也会使用面板级的 Null 映射。<br />空字符串仅匹配长度为 0 的字符串，不包含空格。</1>',
         type_map: {
           special: '固定值(数值)',
           textValue: '固定值(文本值)',
@@ -448,11 +461,11 @@ const zh_CN = {
       title: '高级设置',
       unit: '单位',
       unit_tip: `
-        <0>默认使用 SI short（SI 前缀自动缩放，1000 进位）；如不需要，可选择 none 关闭</0>
-        <1>Data(SI): 基数为 1000, 单位为 B、kB、MB、GB、TB、PB、EB、ZB、YB</1>
-        <2>Data(IEC): 基数为 1024, 单位为 B、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>
-        <3>bits: b</3>
-        <4>bytes: B</4>
+        <0>默认用 SI short 简写大数，例如 1000 显示为 1k，1000000 显示为 1M。选择 none 可取消简写。</0>
+        <1>数据量（SI）基数为 1000，单位为 B、kB、MB、GB、TB、PB、EB、ZB、YB</1>
+        <2>数据量（IEC）基数为 1024，单位为 B、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>
+        <3>比特用小写 b 表示</3>
+        <4>字节用大写 B 表示</4>
       `,
       datetime: '时间格式化',
       min: '最小值',
@@ -462,8 +475,12 @@ const zh_CN = {
       displayName_tip: '自定义系列名称',
     },
     overrides: {
+      title: '字段覆盖',
+      inherit: '不覆盖',
+      drawStyle_tip: '「不覆盖」会沿用图表的绘制模式。例如，图表设为折线，当前规则匹配查询 A。选「不覆盖」，A 也显示为折线。选「柱形」，只有 A 改为柱形。',
       columnWidth: '列宽',
       matcher: {
+        id_tip: '下方设置只对匹配的字段或查询结果生效，其他数据沿用图表设置。',
         id: '匹配类型',
         byFrameRefID: {
           option: '根据查询条件名称',
@@ -478,7 +495,7 @@ const zh_CN = {
     custom: {
       title: '图表样式',
       calc: '取值计算',
-      calc_tip: '时序数据需要对所有时间点数据做取值计算，非时序数据忽略此设置',
+      calc_tip: '每条序列单独计算。例如，依次采到 2、4、6 时，平均值是 4，最后一个非空值是 6。',
       maxValue: '最大值',
       baseColor: '基础颜色',
       serieWidth: '名称宽度',
@@ -488,6 +505,7 @@ const zh_CN = {
       value: '值',
       name: '名称',
       gauge: {
+        barWidthFactor_tip: '控制仪表圆弧的粗细。设为 0.5 时，圆弧厚度是设为 1 时的一半。',
         style: '样式',
         style_arc: '半圆弧',
         style_circle: '圆环',
@@ -503,7 +521,7 @@ const zh_CN = {
         segments: '分段数',
         segmentSpacing: '分段间距',
         neutralValue: '中性值',
-        neutralValue_tip: '未设置时从最小值开始填充',
+        neutralValue_tip: '值条从中性值填充到当前值。留空时从最小值开始填充。',
         gradient: '渐变',
         showThresholds: '显示阈值带',
         barGlow: '值条发光',
@@ -514,7 +532,7 @@ const zh_CN = {
       background: '背景',
       colorMode: '颜色模式',
       valueField: '值字段',
-      valueField_tip: 'Value 是保留关键字，作为时序数据取值计算后的字段名',
+      valueField_tip: 'Value 是保留字段，代表每个时序按「取值计算」得到的结果。',
       valueField_tip2: '需选择值为数值类型的字段',
       nameField: '名称字段',
       nameField_tip: '以名称字段的值作为系列的名称',
@@ -527,8 +545,8 @@ const zh_CN = {
       },
       colorRange: '颜色', // hexbin
       reverseColorOrder: '反转颜色', // hexbin
-      colorDomainAuto: '自动 min/max 值', // hexbin
-      colorDomainAuto_tip: '默认自动从 series 里面取 min max 值', // hexbin
+      colorDomainAuto: '自动取最小值和最大值', // hexbin
+      colorDomainAuto_tip: '开启后，按数据中的最小值和最大值分配颜色。关闭后，可手动设置颜色范围。', // hexbin
       fontBackground: '文字背景色', // hexbin
       detailName: '链接名称',
       detailUrl: '链接地址',
@@ -551,16 +569,17 @@ const zh_CN = {
         max: '最多展示块数',
         max_tip: '超过的块数则合并展示为其他',
         donut: '环图模式',
-        labelWithName: 'Label 是否包含名称',
-        labelWithValue: 'Label 显示指标值',
+        labelWithName: '标签包含名称',
+        labelWithValue: '标签显示指标值',
         detailName: '链接名称',
         detailUrl: '链接地址',
       },
       table: {
+        aggrDimension_tip: '所选字段的值相同时，不同查询的结果会显示在同一行。',
         displayMode: '显示模式',
         showHeader: '显示表头',
-        seriesToRows: '每行展示 serie 的值',
-        labelsOfSeriesToRows: '每行展示 labels 的值',
+        seriesToRows: '每行展示一个序列的值',
+        labelsOfSeriesToRows: '每行展示序列的标签值',
         labelValuesToRows: '每行展示指定聚合维度的值',
         columns: '显示列',
         aggrDimension: '显示维度',
@@ -603,6 +622,7 @@ const zh_CN = {
         },
         cellOptions: {
           type: {
+            tip: '可按阈值或值映射给文字或背景着色。选择「量表」时，条形长度表示数值大小。',
             label: '单元格类型',
             options: {
               none: '默认',
@@ -670,6 +690,15 @@ const zh_CN = {
         `,
       },
       timeseries: {
+        gradientMode_tip: '开启后，填充颜色从上到下逐渐变淡。透明度设为 0 时不显示填充。',
+        lines: '折线',
+        bars: '柱形',
+        straight: '直线',
+        smooth: '平滑曲线',
+        lineInterpolation_tip: '选择直线时，相邻数据点直接相连。选择平滑曲线时，转折处更圆滑。',
+        spanNulls_tip: '开启后，连线会跨过空值。关闭后，曲线在空值处断开。',
+        stack_tip: '将同一时刻各序列的值依次叠加，便于查看总量和各序列的贡献。',
+        barAlignment_tip: '「之前」将柱形右边缘对准采样时间点，「居中」对准柱形中心，「之后」则对准左边缘。',
         drawStyle: '绘制模式',
         lineInterpolation: '线条插值',
         spanNulls: '连接空值',
@@ -684,6 +713,10 @@ const zh_CN = {
         stack_normal: '开启',
         stack_off: '关闭',
         yAxis: {
+          scale: 'Y 轴刻度',
+          linear: '线性',
+          log: '对数',
+          scale_tip: '线性刻度按相同差值划分，对数刻度按相同倍数划分。对数刻度只显示正值，底数为 10 时，1、10、100 等距。',
           title: 'Y轴设置',
           rightYAxis: {
             label: '右侧Y轴显示',
@@ -700,12 +733,18 @@ const zh_CN = {
         barAlignment_center: '居中',
         barAlignment_after: '之后',
         barWidthFactor: '柱宽因子',
-        barWidthFactor_tip: '控制柱子占用时间桶宽度的比例。1 表示占满整个时间桶；0.6 表示占用 60%，其余作为间隔。',
+        barWidthFactor_tip: '柱宽占一个时间间隔的比例。设为 1 时占满整个间隔，设为 0.6 时占 60%，其余留空。',
       },
       iframe: {
         src: 'iframe 地址',
       },
       aiButton: {
+        type_primary: '主按钮',
+        type_default: '默认按钮',
+        type_dashed: '虚线按钮',
+        type_text: '文本按钮',
+        type_link: '链接按钮',
+        autoExecute_tip: '开启后，点击按钮会直接发送提示词。关闭后，只填入对话框，确认后再发送。',
         style: '按钮样式',
         style_capsule: '胶囊',
         style_icon: '图标',
@@ -737,6 +776,7 @@ const zh_CN = {
         reuseConversation: '复用当前对话',
       },
       heatmap: {
+        valueField_tip: '选择数值字段。每个色块的位置由 X 轴和 Y 轴决定，颜色表示该字段的值。',
         xAxisField: 'X轴',
         yAxisField: 'Y轴',
         valueField: '数值列',
@@ -746,9 +786,13 @@ const zh_CN = {
         yAxisField: 'Y轴',
         colorField: '颜色字段',
         barMaxWidth: '条形最大宽度',
-        colorField_tip: 'Name 是保留关键字，作为序列名值的字段名',
+        colorField_tip: 'Name 是保留字段，代表序列名称。',
       },
       barGauge: {
+        basic: '基础',
+        gradient: '渐变',
+        lcd: '复古液晶屏',
+        topn_tip: '按当前排序取前几项。例如，选降序并填 5，可查看数值最大的 5 项。',
         topn: '最多排名',
         combine_other: '其他',
         combine_other_tip: '超过最多排名的数据将会合并为一个其他项',

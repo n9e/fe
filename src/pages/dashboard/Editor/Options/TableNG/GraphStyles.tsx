@@ -39,8 +39,8 @@ export default function GraphStyles() {
           <Col span={12}>
             <Form.Item label={t('panel.custom.tableNG.sortOrder')} name={[...namePrefix, 'sortOrder']}>
               <Select allowClear>
-                <Select.Option value='ascend'>Asc</Select.Option>
-                <Select.Option value='descend'>Desc</Select.Option>
+                <Select.Option value='ascend'>{t('panel.sort.asc')}</Select.Option>
+                <Select.Option value='descend'>{t('panel.sort.desc')}</Select.Option>
               </Select>
             </Form.Item>
           </Col>

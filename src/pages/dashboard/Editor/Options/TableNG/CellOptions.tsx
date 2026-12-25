@@ -24,7 +24,12 @@ export default function CellOptions(props: CellOptionsProps) {
   return (
     <Row gutter={10}>
       <Col span={24}>
-        <Form.Item label={t('panel.custom.tableNG.cellOptions.type.label')} name={[...namePath, 'type']} initialValue='none'>
+        <Form.Item
+          label={t('panel.custom.tableNG.cellOptions.type.label')}
+          tooltip={t('panel.custom.tableNG.cellOptions.type.tip')}
+          name={[...namePath, 'type']}
+          initialValue='none'
+        >
           <Select
             options={_.map(cellTypes, (item) => {
               return {

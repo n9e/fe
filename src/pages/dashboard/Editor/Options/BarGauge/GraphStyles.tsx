@@ -96,9 +96,9 @@ export default function GraphStyles() {
           <Col span={12}>
             <Form.Item label={t('panel.custom.barGauge.displayMode')} name={[...namePrefix, 'displayMode']}>
               <Select>
-                <Select.Option value='basic'>Basic</Select.Option>
-                <Select.Option value='gradient'>Gradient</Select.Option>
-                <Select.Option value='lcd'>Retro LCD</Select.Option>
+                <Select.Option value='basic'>{t('panel.custom.barGauge.basic')}</Select.Option>
+                <Select.Option value='gradient'>{t('panel.custom.barGauge.gradient')}</Select.Option>
+                <Select.Option value='lcd'>{t('panel.custom.barGauge.lcd')}</Select.Option>
               </Select>
             </Form.Item>
           </Col>
@@ -116,16 +116,16 @@ export default function GraphStyles() {
           <Col span={8}>
             <Form.Item label={t('panel.custom.sortOrder')} name={[...namePrefix, 'sortOrder']}>
               <Select>
-                <Select.Option value='none'>None</Select.Option>
-                <Select.Option value='asc'>Asc</Select.Option>
-                <Select.Option value='desc'>Desc</Select.Option>
+                <Select.Option value='none'>{t('panel.sort.none')}</Select.Option>
+                <Select.Option value='asc'>{t('panel.sort.asc')}</Select.Option>
+                <Select.Option value='desc'>{t('panel.sort.desc')}</Select.Option>
               </Select>
             </Form.Item>
           </Col>
           <Col span={16}>
             <Row gutter={10} wrap={false}>
               <Col flex='auto' style={{ minWidth: 0 }}>
-                <Form.Item label={t('panel.custom.barGauge.topn')} name={[...namePrefix, 'topn']}>
+                <Form.Item label={t('panel.custom.barGauge.topn')} tooltip={t('panel.custom.barGauge.topn_tip')} name={[...namePrefix, 'topn']}>
                   <InputNumber style={{ width: '100%' }} />
                 </Form.Item>
               </Col>
@@ -203,7 +203,7 @@ export default function GraphStyles() {
               <Form.Item label={t('panel.custom.serieWidth')}>
                 <Input.Group>
                   <Form.Item noStyle name={[...namePrefix, 'serieWidth']}>
-                    <InputNumber style={{ width: '100%' }} placeholder='auto' />
+                    <InputNumber style={{ width: '100%' }} placeholder={t('panel.auto')} />
                   </Form.Item>
                   <span className='ant-input-group-addon'>%</span>
                 </Input.Group>

@@ -314,6 +314,8 @@ const zh_HK = {
     panels_plural: '{{count}} 張圖表',
   },
   panel: {
+    auto: '自動',
+    sort: { none: '不排序', asc: '升序', desc: '降序' },
     title: {
       add: '新增圖表',
       edit: '編輯圖表',
@@ -345,6 +347,8 @@ const zh_HK = {
     },
     options: {
       legend: {
+        title: '圖例',
+        position: { top: '頂部', bottom: '底部', left: '左側', right: '右側', hidden: '隱藏' },
         displayMode: {
           label: '顯示模式',
           table: '表格',
@@ -364,6 +368,7 @@ const zh_HK = {
         columns: '顯示列',
         none: '無',
         behaviour: {
+          tip: '按一下圖例時，選擇只顯示所選序列，或隱藏所選序列。',
           label: '點擊觸發的行為',
           showItem: '显示项目',
           hideItem: '隐藏项目',
@@ -379,16 +384,17 @@ const zh_HK = {
         sortDir: '排序方向',
         sortDirAsc: '升序',
         sortDirDesc: '降序',
-        heightInPercentage_tip: 'Legend 高度佔據面板的最大高度百分比，最小值為 20%，最大值為 80%',
+        heightInPercentage_tip: '設定圖例高度上限，範圍為面板高度的 20% 至 80%。',
         widthInPercentage: '寬度百分比',
-        widthInPercentage_tip: 'Legend 寬度佔據面板的最大寬度百分比，最小值為 20%，最大值為 80%',
+        widthInPercentage_tip: '設定圖例寬度上限，範圍為面板寬度的 20% 至 80%。',
       },
       thresholds: {
+        base: '基礎值',
         title: '閾值',
         btn: '新增閾值',
         mode: {
           label: '閾值模式',
-          tip: '百分比模式計算公式 Y軸最小值 + (Y軸最大值 - Y軸最小值) * (百分比值 / 100)',
+          tip: '絕對值直接使用輸入的數值。百分比按最小值到最大值的範圍換算，例如範圍為 20 到 100 時，50% 對應 60。',
           absolute: '絕對值',
           percentage: '百分比',
         },
@@ -402,17 +408,27 @@ const zh_HK = {
         'dashed+area': '虛線+區域',
       },
       tooltip: {
+        title: '懸浮提示',
+        single: '單個',
+        all: '全部',
+        mode_tip: '「單個」顯示最接近滑鼠游標的資料點。「全部」列出同一時間有值的可見序列，空間不足時只顯示部分結果。',
         mode: '模式',
         sort: '排序',
       },
       valueMappings: {
+        from: '下限',
+        to: '上限',
+        nullValue: 'Null',
+        emptyString: '空字串（""）',
+        edit_btn: '編輯值對映',
+        update_btn: '更新',
+        cancel_btn: '取消',
+        text_tip: '輸入序列名稱或正規表示式，例如 /^cpu_/ 可比對以 cpu_ 開頭的名稱。圖例和懸浮提示會顯示替換後的名稱。',
         title: '值對映',
         btn: '新增',
         type: '條件',
-        type_tip: `
-          <0>範圍值預設值： from=-Infinity; to=Infinity </0>
-          <1>特殊值 Null 說明： 匹配值為 null 或 undefined 或 no data</1>
-        `,
+        type_tip:
+          '<0>只填下限或上限時，另一端不限。</0><1>Null 會比對值為 null 或 undefined 的資料。面板查詢沒有資料時，也會使用面板層級的 Null 對映。<br />空字串只會比對長度為 0 的字串，不包括含有空格的字串。</1>',
         type_map: {
           special: '固定值(數值)',
           textValue: '固定值(文字值)',
@@ -445,11 +461,11 @@ const zh_HK = {
       title: '高階設定',
       unit: '單位',
       unit_tip: `
-        <0>預設使用 SI short（SI 前綴自動縮放，1000 進位）；如不需要，可選擇 none 關閉</0>
-        <1>Data(SI): 基數為 1000, 單位為 B、kB、MB、GB、TB、PB、EB、ZB、YB</1>
-        <2>Data(IEC): 基數為 1024, 單位為 B、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>
-        <3>bits: b</3>
-        <4>bytes: B</4>
+        <0>預設使用 SI short 簡寫大數，例如 1000 顯示為 1k，1000000 顯示為 1M。選擇 none 可取消簡寫。</0>
+        <1>資料量（SI）基數為 1000，單位為 B、kB、MB、GB、TB、PB、EB、ZB、YB</1>
+        <2>資料量（IEC）基數為 1024，單位為 B、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>
+        <3>位元用小寫 b 表示</3>
+        <4>位元組用大寫 B 表示</4>
       `,
       datetime: '時間格式化',
       min: '最小值',
@@ -459,8 +475,12 @@ const zh_HK = {
       displayName_tip: '自定義顯示名稱',
     },
     overrides: {
+      title: '欄位覆寫',
+      inherit: '不覆寫',
+      drawStyle_tip: '「不覆寫」會沿用圖表的繪製模式。例如，圖表設為折線，目前規則符合查詢 A。選擇「不覆寫」，A 也會顯示為折線。選擇「柱形」，只有 A 會改為柱形。',
       columnWidth: '欄寬',
       matcher: {
+        id_tip: '下方設定只套用至符合條件的欄位或查詢結果，其他資料沿用圖表設定。',
         id: '匹配類型',
         byFrameRefID: {
           option: '根據查詢條件名稱',
@@ -475,7 +495,7 @@ const zh_HK = {
     custom: {
       title: '圖表樣式',
       calc: '取值計算',
-      calc_tip: '時序資料需要對所有時間點資料做取值計算，非時序資料忽略此設置',
+      calc_tip: '每個序列會分開計算。例如，依次取得 2、4、6 時，平均值是 4，最後一個非空值是 6。',
       maxValue: '最大值',
       baseColor: '基礎顏色',
       serieWidth: '名稱寬度',
@@ -485,6 +505,7 @@ const zh_HK = {
       value: '值',
       name: '名稱',
       gauge: {
+        barWidthFactor_tip: '控制儀表圓弧的粗細。設為 0.5 時，圓弧厚度是設為 1 時的一半。',
         style: '樣式',
         style_arc: '半圓弧',
         style_circle: '圓環',
@@ -500,7 +521,7 @@ const zh_HK = {
         segments: '分段數',
         segmentSpacing: '分段間距',
         neutralValue: '中性值',
-        neutralValue_tip: '未設定時從最小值開始填充',
+        neutralValue_tip: '值條從中性值填充至目前值。留空時從最小值開始填充。',
         gradient: '漸變',
         showThresholds: '顯示閾值帶',
         barGlow: '值條發光',
@@ -511,7 +532,7 @@ const zh_HK = {
       background: '背景',
       colorMode: '顏色模式',
       valueField: '值字段',
-      valueField_tip: 'Value 是保留關鍵字，作為時序資料取值計算後的字段名',
+      valueField_tip: 'Value 是保留欄位，代表每個時間序列按「取值計算」得到的結果。',
       valueField_tip2: '需選擇值為數值類型的字段',
       nameField: '名稱字段',
       nameField_tip: '以名稱欄位的值作為系列的名稱',
@@ -524,8 +545,8 @@ const zh_HK = {
       },
       colorRange: '顏色',
       reverseColorOrder: '反轉顏色',
-      colorDomainAuto: '自動 min/max 值',
-      colorDomainAuto_tip: '預設自動從 series 裏面取 min max 值',
+      colorDomainAuto: '自動取得最小值和最大值',
+      colorDomainAuto_tip: '開啟後，按資料中的最小值和最大值分配顏色。關閉後，可手動設定顏色範圍。',
       fontBackground: '文字背景色',
       detailName: '連結名稱',
       detailUrl: '連結地址',
@@ -548,16 +569,17 @@ const zh_HK = {
         max: '最多展示塊數',
         max_tip: '超過的塊數則合併展示為其他',
         donut: '環圖模式',
-        labelWithName: 'Label 是否包含名稱',
-        labelWithValue: 'Label 顯示指標值',
+        labelWithName: '標籤包含名稱',
+        labelWithValue: '標籤顯示指標值',
         detailName: '連結名稱',
         detailUrl: '連結地址',
       },
       table: {
+        aggrDimension_tip: '所選欄位的值相同時，不同查詢的結果會顯示在同一行。',
         displayMode: '顯示模式',
         showHeader: '顯示表頭',
-        seriesToRows: '每行展示 serie 的值',
-        labelsOfSeriesToRows: '每行展示 labels 的值',
+        seriesToRows: '每行顯示一個序列的值',
+        labelsOfSeriesToRows: '每行顯示序列的標籤值',
         labelValuesToRows: '每行展示指定聚合維度的值',
         columns: '顯示列',
         aggrDimension: '顯示維度',
@@ -600,6 +622,7 @@ const zh_HK = {
         },
         cellOptions: {
           type: {
+            tip: '可按閾值或值對映為文字或背景著色。選擇「量表」時，橫條長度代表數值大小。',
             label: '單元格類型',
             options: {
               none: '無',
@@ -667,6 +690,15 @@ const zh_HK = {
         `,
       },
       timeseries: {
+        gradientMode_tip: '開啟後，填充顏色從上到下逐漸變淡。透明度設為 0 時不顯示填充。',
+        lines: '折線',
+        bars: '柱形',
+        straight: '直線',
+        smooth: '平滑曲線',
+        lineInterpolation_tip: '選擇直線時，相鄰資料點直接相連。選擇平滑曲線時，轉折處更圓滑。',
+        spanNulls_tip: '開啟後，連線會跨過空值。關閉後，曲線在空值處中斷。',
+        stack_tip: '將同一時刻各序列的值依次疊加，方便查看總量及各序列的貢獻。',
+        barAlignment_tip: '「之前」將柱形右邊緣對齊取樣時間點，「置中」對齊柱形中心，「之後」則對齊左邊緣。',
         drawStyle: '繪製模式',
         lineInterpolation: '線條插值',
         spanNulls: '連線空值',
@@ -681,6 +713,10 @@ const zh_HK = {
         stack_normal: '開啟',
         stack_off: '關閉',
         yAxis: {
+          scale: 'Y 軸刻度',
+          linear: '線性',
+          log: '對數',
+          scale_tip: '線性刻度按相同差值劃分，對數刻度按相同倍數劃分。對數刻度只顯示正值，底數為 10 時，1、10、100 等距。',
           title: 'Y軸設定',
           rightYAxis: {
             label: '右側Y軸顯示',
@@ -697,12 +733,18 @@ const zh_HK = {
         barAlignment_center: '置中',
         barAlignment_after: '之後',
         barWidthFactor: '柱寬係數',
-        barWidthFactor_tip: '控制柱子佔用時間桶寬度的比例。1 表示填滿整個時間桶；0.6 表示佔用 60%，其餘作為間隔。',
+        barWidthFactor_tip: '柱寬佔一個時間間隔的比例。設為 1 時佔滿整個間隔，設為 0.6 時佔 60%，其餘留空。',
       },
       iframe: {
         src: 'iframe 地址',
       },
       aiButton: {
+        type_primary: '主要按鈕',
+        type_default: '預設按鈕',
+        type_dashed: '虛線按鈕',
+        type_text: '文字按鈕',
+        type_link: '連結按鈕',
+        autoExecute_tip: '開啟後，按一下按鈕會直接傳送提示詞。關閉後，只會填入對話框，確認後再傳送。',
         style: '按鈕樣式',
         style_capsule: '膠囊',
         style_icon: '圖標',
@@ -734,6 +776,7 @@ const zh_HK = {
         reuseConversation: '重用目前對話',
       },
       heatmap: {
+        valueField_tip: '選擇數值欄位。每個色塊的位置由 X 軸和 Y 軸決定，顏色表示該欄位的值。',
         xAxisField: 'X軸',
         yAxisField: 'Y軸',
         valueField: '數值列',
@@ -743,9 +786,13 @@ const zh_HK = {
         yAxisField: 'Y轴',
         colorField: '颜色字段',
         barMaxWidth: '條形最大寬度',
-        colorField_tip: 'Name 是保留關鍵字，序列名值的欄位名稱',
+        colorField_tip: 'Name 是保留欄位，代表序列名稱。',
       },
       barGauge: {
+        basic: '基礎',
+        gradient: '漸變',
+        lcd: '復古液晶屏',
+        topn_tip: '按目前排序取前幾項。例如，選降序並填 5，可查看數值最大的 5 項。',
         topn: '最多排名',
         combine_other: '其他',
         combine_other_tip: '超過最多排名的數據將合併為其他',

@@ -137,7 +137,7 @@ export default function GraphStyles() {
               if (getFieldValue([...namePrefix, 'displayMode']) === 'labelValuesToRows') {
                 return (
                   <Col span={12}>
-                    <Form.Item label={t('panel.custom.table.aggrDimension')} name={[...namePrefix, 'aggrDimension']}>
+                    <Form.Item label={t('panel.custom.table.aggrDimension')} tooltip={t('panel.custom.table.aggrDimension_tip')} name={[...namePrefix, 'aggrDimension']}>
                       <Select mode='multiple'>
                         {_.map(_.concat(calc === 'origin' ? '__time__' : [], tableFields), (item) => {
                           return (
@@ -203,8 +203,8 @@ export default function GraphStyles() {
           <Col span={12}>
             <Form.Item label={t('panel.custom.table.sortOrder')} name={[...namePrefix, 'sortOrder']}>
               <Select allowClear>
-                <Select.Option value='ascend'>Asc</Select.Option>
-                <Select.Option value='descend'>Desc</Select.Option>
+                <Select.Option value='ascend'>{t('panel.sort.asc')}</Select.Option>
+                <Select.Option value='descend'>{t('panel.sort.desc')}</Select.Option>
               </Select>
             </Form.Item>
           </Col>
