@@ -47,7 +47,7 @@ function renderHeader(name: number, showIndex: boolean, overrides: Record<string
 describe('dashboard Overrides 标题栏匹配信息', () => {
   it('未配置 matcher value 时只显示 Override 标题', () => {
     renderHeader(0, false, [{ matcher: { id: 'byFrameRefID' } }]);
-    expect(screen.getByText(/^Override$/)).toBeInTheDocument();
+    expect(screen.getByText('panel.overrides.title')).toBeInTheDocument();
   });
 
   it('byName 匹配时显示字段名', async () => {
@@ -61,6 +61,7 @@ describe('dashboard Overrides 标题栏匹配信息', () => {
   it('byFrameRefID 匹配时显示查询条件名称', async () => {
     renderHeader(0, true, [{ matcher: { id: 'byFrameRefID', value: 'A' } }, { matcher: { id: 'byName', value: 'host' } }]);
     await waitFor(() => {
+      expect(screen.getByText('panel.overrides.title 1')).toBeInTheDocument();
       expect(screen.getByText(/panel\.overrides\.matcher\.byFrameRefID\.option: A/)).toBeInTheDocument();
     });
   });
