@@ -47,7 +47,8 @@ export function OverrideHeader({ name, showIndex }: { name: number; showIndex: b
 
   return (
     <span>
-      {showIndex ? `Override ${name + 1}` : 'Override'}
+      {t('panel.overrides.title')}
+      {showIndex && ` ${name + 1}`}
       {matcherText && <span style={{ marginLeft: 6, color: 'var(--fc-text-4)', fontWeight: 'normal' }}>· {matcherText}</span>}
     </span>
   );
@@ -91,7 +92,13 @@ export default function index({ targets, matcherNames = ['byFrameRefID', 'byName
             >
               <Row gutter={10}>
                 <Col span={12}>
-                  <Form.Item label={t('panel.overrides.matcher.id')} {...restField} name={[name, 'matcher', 'id']} initialValue={defaultMatcherId}>
+                  <Form.Item
+                    label={t('panel.overrides.matcher.id')}
+                    tooltip={t('panel.overrides.matcher.id_tip')}
+                    {...restField}
+                    name={[name, 'matcher', 'id']}
+                    initialValue={defaultMatcherId}
+                  >
                     <Select
                       allowClear
                       options={_.filter(
@@ -152,7 +159,7 @@ export default function index({ targets, matcherNames = ['byFrameRefID', 'byName
               </Row>
               {_.includes(overrideOptions, 'custom.width') && (
                 <Form.Item label={t('panel.overrides.columnWidth')} {...restField} name={[name, 'properties', 'width']}>
-                  <InputNumber min={100} placeholder='auto' style={{ width: '100%' }} />
+                  <InputNumber min={100} placeholder={t('panel.auto')} style={{ width: '100%' }} />
                 </Form.Item>
               )}
               {_.includes(overrideOptions, 'custom.cellOptions') && (

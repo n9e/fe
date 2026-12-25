@@ -247,6 +247,8 @@ const es_ES = {
     panels_plural: '{{count}} gráficos',
   },
   panel: {
+    auto: 'Automático',
+    sort: { none: 'Sin orden', asc: 'Asc.', desc: 'Desc.' },
     title: {
       add: 'Añadir gráfico',
       edit: 'Editar gráfico',
@@ -275,6 +277,8 @@ const es_ES = {
     },
     options: {
       legend: {
+        title: 'Leyenda',
+        position: { top: 'Arriba', bottom: 'Abajo', left: 'Izquierda', right: 'Derecha', hidden: 'Oculta' },
         displayMode: {
           label: 'Modo de visualización',
           table: 'Tabla',
@@ -294,6 +298,7 @@ const es_ES = {
         columns: 'Columnas mostradas',
         none: 'Ninguno',
         behaviour: {
+          tip: 'Al hacer clic en la leyenda, muestra solo las series seleccionadas u ocúltalas.',
           label: 'Acción al hacer clic',
           showItem: 'Mostrar el elemento',
           hideItem: 'Ocultar el elemento',
@@ -314,11 +319,12 @@ const es_ES = {
         widthInPercentage_tip: 'Ancho máximo de la leyenda respecto al panel, entre el 20 % y el 80 %',
       },
       thresholds: {
+        base: 'Base',
         title: 'Umbral',
         btn: 'Añadir umbral',
         mode: {
           label: 'Modo del umbral',
-          tip: 'En el modo porcentual el cálculo es: mínimo del eje Y + (máximo del eje Y − mínimo del eje Y) × (porcentaje / 100)',
+          tip: 'El modo absoluto usa el valor indicado. El porcentaje se calcula entre el mínimo y el máximo. Por ejemplo, en el intervalo de 20 a 100, el 50 % corresponde a 60.',
           absolute: 'Valor absoluto',
           percentage: 'Porcentaje',
         },
@@ -332,15 +338,28 @@ const es_ES = {
         'dashed+area': 'Línea discontinua + área',
       },
       tooltip: {
+        title: 'Información emergente',
+        single: 'Una',
+        all: 'Todas',
+        mode_tip: 'Con «Una» ves el punto más cercano al cursor. Con «Todas» ves las series visibles con un valor en ese instante, hasta donde permita el espacio.',
         mode: 'Modo',
         sort: 'Orden',
       },
       valueMappings: {
+        from: 'Desde',
+        to: 'Hasta',
+        nullValue: 'Null',
+        emptyString: 'Cadena vacía ("")',
+        edit_btn: 'Editar asignación de valores',
+        update_btn: 'Actualizar',
+        cancel_btn: 'Cancelar',
+        text_tip:
+          'Introduce un nombre de serie o una expresión regular. Por ejemplo, /^cpu_/ coincide con nombres que empiezan por cpu_. La leyenda y la información emergente muestran el nuevo nombre.',
         title: 'Asignación de valores',
         btn: 'Añadir',
         type: 'Condición',
         type_tip:
-          '\n          <0>Valores predeterminados del rango: from=-Infinity; to=Infinity </0>\n          <1>Sobre el valor especial Null: coincide con null, undefined o la ausencia de datos</1>\n        ',
+          '<0>Si solo indicas un límite, el otro extremo queda abierto.</0><1>Null coincide con los valores null o undefined. Si la consulta no devuelve datos, también se aplica la asignación de Null del panel.<br />Cadena vacía solo coincide con cadenas de longitud cero. Un solo espacio ya cuenta como un carácter.</1>',
         type_map: {
           special: 'Valor fijo (numérico)',
           textValue: 'Valor fijo (texto)',
@@ -373,7 +392,7 @@ const es_ES = {
       title: 'Ajustes avanzados',
       unit: 'Unidad',
       unit_tip:
-        '\n        <0>De forma predeterminada, los valores usan el formato SI short (escalado automático con prefijos SI, base 1000). Selecciona none para desactivarlo</0>\n        <1>Data(SI): base 1000, unidades B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data(IEC): base 1024, unidades B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bits: b</3>\n        <4>bytes: B</4>\n      ',
+        '\n        <0>De forma predeterminada, SI short muestra 1000 como 1k y 1000000 como 1M. Selecciona none para mostrar los números sin abreviar.</0>\n        <1>Data(SI): base 1000, unidades B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data(IEC): base 1024, unidades B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bits: b</3>\n        <4>bytes: B</4>\n      ',
       datetime: 'Formato de fecha y hora',
       min: 'Mínimo',
       max: 'Máximo',
@@ -382,8 +401,13 @@ const es_ES = {
       displayName_tip: 'Nombre personalizado de la serie',
     },
     overrides: {
+      title: 'Anulación de campo',
+      inherit: 'Sin cambios',
+      drawStyle_tip:
+        '«Sin cambios» mantiene el estilo del gráfico. Por ejemplo, en un gráfico de líneas, la consulta A sigue siendo una línea. Selecciona «Barras» en la regla de A para que solo A se muestre con barras.',
       columnWidth: 'Ancho de columna',
       matcher: {
+        id_tip: 'Los ajustes siguientes solo se aplican a los campos o resultados coincidentes. El resto conserva los ajustes del panel.',
         id: 'Tipo de coincidencia',
         byFrameRefID: {
           option: 'Por el nombre de la consulta',
@@ -398,7 +422,7 @@ const es_ES = {
     custom: {
       title: 'Estilo del gráfico',
       calc: 'Cálculo del valor',
-      calc_tip: 'Las series temporales necesitan un cálculo sobre todos sus puntos; los datos que no son series temporales ignoran esta opción',
+      calc_tip: 'Cada serie se calcula por separado. Para los valores 2, 4 y 6, la media es 4 y el último valor no nulo es 6.',
       maxValue: 'Máximo',
       baseColor: 'Color base',
       serieWidth: 'Ancho del nombre',
@@ -408,6 +432,7 @@ const es_ES = {
       value: 'Valor',
       name: 'Nombre',
       gauge: {
+        barWidthFactor_tip: 'Ajusta el grosor del arco. Con 0,5 tiene la mitad del grosor que con 1.',
         style: 'Estilo',
         style_arc: 'Arco',
         style_circle: 'Círculo',
@@ -423,7 +448,7 @@ const es_ES = {
         segments: 'Segmentos',
         segmentSpacing: 'Espaciado entre segmentos',
         neutralValue: 'Valor neutro',
-        neutralValue_tip: 'Si no se establece, el relleno comienza en el valor mínimo',
+        neutralValue_tip: 'La barra se rellena desde el valor neutro hasta el actual. Deja el campo vacío para empezar en el mínimo.',
         gradient: 'Degradado',
         showThresholds: 'Mostrar banda de umbrales',
         barGlow: 'Resplandor de barra',
@@ -448,7 +473,7 @@ const es_ES = {
       colorRange: 'Color',
       reverseColorOrder: 'Invertir los colores',
       colorDomainAuto: 'Mínimo y máximo automáticos',
-      colorDomainAuto_tip: 'Por defecto, el mínimo y el máximo se toman automáticamente de las series',
+      colorDomainAuto_tip: 'Usa los valores mínimo y máximo de los datos para definir la escala de colores. Desactiva la opción para fijarlos manualmente.',
       fontBackground: 'Color de fondo del texto',
       detailName: 'Nombre del enlace',
       detailUrl: 'Dirección del enlace',
@@ -477,6 +502,7 @@ const es_ES = {
         detailUrl: 'Dirección del enlace',
       },
       table: {
+        aggrDimension_tip: 'Los resultados de distintas consultas se muestran en la misma fila si coinciden los valores de los campos seleccionados.',
         displayMode: 'Modo de visualización',
         showHeader: 'Mostrar la cabecera',
         seriesToRows: 'Cada fila muestra el valor de la serie',
@@ -525,6 +551,7 @@ const es_ES = {
         },
         cellOptions: {
           type: {
+            tip: 'Los umbrales y las asignaciones de valores permiten colorear el texto o el fondo. En el indicador, la longitud de la barra representa el valor.',
             label: 'Tipo de celda',
             options: {
               none: 'Predeterminado',
@@ -590,6 +617,21 @@ const es_ES = {
           '\n          <0>El modo simple es el predeterminado; usa las opciones de arriba para ajustar el estilo de la tarjeta</0>\n          <1>Se admiten Markdown y HTML</1>\n          <2>Si usas Markdown o HTML, te recomendamos desactivar las opciones de alineación de arriba</2>\n        ',
       },
       timeseries: {
+        gradientMode_tip: 'El relleno se atenúa de arriba abajo. Con una opacidad de 0, desaparece.',
+        lines: 'Líneas',
+        bars: 'Barras',
+        straight: 'Recta',
+        smooth: 'Suave',
+        barAlignment: 'Alineación de la barra respecto al tiempo',
+        barAlignment_before: 'Antes',
+        barAlignment_center: 'Centro',
+        barAlignment_after: 'Después',
+        barWidthFactor: 'Factor de ancho de la barra',
+        lineInterpolation_tip: 'La línea recta une directamente los puntos contiguos. La curva suave redondea los cambios de dirección.',
+        spanNulls_tip: 'Une los puntos a ambos lados de un valor ausente. Desactiva la opción para dejar un hueco.',
+        stack_tip: 'Apila los valores de cada instante para mostrar el total y la aportación de cada serie.',
+        barAlignment_tip: 'Antes alinea el borde derecho de la barra con el instante de la muestra. Centro alinea el centro y Después alinea el borde izquierdo.',
+        barWidthFactor_tip: 'Fracción del intervalo de tiempo que ocupa la barra. Con 1 ocupa todo el intervalo. Con 0,6 ocupa el 60 % y deja el resto libre.',
         drawStyle: 'Modo de dibujo',
         lineInterpolation: 'Interpolación de la línea',
         spanNulls: 'Conectar los valores nulos',
@@ -604,6 +646,11 @@ const es_ES = {
         stack_normal: 'Activado',
         stack_off: 'Desactivado',
         yAxis: {
+          scale: 'Escala del eje Y',
+          linear: 'Lineal',
+          log: 'Logarítmica',
+          scale_tip:
+            'La escala lineal usa diferencias iguales. La logarítmica usa razones iguales y solo muestra valores positivos. En base 10, 1, 10 y 100 están a la misma distancia.',
           title: 'Configuración del eje Y',
           rightYAxis: {
             label: 'Mostrar el eje Y a la derecha',
@@ -620,6 +667,12 @@ const es_ES = {
         src: 'Dirección del iframe',
       },
       aiButton: {
+        type_primary: 'Principal',
+        type_default: 'Predeterminado',
+        type_dashed: 'Borde discontinuo',
+        type_text: 'Texto',
+        type_link: 'Enlace',
+        autoExecute_tip: 'Si se activa, el botón envía la instrucción al instante. Si se desactiva, la deja en el cuadro de texto para revisarla antes de enviarla.',
         style: 'Estilo del botón',
         style_capsule: 'Cápsula',
         style_icon: 'Icono',
@@ -651,6 +704,7 @@ const es_ES = {
         reuseConversation: 'Reutilizar la conversación actual',
       },
       heatmap: {
+        valueField_tip: 'Elige un campo numérico. X e Y determinan la posición de la celda y el color representa el valor del campo.',
         xAxisField: 'Eje X',
         yAxisField: 'Eje Y',
         valueField: 'Columna numérica',
@@ -663,6 +717,10 @@ const es_ES = {
         colorField_tip: 'Name es una palabra reservada: es el nombre del campo que contiene el nombre de la serie',
       },
       barGauge: {
+        basic: 'Básico',
+        gradient: 'Degradado',
+        lcd: 'LCD retro',
+        topn_tip: 'Muestra los primeros elementos en el orden actual. Para ver los cinco valores más altos, ordena de mayor a menor e introduce 5.',
         topn: 'Máximo de posiciones',
         combine_other: 'Otros',
         combine_other_tip: 'Los datos que superan el límite se agrupan en un elemento «Otros»',

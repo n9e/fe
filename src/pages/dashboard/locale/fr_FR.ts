@@ -250,6 +250,8 @@ const fr_FR = {
     panels_plural: '{{count}} graphiques',
   },
   panel: {
+    auto: 'Auto',
+    sort: { none: 'Aucun', asc: 'Croiss.', desc: 'Décroiss.' },
     title: {
       add: 'Ajouter un graphique',
       edit: 'Modifier le graphique',
@@ -278,11 +280,13 @@ const fr_FR = {
     },
     options: {
       legend: {
+        title: 'Légende',
+        position: { top: 'En haut', bottom: 'En bas', left: 'À gauche', right: 'À droite', hidden: 'Masquée' },
         displayMode: {
           label: "Mode d'affichage",
           table: 'Tableau',
           list: 'Liste',
-          hidden: 'Masqué',
+          hidden: 'Aucun',
         },
         placement: 'Position',
         max: 'Maximum',
@@ -297,6 +301,7 @@ const fr_FR = {
         columns: 'Colonnes affichées',
         none: 'Aucun',
         behaviour: {
+          tip: 'Un clic sur la légende affiche uniquement les séries sélectionnées ou les masque.',
           label: 'Action au clic',
           showItem: 'Afficher les éléments',
           hideItem: 'Masquer les éléments',
@@ -317,11 +322,12 @@ const fr_FR = {
         widthInPercentage_tip: 'Part maximale de la largeur du panneau occupée par la légende, entre 20 % et 80 %',
       },
       thresholds: {
+        base: 'Base',
         title: 'Seuil',
         btn: 'Ajouter un seuil',
         mode: {
           label: 'Mode de seuil',
-          tip: "Formule du mode pourcentage : minimum de l'axe Y + (maximum de l'axe Y − minimum de l'axe Y) × (pourcentage / 100)",
+          tip: 'Le mode absolu utilise la valeur saisie. Le pourcentage se calcule entre le minimum et le maximum. Par exemple, sur une plage de 20 à 100, 50 % correspond à 60.',
           absolute: 'Valeur absolue',
           percentage: 'Pourcentage',
         },
@@ -335,15 +341,29 @@ const fr_FR = {
         'dashed+area': 'Ligne pointillée et zone',
       },
       tooltip: {
+        title: 'Infobulle',
+        single: 'Une seule',
+        all: 'Toutes',
+        mode_tip:
+          '« Une seule » affiche le point le plus proche du curseur. « Toutes » liste les séries visibles ayant une valeur à cet instant, dans la limite de la place disponible.',
         mode: 'Mode',
         sort: 'Tri',
       },
       valueMappings: {
+        from: 'De',
+        to: 'À',
+        nullValue: 'Null',
+        emptyString: 'Chaîne vide ("")',
+        edit_btn: 'Modifier les correspondances de valeurs',
+        update_btn: 'Mettre à jour',
+        cancel_btn: 'Annuler',
+        text_tip:
+          'Saisissez un nom de série ou une expression régulière. Par exemple, /^cpu_/ cible les noms commençant par cpu_. La légende et l’infobulle affichent le nouveau nom.',
         title: 'Correspondances de valeurs',
         btn: 'Ajouter',
         type: 'Condition',
         type_tip:
-          "\n          <0>Valeurs par défaut de la plage : from=-Infinity ; to=Infinity </0>\n          <1>À propos de la valeur spéciale Null : elle correspond à null, undefined ou à l'absence de données</1>\n        ",
+          '<0>Si vous indiquez une seule borne, l’autre côté reste illimité.</0><1>Null correspond aux valeurs null ou undefined. Si la requête ne renvoie aucune donnée, la règle Null du panneau s’applique également.<br />Chaîne vide correspond uniquement aux chaînes de longueur nulle. Une seule espace compte déjà comme un caractère.</1>',
         type_map: {
           special: 'Valeur fixe (numérique)',
           textValue: 'Valeur fixe (texte)',
@@ -376,7 +396,7 @@ const fr_FR = {
       title: 'Réglages avancés',
       unit: 'Unité',
       unit_tip:
-        '\n        <0>Par défaut, les valeurs utilisent le format SI short (mise à l’échelle automatique avec les préfixes SI, base 1000). Choisissez none pour désactiver ce comportement</0>\n        <1>Data(SI) : base 1000, avec les unités B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data(IEC) : base 1024, avec les unités B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bits : b</3>\n        <4>octets : B</4>\n      ',
+        '\n        <0>Par défaut, le format SI short affiche 1000 sous la forme 1k et 1000000 sous la forme 1M. Choisissez none pour afficher les nombres sans abréviation.</0>\n        <1>Data(SI) : base 1000, avec les unités B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data(IEC) : base 1024, avec les unités B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bits : b</3>\n        <4>octets : B</4>\n      ',
       datetime: 'Format de date',
       min: 'Minimum',
       max: 'Maximum',
@@ -385,8 +405,13 @@ const fr_FR = {
       displayName_tip: 'Nom de série personnalisé',
     },
     overrides: {
+      title: 'Remplacement de champ',
+      inherit: 'Sans modification',
+      drawStyle_tip:
+        '« Sans modification » conserve le style du graphique. Par exemple, sur un graphique en lignes, la requête A reste une ligne. Choisissez « Barres » dans la règle de A pour afficher uniquement A sous forme de barres.',
       columnWidth: 'Largeur de colonne',
       matcher: {
+        id_tip: 'Les réglages ci-dessous s’appliquent uniquement aux champs ou résultats correspondants. Les autres conservent les réglages du panneau.',
         id: 'Type de correspondance',
         byFrameRefID: {
           option: 'Par nom de requête',
@@ -401,7 +426,7 @@ const fr_FR = {
     custom: {
       title: 'Style du graphique',
       calc: 'Calcul de la valeur',
-      calc_tip: "Les données temporelles doivent être réduites à une valeur unique sur l'ensemble des points ; ce réglage est ignoré pour les autres données",
+      calc_tip: 'Le calcul est effectué par série. Pour les valeurs 2, 4 et 6, la moyenne vaut 4 et la dernière valeur non vide vaut 6.',
       maxValue: 'Maximum',
       baseColor: 'Couleur de base',
       serieWidth: 'Largeur du nom',
@@ -411,6 +436,7 @@ const fr_FR = {
       value: 'Valeur',
       name: 'Nom',
       gauge: {
+        barWidthFactor_tip: 'Règle l’épaisseur de l’arc. À 0,5, il est deux fois plus fin qu’à 1.',
         style: 'Style',
         style_arc: 'Arc',
         style_circle: 'Cercle',
@@ -426,7 +452,7 @@ const fr_FR = {
         segments: 'Segments',
         segmentSpacing: 'Espacement des segments',
         neutralValue: 'Valeur neutre',
-        neutralValue_tip: 'Sans valeur définie, le remplissage commence à la valeur minimale',
+        neutralValue_tip: 'La barre se remplit de la valeur neutre à la valeur actuelle. Laissez ce champ vide pour partir du minimum.',
         gradient: 'Dégradé',
         showThresholds: 'Afficher la bande des seuils',
         barGlow: 'Lueur de la barre',
@@ -451,7 +477,7 @@ const fr_FR = {
       colorRange: 'Couleur',
       reverseColorOrder: 'Inverser les couleurs',
       colorDomainAuto: 'Min/max automatiques',
-      colorDomainAuto_tip: 'Le minimum et le maximum sont déduits automatiquement des séries',
+      colorDomainAuto_tip: 'Utilise le minimum et le maximum des données pour définir l’échelle de couleurs. Désactivez cette option pour fixer les limites manuellement.',
       fontBackground: 'Fond du texte',
       detailName: 'Nom du lien',
       detailUrl: 'URL du lien',
@@ -480,6 +506,7 @@ const fr_FR = {
         detailUrl: 'URL du lien',
       },
       table: {
+        aggrDimension_tip: 'Les résultats de requêtes différentes figurent sur la même ligne lorsque les valeurs des champs sélectionnés sont identiques.',
         displayMode: "Mode d'affichage",
         showHeader: "Afficher l'en-tête",
         seriesToRows: "Chaque ligne affiche la valeur d'une série",
@@ -528,6 +555,7 @@ const fr_FR = {
         },
         cellOptions: {
           type: {
+            tip: 'Les seuils et les correspondances de valeurs permettent de colorer le texte ou le fond. La longueur de la barre de la jauge représente la valeur.',
             label: 'Type de cellule',
             options: {
               none: 'Par défaut',
@@ -593,6 +621,21 @@ const fr_FR = {
           "\n          <0>Le mode simple est appliqué par défaut ; les réglages ci-dessus suffisent à styliser la carte</0>\n          <1>Markdown et HTML acceptés</1>\n          <2>Si vous saisissez du Markdown ou du HTML, désactivez plutôt les réglages d'alignement ci-dessus</2>\n        ",
       },
       timeseries: {
+        gradientMode_tip: 'Le remplissage s’estompe de haut en bas. Une opacité de 0 le rend invisible.',
+        lines: 'Lignes',
+        bars: 'Barres',
+        straight: 'Droite',
+        smooth: 'Courbe lissée',
+        barAlignment: 'Alignement des barres par rapport au temps',
+        barAlignment_before: 'Avant',
+        barAlignment_center: 'Au centre',
+        barAlignment_after: 'Après',
+        barWidthFactor: 'Facteur de largeur des barres',
+        lineInterpolation_tip: 'Une droite relie directement deux points voisins. Une courbe lissée arrondit les changements de direction.',
+        spanNulls_tip: 'Relie les points de part et d’autre d’une valeur manquante. Désactivez cette option pour laisser un espace.',
+        stack_tip: 'Empile les valeurs au même instant pour montrer le total et la contribution de chaque série.',
+        barAlignment_tip: '« Avant » aligne le bord droit de la barre sur l’instant de mesure, « Au centre » son milieu et « Après » son bord gauche.',
+        barWidthFactor_tip: 'Part de l’intervalle de temps occupée par la barre. À 1, la barre remplit l’intervalle. À 0,6, elle en occupe 60 % et laisse le reste libre.',
         drawStyle: 'Mode de tracé',
         lineInterpolation: 'Interpolation',
         spanNulls: 'Relier les valeurs manquantes',
@@ -607,6 +650,11 @@ const fr_FR = {
         stack_normal: 'Activé',
         stack_off: 'Désactivé',
         yAxis: {
+          scale: 'Échelle de l’axe Y',
+          linear: 'Linéaire',
+          log: 'Logarithmique',
+          scale_tip:
+            'L’échelle linéaire utilise un écart constant. L’échelle logarithmique utilise un rapport constant et n’affiche que les valeurs positives. En base 10, les graduations 1, 10 et 100 sont équidistantes.',
           title: "Réglages de l'axe Y",
           rightYAxis: {
             label: "Afficher l'axe Y de droite",
@@ -623,6 +671,12 @@ const fr_FR = {
         src: "URL de l'iframe",
       },
       aiButton: {
+        type_primary: 'Principal',
+        type_default: 'Par défaut',
+        type_dashed: 'Pointillés',
+        type_text: 'Texte',
+        type_link: 'Lien',
+        autoExecute_tip: 'Si cette option est activée, le bouton envoie la consigne immédiatement. Sinon, la consigne est insérée dans le champ pour être vérifiée avant envoi.',
         style: 'Style du bouton',
         style_capsule: 'Capsule',
         style_icon: 'Icône',
@@ -654,6 +708,7 @@ const fr_FR = {
         reuseConversation: 'Réutiliser la conversation actuelle',
       },
       heatmap: {
+        valueField_tip: 'Choisissez un champ numérique. X et Y situent chaque cellule, et sa couleur représente la valeur du champ.',
         xAxisField: 'Axe X',
         yAxisField: 'Axe Y',
         valueField: 'Colonne de valeurs',
@@ -666,6 +721,10 @@ const fr_FR = {
         colorField_tip: "Name est un mot réservé : c'est le nom du champ contenant le nom des séries",
       },
       barGauge: {
+        basic: 'Simple',
+        gradient: 'Dégradé',
+        lcd: 'LCD rétro',
+        topn_tip: 'Affiche les premiers éléments dans l’ordre actuel. Pour voir les cinq valeurs les plus élevées, triez par ordre décroissant et saisissez 5.',
         topn: 'Nombre maximal de rangs',
         combine_other: 'Autres',
         combine_other_tip: 'Les données au-delà du classement sont regroupées dans un élément Autres',

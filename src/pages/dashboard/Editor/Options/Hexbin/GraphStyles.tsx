@@ -148,12 +148,12 @@ export default function GraphStyles() {
                   return (
                     <>
                       <Col span={8}>
-                        <Form.Item label='min' name={[...namePrefix, 'colorDomain', 0]}>
+                        <Form.Item label={t('panel.standardOptions.min')} name={[...namePrefix, 'colorDomain', 0]}>
                           <InputNumber style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
                       <Col span={8}>
-                        <Form.Item label='max' name={[...namePrefix, 'colorDomain', 1]}>
+                        <Form.Item label={t('panel.standardOptions.max')} name={[...namePrefix, 'colorDomain', 1]}>
                           <InputNumber style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
