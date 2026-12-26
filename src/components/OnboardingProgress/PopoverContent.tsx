@@ -7,6 +7,7 @@ import { OnboardingDisplayKey } from './useOnboardingProgress';
 
 interface Props {
   doneMap: Record<OnboardingDisplayKey, boolean>;
+  visibleMap?: Record<OnboardingDisplayKey, boolean>;
   doneCount: number;
   total: number;
   /** 点击某步时开弹窗或跳转，并由调用方先关闭本 popover */
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** 侧栏徽标点击后弹出的紧凑版引导清单（窄版竖排，复用同一进度数据） */
-export default function OnboardingPopoverContent({ doneMap, doneCount, total, onStepClick, onDismiss }: Props) {
+export default function OnboardingPopoverContent({ doneMap, visibleMap, doneCount, total, onStepClick, onDismiss }: Props) {
   const { t } = useTranslation('n9e-landing');
   const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
@@ -32,6 +33,7 @@ export default function OnboardingPopoverContent({ doneMap, doneCount, total, on
       <div className='n9e-onboarding-pop-tracks'>
         <OnboardingTracks
           doneMap={doneMap}
+          visibleMap={visibleMap}
           onStepClick={onStepClick}
           checkStrokeWidth={2.6}
           arrowProps={{ size: 15, strokeWidth: 1.9 }}
