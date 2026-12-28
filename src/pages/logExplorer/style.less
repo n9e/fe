@@ -5,16 +5,34 @@ body:not(.theme-dark) .log-explorer-ng-header {
   line-height: 50px;
 
   .log-explorer-ng-tabs {
-    flex: 1;
+    flex: 0 1 auto;
+
     .ant-tabs-nav {
       margin-bottom: 0 !important;
+    }
+
+    // Allow for rc-tabs rounding without adding scrollable width.
+    .ant-tabs-nav-wrap {
+      padding-right: 1px;
+    }
+
+    // rc-tabs can report stale tab positions for one frame after a tab closes.
+    .ant-tabs-nav-wrap:not(.ant-tabs-nav-wrap-ping-left):not(.ant-tabs-nav-wrap-ping-right) + .ant-tabs-nav-operations {
+      display: none;
     }
 
     .ant-tabs-tab {
       height: 51px !important;
       margin-left: 0 !important;
-      margin-right: -1px !important;
+      margin-right: 0 !important;
       background-color: var(--fc-fill-2) !important;
+      // Animating the margin briefly triggers overflow when the first tab closes.
+      transition-property: color, background-color, border-color;
+
+      // Overlap adjacent borders without shrinking the measured tab list.
+      & + .ant-tabs-tab {
+        margin-left: -1px !important;
+      }
 
       &:hover {
         .log-explorer-ng-tab-drag-handle {
