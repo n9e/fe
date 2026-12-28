@@ -125,7 +125,7 @@ const zh_HK = {
     },
   },
   input_request: {
-    title: '它想先確認一下',
+    title: '需要你先確認',
   },
   page_action: {
     title: '頁面操作',
@@ -137,6 +137,7 @@ const zh_HK = {
     running: '執行中',
     done_count: '返回 {{count}} 條結果',
     done_empty: '沒有查到資料',
+    time_range: '時間範圍',
   },
   dock: {
     placeholder_draft: '可先寫下一條，完成後傳送',
@@ -174,11 +175,11 @@ const zh_HK = {
     close: '關閉',
     expand: '展開',
     collapse: '收起',
-    idle: '還沒開始',
+    idle: '等待提問',
     understanding: '正在產生查詢',
     stopped: '已停止',
     failed: '查詢失敗',
-    asked: '需要補充',
+    asked: '等你回覆',
     replied: '已回覆',
     applying: '正在填入查詢',
     querying: '正在查詢',
@@ -197,10 +198,10 @@ const zh_HK = {
     placeholder_first: '描述你要的查詢，比如「每台主機的 CPU 使用率」',
     placeholder_first_sql: '描述你要的查詢，比如「最近一小時每分鐘的記錄數」',
     placeholder_follow_up: '繼續調整…',
-    placeholder_answer: '回答它…',
+    placeholder_answer: '輸入你的回覆…',
     reviewing: '正在查看結果',
     view_reply: '看說明',
-    changed_touched: '你已修改查詢，助手停下了',
+    changed_touched: '你已調整頁面，助手停下了',
     reply_failed: '查詢已完成，說明未產生',
   },
   empty: {

@@ -37,6 +37,9 @@ import { reportPageError } from '@/utils/pageError';
 import './query-dock.less';
 
 const POLLING_INTERVAL = 3000;
+const PROMPT_LIST_ID = 'ai-query-dock-prompts';
+// About half a minute of failing reads in a row.
+const MAX_POLLING_FAILURES = 10;
 const STREAM_RENDER_INTERVAL = 50;
 
 export default function ChatPanel(props: IAiChatProps) {
@@ -155,6 +158,8 @@ function ChatPanelContent(props: IAiChatProps) {
   // The chat this panel created itself. A parent that hands it back as
   // `chatId` is confirming, not switching: nothing to stop, nothing to load.
   const ownChatIdRef = useRef<string>();
+  const stopRef = useRef<() => void>(() => undefined);
+  const abandonTurnRef = useRef<(locator: IAiChatMessageLocator, error: Error) => void>(() => undefined);
   const onTurnRef = useRef(onTurn);
   onTurnRef.current = onTurn;
 
@@ -391,12 +396,21 @@ function ChatPanelContent(props: IAiChatProps) {
     (locator: IAiChatMessageLocator) => {
       if (!isCurrentChat(locator.chat_id)) return;
       cleanupPolling();
+      let failures = 0;
       pollingTimerRef.current = window.setInterval(() => {
         if (!isCurrentChat(locator.chat_id)) {
           cleanupPolling();
           return;
         }
-        syncMessageDetail(locator).catch((error) => handleError(error instanceof Error ? error : new Error('poll message failed')));
+        syncMessageDetail(locator)
+          .then(() => {
+            failures = 0;
+          })
+          .catch((error) => {
+            // A dropped connection or a restarting server comes back by itself; past that the turn is lost.
+            failures += 1;
+            if (failures === MAX_POLLING_FAILURES) abandonTurnRef.current(locator, error instanceof Error ? error : new Error('poll message failed'));
+          });
       }, POLLING_INTERVAL);
     },
     [cleanupPolling, handleError, isCurrentChat, syncMessageDetail],
@@ -592,7 +606,11 @@ function ChatPanelContent(props: IAiChatProps) {
       if (!content) return;
 
       const generation = ++turnGenerationRef.current;
-      const pending = { endScope, scope: prepareTurn?.(), content, locator: undefined as IAiChatMessageLocator | undefined };
+      // Hoisted, so the host can be handed it while the turn is being set up.
+      function stopThisTurn() {
+        if (pendingTurnRef.current === pending) stopRef.current();
+      }
+      const pending = { endScope, scope: prepareTurn?.(stopThisTurn), content, locator: undefined as IAiChatMessageLocator | undefined };
       pendingTurnRef.current = pending;
       // Ends this turn's scope at most once: paths that bump the generation
       // (reset, stop, unmount) have already cancelled it and cleared the ref.
@@ -812,8 +830,24 @@ function ChatPanelContent(props: IAiChatProps) {
     if (locator) void cancelMessage(locator).catch((error) => handleError(error instanceof Error ? error : new Error('cancel message failed')));
   }, [cancelScheduledStreamRender, cleanupPolling, handleError, mergeMessage, stopStream]);
 
-  const stopRef = useRef(handleStop);
   stopRef.current = handleStop;
+  // The reply cannot be read any more: end the turn so the user can ask again.
+  abandonTurnRef.current = (locator, error) => {
+    const pending = pendingTurnRef.current;
+    const message = messagesRef.current.find((item) => item.chat_id === locator.chat_id && item.seq_id === locator.seq_id);
+    cleanupPolling();
+    stopStream();
+    pending?.endScope('finish');
+    setSubmitting(false);
+    setStreamingLocator(undefined);
+    streamBufferRef.current = { locator: undefined, segments: [] };
+    if (message) {
+      const lost = { ...message, is_finish: true, err_code: -1, err_msg: error.message };
+      mergeMessage(lost);
+      onTurnRef.current?.({ phase: 'done', message: lost, actionOutcome: pending?.actionOutcome, reason: 'error' });
+    }
+    handleError(error);
+  };
   useEffect(() => {
     if (!active) stopRef.current();
   }, [active]);
@@ -850,8 +884,8 @@ function ChatPanelContent(props: IAiChatProps) {
       <Button
         type='text'
         size='small'
-        className={cn('flex h-6 w-6 items-center justify-center p-0', submitting ? 'text-main' : 'text-primary')}
-        disabled={shareReadonly}
+        className={cn('flex h-6 w-6 items-center justify-center p-0', submitting ? 'text-main' : inputValue.trim() && 'text-primary')}
+        disabled={shareReadonly || (!submitting && !inputValue.trim())}
         aria-label={submitting ? t('input.stop') : t('input.send')}
         icon={submitting ? <Square size={14} strokeWidth={1.75} fill='currentColor' /> : <SendHorizontal size={14} strokeWidth={1.75} />}
         onClick={onSendClick}
@@ -899,12 +933,18 @@ function ChatPanelContent(props: IAiChatProps) {
     void sendUserMessage(undefined, value);
   };
   const suggestionSheet = suggestionsOpen ? (
-    <div role='listbox' aria-label={t('dock.try')} className='ai-query-dock-sheet absolute left-0 right-0 top-full z-20 overflow-hidden rounded-b-lg rounded-t-none border'>
+    <div
+      id={PROMPT_LIST_ID}
+      role='listbox'
+      aria-label={t('dock.try')}
+      className='ai-query-dock-sheet absolute left-0 right-0 top-full z-20 overflow-hidden rounded-b-lg rounded-t-none border'
+    >
       <div className='px-3 pb-1 pt-2 text-xs text-primary'>{t('dock.try')}</div>
       <div className='pb-1'>
         {prompts.map((prompt, index) => (
           <button
             key={prompt.value}
+            id={`${PROMPT_LIST_ID}-${index}`}
             type='button'
             role='option'
             aria-selected={index === highlight}
@@ -996,6 +1036,7 @@ function ChatPanelContent(props: IAiChatProps) {
           {slim && inputPrefix}
           <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
             <Input.TextArea
+              {...(suggestionsOpen && { 'aria-controls': PROMPT_LIST_ID, 'aria-activedescendant': `${PROMPT_LIST_ID}-${highlight}` })}
               ref={composerRef}
               autoSize={slim ? { minRows: 1, maxRows: 4 } : { minRows: 3, maxRows: 8 }}
               bordered={false}
@@ -1054,10 +1095,11 @@ function ChatPanelContent(props: IAiChatProps) {
                 {offered && (
                   <button
                     type='button'
+                    aria-label={`${t('dock.key_fill')}: ${offered}`}
                     className='ai-query-dock-suggestion-key inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent px-0.5 text-xs text-main hover:text-title'
-                    // mousedown, not click: the composer keeps focus, as in the suggestion list.
-                    onMouseDown={(event) => {
-                      event.preventDefault();
+                    // Pressing it must not take the focus off the composer.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
                       setInputValue(offered);
                       composerRef.current?.focus();
                     }}

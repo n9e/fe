@@ -61,7 +61,11 @@ function Elapsed({ since }: { since: number }) {
   }, []);
   const elapsed = now - since;
   if (elapsed < SHOW_ELAPSED_AFTER_MS) return null;
-  return <span className='ml-1 tabular-nums'>{Math.round(elapsed / 1000)}s</span>;
+  return (
+    <span className='shrink-0 tabular-nums' aria-hidden='true'>
+      {Math.round(elapsed / 1000)}s
+    </span>
+  );
 }
 
 /**
@@ -108,6 +112,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   const [expanded, setExpanded] = useState(true);
   const [sendError, setSendError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   // A question is on its way and has no message yet: `turn` still holds the one before it.
   const [starting, setStarting] = useState(false);
   const handleError = useCallback((error: Error) => setSendError(error.message), []);
@@ -210,11 +215,10 @@ export default function AiQueryDock(props: AiQueryDockProps) {
       status = (
         <>
           {/* Between requests the last message is finished and its result is on its way to the model. */}
-          {message.is_finish ? t('dock.reviewing') : runningStep(message, t)}…{startedAt && <Elapsed since={startedAt} />}
+          {message.is_finish ? t('dock.reviewing') : runningStep(message, t)}…
         </>
       );
     } else if (turn.reason === 'stopped') {
-      tone = 'warn';
       status = t('dock.stopped');
     } else if (turn.reason === 'error' || message.err_code) {
       tone = 'error';
@@ -250,7 +254,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   }
   if (progress && progress.phase !== 'idle' && (acting || !running)) {
     const phase = progress.phase;
-    tone = phase === 'success' || phase === 'undone' ? 'ok' : phase === 'failed' ? 'error' : phase === 'applying' || phase === 'querying' ? 'running' : 'warn';
+    tone = phase === 'success' || phase === 'undone' ? 'ok' : phase === 'failed' ? 'error' : phase === 'empty' ? 'warn' : acting ? 'running' : 'idle';
     const touched = progress.stage && progress.stage !== 'unchanged';
     const key = phase === 'stopped' && progress.stage ? `stopped_${progress.stage}` : phase === 'changed' && touched ? 'changed_touched' : phase;
     // One line: what came back. The model's own account stays in the conversation.
@@ -287,7 +291,11 @@ export default function AiQueryDock(props: AiQueryDockProps) {
         // Scoped, not global: Esc belongs to whatever is open inside the page.
         event.stopPropagation();
         // Two levels: an open conversation closes first, the dock second.
-        if (expanded && turn) {
+        if (menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
+        if (expanded && (turn || busy)) {
           setExpanded(false);
           return;
         }
@@ -301,11 +309,11 @@ export default function AiQueryDock(props: AiQueryDockProps) {
         initialSkill='explorer-query'
         active={open}
         onBusyChange={setBusy}
-        prepareTurn={() => {
+        prepareTurn={(stop) => {
           setSendError(undefined);
           setUnreadReply(false);
           setStarting(true);
-          return prepareTurn?.();
+          return prepareTurn?.(stop);
         }}
         onError={handleError}
         collapsed={!expanded}
@@ -329,33 +337,44 @@ export default function AiQueryDock(props: AiQueryDockProps) {
                 tone === 'idle' && 'bg-fc-300',
               )}
             />
-            <span className='ai-query-dock-status-copy' role='status' aria-live='polite' title={detail}>
+            <span
+              className='ai-query-dock-status-copy'
+              role='status'
+              aria-live='polite'
+              title={[typeof status === 'string' && status, detail].filter(Boolean).join(': ') || undefined}
+            >
               {status}
             </span>
+            {/* Outside the live region: a screen reader would read every tick. */}
+            {running && startedAt && <Elapsed since={startedAt} />}
             {/* Only while the conversation is folded away: open, it shows its own progress. */}
             {tone === 'running' && !expanded && <span className='ai-query-dock-progress' aria-hidden='true' />}
-            {unreadReply && !running && <span className='ai-query-dock-view-reply shrink-0 text-primary'>{t('dock.view_reply')}</span>}
+            {unreadReply && !running && (
+              // The row's own click does the opening; the button is what a keyboard can reach.
+              <button type='button' className='ai-query-dock-view-reply shrink-0 cursor-pointer border-0 bg-transparent p-0 text-primary hover:underline'>
+                {t('dock.view_reply')}
+              </button>
+            )}
             {canUndo && (
-              <Tooltip title={t('dock.undo')}>
-                <Button
-                  type='text'
-                  size='small'
-                  className={ICON_BUTTON}
-                  disabled={busy || running}
-                  aria-label={t('dock.undo')}
-                  onClick={(event) => {
-                    // The row around it toggles the conversation.
-                    event.stopPropagation();
-                    onUndo?.();
-                  }}
-                  icon={<Undo2 size={ICON} strokeWidth={STROKE} />}
-                />
-              </Tooltip>
+              // The row around it toggles the conversation; a disabled button would let the click through.
+              <span className='inline-flex shrink-0' onClick={(event) => event.stopPropagation()}>
+                <Tooltip title={t('dock.undo')}>
+                  <Button
+                    type='text'
+                    size='small'
+                    className={ICON_BUTTON}
+                    disabled={busy || running}
+                    aria-label={t('dock.undo')}
+                    onClick={onUndo}
+                    icon={<Undo2 size={ICON} strokeWidth={STROKE} />}
+                  />
+                </Tooltip>
+              </span>
             )}
           </div>
         }
         inputSuffix={
-          <div className='flex shrink-0 items-center gap-0.5'>
+          <div className='flex shrink-0 items-center gap-1'>
             {turn && (
               <Tooltip title={expanded ? t('dock.collapse') : t('dock.expand')}>
                 <Button
@@ -384,6 +403,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
             {chatId && (
               <Dropdown
                 trigger={['click']}
+                visible={menuOpen}
+                onVisibleChange={setMenuOpen}
                 getPopupContainer={(trigger) => trigger.parentElement!}
                 overlay={
                   <Menu
@@ -399,7 +420,10 @@ export default function AiQueryDock(props: AiQueryDockProps) {
                         ),
                       },
                     ]}
-                    onClick={() => copyAiChatShareUrl(buildAiChatShareUrl(chatId), t('toolbar.share_copied'))}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      copyAiChatShareUrl(buildAiChatShareUrl(chatId), t('toolbar.share_copied'));
+                    }}
                   />
                 }
               >

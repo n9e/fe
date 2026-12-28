@@ -125,7 +125,7 @@ const en_US = {
     },
   },
   input_request: {
-    title: 'It needs to check something first',
+    title: 'Quick question first',
   },
   page_action: {
     title: 'Page action',
@@ -137,6 +137,7 @@ const en_US = {
     running: 'Running',
     done_count: 'Results: {{count}}',
     done_empty: 'No data',
+    time_range: 'Time range',
   },
   dock: {
     placeholder_draft: 'Draft the next message; send when this finishes',
@@ -182,11 +183,11 @@ const en_US = {
     close: 'Close',
     expand: 'Show',
     collapse: 'Hide',
-    idle: 'Nothing yet',
+    idle: 'Ready',
     understanding: 'Generating query',
     stopped: 'Stopped',
     failed: 'Query failed',
-    asked: 'More information needed',
+    asked: 'Waiting for your reply',
     replied: 'Replied',
     applying: 'Filling in query',
     querying: 'Running query',
@@ -205,10 +206,10 @@ const en_US = {
     placeholder_first: 'Describe the query you want, e.g. "CPU usage per host"',
     placeholder_first_sql: 'Describe the query you want, e.g. "rows per minute over the last hour"',
     placeholder_follow_up: 'Keep going…',
-    placeholder_answer: 'Answer it…',
+    placeholder_answer: 'Type your reply…',
     reviewing: 'Reviewing results',
     view_reply: 'Read reply',
-    changed_touched: 'You edited the query; assistant stopped',
+    changed_touched: 'You changed the page; assistant stopped',
     reply_failed: 'Query ran; reply failed',
   },
   empty: {

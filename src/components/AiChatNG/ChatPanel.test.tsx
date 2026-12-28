@@ -638,10 +638,10 @@ describe('ChatPanel turn cancellation and completion', () => {
     render(<ChatPanel variant='slim' queryPageFrom={{ url: '/metric/explorer' }} placeholder='Group by env instead' suggestion='Group by env instead' />);
     const box = screen.getByRole('textbox') as HTMLTextAreaElement;
     expect(box).toHaveClass('placeholder:text-primary');
-    fireEvent.mouseDown(screen.getByRole('button', { name: /Tab/ }));
+    fireEvent.click(screen.getByRole('button', { name: /key_fill/ }));
     expect(box.value).toBe('Group by env instead');
     expect(box).toHaveClass('placeholder:text-placeholder');
-    expect(screen.queryByRole('button', { name: /Tab/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /key_fill/ })).toBeNull();
   });
 });
 

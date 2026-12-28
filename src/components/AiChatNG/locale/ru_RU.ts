@@ -137,6 +137,7 @@ const ru_RU = {
     running: 'Выполняется',
     done_count: 'Результатов: {{count}}',
     done_empty: 'Нет данных',
+    time_range: 'Период',
   },
   dock: {
     placeholder_draft: 'Напишите следующий запрос и отправьте после завершения',
@@ -200,7 +201,7 @@ const ru_RU = {
     placeholder_answer: 'Ответьте…',
     reviewing: 'Проверка результата',
     view_reply: 'Читать ответ',
-    changed_touched: 'Запрос изменён вами, ассистент остановлен',
+    changed_touched: 'Вы изменили страницу, ассистент остановлен',
     reply_failed: 'Запрос выполнен, ответ не получен',
   },
   empty: {

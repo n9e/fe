@@ -185,10 +185,10 @@
   }
 
   /* Short states shrink to their content; long ones stop at
-     18em, then ellipsize and expose the full text in their title. */
+     22em, then ellipsize and expose the full text in their title. */
   .ai-query-dock-status-copy {
     width: auto;
-    max-width: 18em;
+    max-width: 22em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -219,6 +219,16 @@
     > button,
     > .ant-tooltip-open {
       flex-shrink: 0;
+    }
+
+    /* The span antd puts round a disabled button: no text line of its own, or the icon sits high. */
+    > .ant-tooltip-disabled-compatible-wrapper {
+      flex-shrink: 0;
+      line-height: 0;
+
+      > button {
+        vertical-align: top;
+      }
     }
   }
 
@@ -260,8 +270,18 @@
       bottom: -1px;
     }
 
+    .ai-query-dock-status-copy {
+      max-width: none;
+    }
+
+    /* The key alone says it; its label is still there for a screen reader. */
+    .ai-query-dock-suggestion-key span {
+      display: none;
+    }
+
     .ai-query-dock-composer {
       flex-basis: 100%;
+      gap: 4px;
       padding-left: 0;
       border-left: 0;
       margin-top: 0;

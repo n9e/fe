@@ -135,7 +135,8 @@ const ko_KR = {
     "declined": "적용되지 않음",
     "running": "실행 중",
     "done_count": "결과 {{count}}건",
-    "done_empty": "데이터 없음"
+    "done_empty": "데이터 없음",
+    "time_range": "시간 범위"
   },
   "dock": {
     "placeholder_draft": "다음 메시지를 작성하고 완료 후 전송하세요",
@@ -199,7 +200,7 @@ const ko_KR = {
     "placeholder_answer": "답변 입력…",
     "reviewing": "결과 확인 중",
     "view_reply": "답변 보기",
-    "changed_touched": "쿼리를 수정하여 어시스턴트가 중지됨",
+    "changed_touched": "페이지를 변경하여 어시스턴트가 중지됨",
     "reply_failed": "쿼리 완료, 답변 생성 실패"
   },
   "empty": {

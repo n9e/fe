@@ -135,7 +135,8 @@ const es_ES = {
     "declined": "Sin aplicar",
     "running": "En ejecución",
     "done_count": "Resultados: {{count}}",
-    "done_empty": "Sin datos"
+    "done_empty": "Sin datos",
+    "time_range": "Intervalo"
   },
   "dock": {
     "placeholder_draft": "Escribe el siguiente mensaje y envíalo al terminar",
@@ -199,7 +200,7 @@ const es_ES = {
     "placeholder_answer": "Responde…",
     "reviewing": "Revisando resultados",
     "view_reply": "Ver respuesta",
-    "changed_touched": "Editaste la consulta; el asistente se detuvo",
+    "changed_touched": "Cambiaste la página; el asistente se detuvo",
     "reply_failed": "Consulta lista; falló la respuesta"
   },
   "empty": {

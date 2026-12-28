@@ -438,3 +438,26 @@ it('displays the actual instant query time, advances with new queries, and prese
     clock.mockRestore();
   }
 });
+
+it('shows a window the assistant asked for on the graph, and undo returns to the table', async () => {
+  const controlRef: any = { current: null };
+  render(<PromGraph datasourceValue={1} promQL='up' defaultType='table' controlRef={controlRef} />);
+  await act(async () => requests[0].resolve(response('old')));
+  const before = controlRef.current.snapshot();
+  expect(controlRef.current.describeRun()).toMatchObject({ query_type: 'instant' });
+
+  act(() => controlRef.current.fill('sum(up)', { start: 'now-6h', end: 'now' }));
+  let run: Promise<any>;
+  act(() => {
+    run = controlRef.current.run();
+  });
+  // One request, from the view that is on screen now.
+  expect(getPromData).toHaveBeenCalledTimes(2);
+  expect((getPromData as jest.Mock).mock.calls[1][0]).toContain('query_range');
+  await act(async () => requests[1].resolve(response('new')));
+  await expect(run!).resolves.toMatchObject({ empty: false, count: 1 });
+  expect(controlRef.current.describeRun()).toEqual({ unit: 'series', query_type: 'range', time_range: { start: 'now-6h', end: 'now' } });
+
+  act(() => controlRef.current.restore(before));
+  expect(controlRef.current.snapshot()).toEqual(before);
+});

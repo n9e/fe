@@ -9,6 +9,7 @@ import ContentCard from './ContentCard';
 
 /** Arguments that steer the assistant's own interface; the user already sees their effect. */
 const INTERNAL_ARGS = ['follow_up'];
+const ARG_LABELS: Record<string, string> = { promql: 'PromQL', sql: 'SQL' };
 
 /**
  * The model asked the page to run one of the actions it declared.
@@ -50,13 +51,14 @@ function argText(value: unknown): string {
 }
 
 function Args({ args }: { args?: Record<string, unknown> }) {
+  const { t } = useTranslation(NAME_SPACE);
   const entries = Object.entries(args ?? {}).filter(([key, value]) => value != null && value !== '' && !INTERNAL_ARGS.includes(key));
   if (!entries.length) return null;
   return (
     <dl className='m-0 space-y-1'>
       {entries.map(([key, value]) => (
         <div key={key} className='flex gap-2 text-sm'>
-          <dt className='shrink-0 font-normal text-hint'>{key}</dt>
+          <dt className='shrink-0 font-normal text-hint'>{key === 'time_range' ? t('page_action.time_range') : ARG_LABELS[key] ?? key}</dt>
           <dd className='m-0 min-w-0 break-all font-mono text-main'>{argText(value)}</dd>
         </div>
       ))}
@@ -84,8 +86,8 @@ function Outcome({ outcome }: { outcome: ActionResponse }) {
     // Ran, but found nothing: not a failure, and not the green tick of a query that delivered.
     if (result?.empty) {
       return (
-        <span className='text-warning'>
-          <MinusCircleOutlined className='mr-1' />
+        <span className='text-main'>
+          <MinusCircleOutlined className='mr-1 text-warning' />
           {t('page_action.done_empty')}
         </span>
       );
@@ -98,7 +100,7 @@ function Outcome({ outcome }: { outcome: ActionResponse }) {
     );
   }
   if (outcome.status === 'declined') {
-    return <span className='text-warning'>{outcome.message || t('page_action.declined')}</span>;
+    return <span className='text-hint'>{outcome.message || t('page_action.declined')}</span>;
   }
   const message = outcome.message?.replace(/^The action failed:\s*/i, '');
   return (

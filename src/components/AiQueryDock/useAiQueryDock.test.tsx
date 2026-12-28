@@ -15,7 +15,8 @@ type Snapshot = QueryDockSnapshot & { range?: IRawTimeRange };
 jest.mock('@/components/AiChatNG/constants', () => ({ NAME_SPACE: 'ai' }));
 jest.mock('@/components/TimeRangePicker', () => ({ timeRangeUnix: () => ({ start: 100, end: 200 }) }));
 jest.mock('@/components/AiChatNG/recommend', () => ({
-  buildPageFrom: (options: { param?: Record<string, unknown> }) => ({ url: '/page', param: options.param }),
+  getCurrentPageUrl: () => '/page?data_source_id=12&prom_ql=old&start=1&end=2&mode=graph',
+  buildPageFrom: (options: { url: string; param?: Record<string, unknown> }) => ({ url: options.url, param: options.param }),
 }));
 let dockProps: AiQueryDockProps | undefined;
 jest.mock('./index', () => ({
@@ -90,7 +91,7 @@ describe('useAiQueryDock', () => {
     render(<Host pageParams={() => ({ query_parameters: { table: 'access_log' } })} />);
     const pageFrom = dockProps!.pageFrom as () => unknown;
     expect(pageFrom()).toEqual({
-      url: '/page',
+      url: '/page?mode=graph',
       param: { datasource_type: 'prometheus', datasource_id: 7, promql: 'up', start: '100', end: '200', query_parameters: { table: 'access_log' } },
     });
   });

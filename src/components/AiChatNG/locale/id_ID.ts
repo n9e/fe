@@ -135,7 +135,8 @@ const id_ID = {
     "declined": "Belum diterapkan",
     "running": "Berjalan",
     "done_count": "Hasil: {{count}}",
-    "done_empty": "Tidak ada data"
+    "done_empty": "Tidak ada data",
+    "time_range": "Rentang waktu"
   },
   "dock": {
     "placeholder_draft": "Tulis pesan berikutnya, kirim setelah selesai",
@@ -199,7 +200,7 @@ const id_ID = {
     "placeholder_answer": "Jawab…",
     "reviewing": "Memeriksa hasil",
     "view_reply": "Lihat jawaban",
-    "changed_touched": "Kueri Anda ubah; asisten berhenti",
+    "changed_touched": "Halaman Anda ubah; asisten berhenti",
     "reply_failed": "Kueri selesai; jawaban gagal"
   },
   "empty": {

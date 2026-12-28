@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import _ from 'lodash';
+import queryString from 'query-string';
 
 import { timeRangeUnix } from '@/components/TimeRangePicker';
 import type { IRawTimeRange } from '@/components/TimeRangePicker';
-import { buildPageFrom } from '@/components/AiChatNG/recommend';
+import { buildPageFrom, getCurrentPageUrl } from '@/components/AiChatNG/recommend';
 import { NAME_SPACE } from '@/components/AiChatNG/constants';
 import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
 import AiQueryDock from './index';
@@ -29,6 +31,9 @@ export interface AiQueryDockAdapter {
   /** i18n key of the placeholder before the first message; the metrics wording when left out. */
   placeholder?: string;
 }
+
+/** Address parameters the panel's own state stands in for. */
+const PANEL_PARAMS = ['data_source_id', 'data_source_name', 'prom_ql', 'query', 'start', 'end'];
 
 type DockSnapshot = QueryDockSnapshot & { range?: IRawTimeRange };
 
@@ -79,7 +84,12 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
     const { adapter: current, options: now } = latest.current;
     const snapshot = now.getControl()?.snapshot();
     const range = snapshot?.range?.start && snapshot.range.end ? timeRangeUnix(snapshot.range) : undefined;
+    // A deep link names the panel it opened, not the one on screen now, and the
+    // backend lets the address win: what the panel reports itself leaves the URL.
+    const [path, search] = getCurrentPageUrl().split('?');
+    const query = queryString.stringify(_.omit(queryString.parse(search ?? ''), PANEL_PARAMS));
     return buildPageFrom({
+      url: query ? `${path}?${query}` : path,
       param: {
         datasource_type: current.datasourceType,
         datasource_id: now.datasourceValue,

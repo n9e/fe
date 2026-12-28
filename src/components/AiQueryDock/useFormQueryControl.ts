@@ -134,6 +134,7 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
           throw new Error('The page rejected the query form');
         });
       },
+      describeRun: () => ({ unit: 'rows', time_range: read(latest.current.paths().range) }),
       restore: (snapshot) => {
         pending.abort();
         lastFilledRef.current = snapshot.query;

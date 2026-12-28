@@ -207,6 +207,10 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
 
   // Stopping is the user's own doing: what was done so far stays, under a quiet note.
   const stopped = message.err_code === -2;
+  const lastItem = message.response?.[message.response.length - 1];
+  const lastState =
+    lastItem?.content_type === EAiChatContentType.PageAction ? pageActionStates?.[(lastItem.param as IAiChatPageActionRequest | undefined)?.call_id ?? ''] : undefined;
+  const endsInDeclinedAction = typeof lastState === 'object' && lastState.status === 'declined';
 
   if (message.err_code && message.err_code !== 0 && !stopped) {
     if (message.err_code === 409) {
@@ -315,7 +319,8 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
         }
       })}
 
-      {stopped && <StoppedNote />}
+      {/* An action card cut short already says it was stopped. */}
+      {stopped && !endsInDeclinedAction && <StoppedNote />}
 
       {!!message.recommend_action?.length && (
         <div className='flex flex-wrap gap-2'>

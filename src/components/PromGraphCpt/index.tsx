@@ -88,6 +88,7 @@ export interface PromGraphSnapshot extends QueryDockSnapshot {
   submitted?: string;
   range: IRawTimeRange;
   timestamp?: number;
+  view?: 'table' | 'graph';
 }
 
 export type PromGraphControl = QueryDockControl<PromGraphSnapshot>;
@@ -148,6 +149,8 @@ export default function index(props: IProps) {
   const [minStep, setMinStep] = useState<number>(); // for graph
   const [maxDataPoints, setMaxDataPoints] = useState<number>(); // for graph
   const rangeRef = useRef(range);
+  const tabActiveKeyRef = useRef(tabActiveKey);
+  tabActiveKeyRef.current = tabActiveKey;
   const timestampRef = useRef(timestamp);
   const submittedRef = useRef(submitted);
   const revisionRef = useRef(0);
@@ -253,14 +256,24 @@ export default function index(props: IProps) {
   useLayoutEffect(() => {
     if (!controlRef) return;
     controlRef.current = {
-      snapshot: () => ({ query: valueRef.current || '', submitted: submittedRef.current, range: _.cloneDeep(rangeRef.current), timestamp: timestampRef.current }),
+      snapshot: () => ({
+        query: valueRef.current || '',
+        submitted: submittedRef.current,
+        range: _.cloneDeep(rangeRef.current),
+        timestamp: timestampRef.current,
+        view: tabActiveKey,
+      }),
       revision: () => revisionRef.current,
       fill: (next, nextRange) => {
         pending.abort();
         setQueryPaused(true);
         if (next !== valueRef.current) modelResetTokenRef.current += 1;
         change(next);
-        if (nextRange) updateRange(nextRange);
+        if (nextRange) {
+          updateRange(nextRange);
+          // The table is one instant; a window only shows on the graph.
+          setTabActiveKey('graph');
+        }
       },
       run: ({ signal } = {}) => {
         if (!valueRef.current?.trim() || !datasourceValue) return Promise.reject(new Error('A query and data source are required'));
@@ -271,6 +284,10 @@ export default function index(props: IProps) {
         submit();
         return result;
       },
+      describeRun: () =>
+        tabActiveKeyRef.current === 'graph'
+          ? { unit: 'series', query_type: 'range', time_range: rangeRef.current }
+          : { unit: 'series', query_type: 'instant', note: 'Evaluated at one instant; the panel time range did not apply.' },
       restore: (snapshot) => {
         pending.clear();
         setErrorContent('');
@@ -280,6 +297,7 @@ export default function index(props: IProps) {
         updateSubmitted(snapshot.submitted);
         updateRange(_.cloneDeep(snapshot.range));
         updateTimestamp(snapshot.timestamp);
+        if (snapshot.view) setTabActiveKey(snapshot.view);
         setRefreshFlag(_.uniqueId('refreshFlag_'));
       },
       // The box itself, not the whole row: the ring should not swallow the buttons or the dock.
@@ -412,6 +430,7 @@ export default function index(props: IProps) {
           type='card'
           tabBarExtraContent={queryStats && <QueryStatsView {...queryStats} />}
         >
+          {/* A view being switched away from lingers for the animation; the run is the active one's to answer. */}
           <TabPane tab={t('tab_table')} key='table'>
             <Table
               url={url}
@@ -433,8 +452,8 @@ export default function index(props: IProps) {
               showExportButton={showExportButton}
               seriesFilterText={seriesFilterText}
               onSeriesFilterTextChange={setSeriesFilterText}
-              queryRequest={pending.queryRequest}
-              queryPaused={queryPaused}
+              queryRequest={tabActiveKey === 'table' ? pending.queryRequest : undefined}
+              queryPaused={queryPaused || tabActiveKey !== 'table'}
               onQueryRequest={handleQueryRequest}
             />
           </TabPane>
@@ -479,8 +498,8 @@ export default function index(props: IProps) {
                 onQueryContextChange={invalidate}
                 seriesFilterText={seriesFilterText}
                 onSeriesFilterTextChange={setSeriesFilterText}
-                queryRequest={pending.queryRequest}
-                queryPaused={queryPaused}
+                queryRequest={tabActiveKey === 'graph' ? pending.queryRequest : undefined}
+                queryPaused={queryPaused || tabActiveKey !== 'graph'}
                 onQueryRequest={handleQueryRequest}
               />
             </Panel>

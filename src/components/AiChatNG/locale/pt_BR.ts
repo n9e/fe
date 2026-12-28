@@ -135,7 +135,8 @@ const pt_BR = {
     "declined": "Não aplicado",
     "running": "Em execução",
     "done_count": "Resultados: {{count}}",
-    "done_empty": "Sem dados"
+    "done_empty": "Sem dados",
+    "time_range": "Período"
   },
   "dock": {
     "placeholder_draft": "Escreva a próxima mensagem e envie ao concluir",
@@ -199,7 +200,7 @@ const pt_BR = {
     "placeholder_answer": "Responda…",
     "reviewing": "Analisando resultados",
     "view_reply": "Ver resposta",
-    "changed_touched": "Você editou a consulta; o assistente parou",
+    "changed_touched": "Você alterou a página; o assistente parou",
     "reply_failed": "Consulta concluída; resposta falhou"
   },
   "empty": {

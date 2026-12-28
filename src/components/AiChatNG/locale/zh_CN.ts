@@ -125,7 +125,7 @@ const zh_CN = {
     },
   },
   input_request: {
-    title: '它想先确认一下',
+    title: '需要你先确认',
   },
   page_action: {
     title: '页面操作',
@@ -137,6 +137,7 @@ const zh_CN = {
     running: '执行中',
     done_count: '返回 {{count}} 条结果',
     done_empty: '没有查到数据',
+    time_range: '时间范围',
   },
   dock: {
     placeholder_draft: '可先写下一条，完成后发送',
@@ -182,11 +183,11 @@ const zh_CN = {
     close: '关闭',
     expand: '展开',
     collapse: '收起',
-    idle: '还没开始',
+    idle: '等待提问',
     understanding: '正在生成查询',
     stopped: '已停止',
     failed: '查询失败',
-    asked: '需要补充',
+    asked: '等你回复',
     replied: '已回复',
     applying: '正在填入查询',
     querying: '正在查询',
@@ -205,10 +206,10 @@ const zh_CN = {
     placeholder_first: '描述你要的查询，比如「每台主机的 CPU 使用率」',
     placeholder_first_sql: '描述你要的查询，比如「最近一小时每分钟的记录数」',
     placeholder_follow_up: '继续调整…',
-    placeholder_answer: '回答它…',
+    placeholder_answer: '输入你的回复…',
     reviewing: '正在查看结果',
     view_reply: '看说明',
-    changed_touched: '你已修改查询，助手停下了',
+    changed_touched: '你已调整页面，助手停下了',
     reply_failed: '查询已完成，说明未生成',
   },
   empty: {

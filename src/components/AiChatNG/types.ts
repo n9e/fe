@@ -252,7 +252,8 @@ export interface IAiChatProps {
   inputSuffix?: React.ReactNode;
   /** Fires as a turn starts, progresses and ends. A turn spans every request it takes: page results go back to the model without ending it. */
   onTurn?: (turn: IAiChatTurn) => void;
-  prepareTurn?: () => IAiChatTurnScope | undefined;
+  /** Called as a turn starts; `stop` ends that turn the way the stop button does, and nothing once it is over. */
+  prepareTurn?: (stop: () => void) => IAiChatTurnScope | undefined;
   /** Attach what the page can do to every message, for an entry opened to operate this page. Otherwise the model looks at the page only when it needs to. */
   attachPageActions?: boolean;
   onConversationInteract?: () => void;

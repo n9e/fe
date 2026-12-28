@@ -137,6 +137,7 @@ const ja_JP = {
     running: '実行中',
     done_count: '結果 {{count}} 件',
     done_empty: 'データなし',
+    time_range: '期間',
   },
   dock: {
     placeholder_draft: '次のメッセージを入力し、完了後に送信',
@@ -200,7 +201,7 @@ const ja_JP = {
     placeholder_answer: '回答を入力…',
     reviewing: '結果を確認中',
     view_reply: '回答を見る',
-    changed_touched: 'クエリが編集されたため停止しました',
+    changed_touched: 'ページが変更されたため停止しました',
     reply_failed: 'クエリ完了、回答は生成できず',
   },
   empty: {

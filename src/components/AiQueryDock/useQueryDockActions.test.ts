@@ -171,7 +171,7 @@ it('checks context again after the cursor moves', async () => {
 it('stopping before fill prevents every mutation', async () => {
   const { scope, box, result } = setup();
   (feedback.moveCursor as jest.Mock).mockImplementation(async () => {
-    runtimeAbort.abort();
+    scope.cancel();
   });
   await act(async () => {
     await scope.executePageAction(request);
@@ -334,4 +334,66 @@ it('leaves the new conversation blank while the query of the old one is still se
     await outcome;
   });
   expect(result.current.progress).toEqual({ phase: 'idle' });
+});
+
+it('lets the assistant try another statement after one ran out of time', async () => {
+  const { result, scope, box } = setup();
+  runtimeFailureStatus = 'timeout';
+  box.run.mockImplementationOnce(({ signal }: { signal: AbortSignal }) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))));
+  await act(async () => {
+    const slow = scope.executePageAction(request);
+    await Promise.resolve();
+    await Promise.resolve();
+    runtimeAbort.abort();
+    expect(await slow).toMatchObject({ ok: false, status: 'timeout', guidance: expect.stringContaining('corrected statement') });
+  });
+  expect(result.current.progress).toMatchObject({ phase: 'failed', message: expect.stringContaining('timeout') });
+
+  runtimeAbort = new AbortController();
+  await act(async () => {
+    expect(await scope.executePageAction({ ...request, call_id: 'call-2', args: { promql: 'up{job="a"}' } })).toMatchObject({ ok: true });
+  });
+  expect(result.current.progress.phase).toBe('success');
+});
+it('asks for a corrected statement when the query was refused', async () => {
+  const { scope, box } = setup();
+  box.run.mockRejectedValue(new Error('parse error'));
+  await act(async () => {
+    expect(await scope.executePageAction(request)).toMatchObject({
+      status: 'failed',
+      message: expect.stringContaining('parse error'),
+      guidance: expect.stringContaining('corrected statement'),
+    });
+  });
+});
+it('ends the turn when the user rewrites the statement, not when they look around', async () => {
+  const { result, box, snapshot } = setup();
+  const stop = jest.fn();
+  let scope!: ReturnType<typeof result.current.prepareTurn>;
+  act(() => {
+    scope = result.current.prepareTurn(stop);
+  });
+  box.fill.mockImplementation((query: string) => {
+    snapshot.query = query;
+  });
+  await act(async () => {
+    await scope.executePageAction(request);
+  });
+  await act(async () => result.current.invalidateUndo());
+  expect(stop).not.toHaveBeenCalled();
+  expect(result.current.progress.phase).toBe('success');
+
+  await act(async () => {
+    result.current.invalidateUndo();
+    snapshot.query = 'up{job="mine"}';
+  });
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(result.current.progress).toEqual({ phase: 'changed', stage: 'queried' });
+});
+it('tells the model how the query was run', async () => {
+  const { scope, box } = setup();
+  Object.assign(box, { describeRun: () => ({ unit: 'series', query_type: 'instant' }) });
+  await act(async () => {
+    expect(await scope.executePageAction(request)).toMatchObject({ result: { empty: false, unit: 'series', query_type: 'instant' } });
+  });
 });

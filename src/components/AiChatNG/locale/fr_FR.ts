@@ -135,7 +135,8 @@ const fr_FR = {
     "declined": "Non appliqué",
     "running": "En cours",
     "done_count": "Résultats : {{count}}",
-    "done_empty": "Aucune donnée"
+    "done_empty": "Aucune donnée",
+    "time_range": "Période"
   },
   "dock": {
     "placeholder_draft": "Rédigez le prochain message, puis envoyez-le une fois terminé",
@@ -199,7 +200,7 @@ const fr_FR = {
     "placeholder_answer": "Répondez…",
     "reviewing": "Lecture des résultats",
     "view_reply": "Lire la réponse",
-    "changed_touched": "Requête modifiée, assistant arrêté",
+    "changed_touched": "Page modifiée, assistant arrêté",
     "reply_failed": "Requête exécutée, réponse échouée"
   },
   "empty": {
