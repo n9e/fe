@@ -14,6 +14,7 @@ function processAggregations(aggregations: any[], seriesList: any[], metric: { [
   const metricObj = _.cloneDeep(metric);
   for (aggId in aggregations) {
     const buckets = aggregations[aggId].buckets;
+    if (!buckets) continue; // A terms bucket can also contain a scalar metric used only for sorting.
     if (aggId === 'date') {
       const subAggs = _.omit(buckets[0], ['key', 'key_as_string', 'doc_count']);
       if (hasCountFunc(target)) {

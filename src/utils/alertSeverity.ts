@@ -62,6 +62,15 @@ export function setAlertSeverityNames(names: AlertSeverityNames | undefined) {
   });
 }
 
+const incidentNames = { 1: 'Critical', 2: 'Warning', 3: 'Info' } as const;
+
+export function getCompactAlertSeverityName(severity: AlertSeverity, language = i18next.language): string {
+  const custom = getConfiguredName(configuredNames, language, severity);
+  if (custom) return custom;
+  const name = incidentNames[severity];
+  return language.startsWith('zh') || language.startsWith('ja') ? `S${severity}（${name}）` : `S${severity} (${name})`;
+}
+
 export function getAlertSeverityByIncidentName(value: string | undefined): AlertSeverity | undefined {
-  return value === 'Critical' ? 1 : value === 'Warning' ? 2 : value === 'Info' ? 3 : undefined;
+  return severities.find((level) => incidentNames[level] === value);
 }

@@ -154,12 +154,12 @@ export default function index(props: IProps) {
                                     <Row gutter={10}>
                                       <Col span={12}>
                                         <Form.Item noStyle {...restField} name={[name, 'match', 'from']}>
-                                          <InputNumber placeholder='from' />
+                                          <InputNumber placeholder={t('panel.options.valueMappings.from')} />
                                         </Form.Item>
                                       </Col>
                                       <Col span={12}>
                                         <Form.Item noStyle {...restField} name={[name, 'match', 'to']}>
-                                          <InputNumber placeholder='to' />
+                                          <InputNumber placeholder={t('panel.options.valueMappings.to')} />
                                         </Form.Item>
                                       </Col>
                                     </Row>
@@ -169,8 +169,8 @@ export default function index(props: IProps) {
                                   return (
                                     <Form.Item noStyle {...restField} name={[name, 'match', 'specialValue']}>
                                       <Select style={{ width: '100%' }}>
-                                        <Select.Option value='null'>Null</Select.Option>
-                                        <Select.Option value='empty'>Empty string</Select.Option>
+                                        <Select.Option value='null'>{t('panel.options.valueMappings.nullValue')}</Select.Option>
+                                        <Select.Option value='empty'>{t('panel.options.valueMappings.emptyString')}</Select.Option>
                                       </Select>
                                     </Form.Item>
                                   );

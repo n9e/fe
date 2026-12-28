@@ -58,7 +58,8 @@ function index(props: IProps) {
   const { panelWidth, datasourceValue, id, time, setRange, timezone, setTimezone, isPreview } = props;
   const values = _.cloneDeep(props.values);
   const containerEleRef = useRef<HTMLDivElement>(null);
-  const [inViewPort] = useInViewport(containerEleRef);
+  const [containerInViewport] = useInViewport(containerEleRef);
+  const inViewPort = isPreview || containerInViewport;
   const [inspect, setInspect] = useState(false);
   const [viewModalVisible, setViewModalVisible] = useState(false);
   const viewModalContainerRef = useRef<HTMLDivElement>(null);
@@ -68,7 +69,7 @@ function index(props: IProps) {
     id,
     time,
     targets: values.targets,
-    inViewPort: isPreview || inViewPort,
+    inViewPort,
     datasourceCate: values.datasourceCate || 'prometheus',
     datasourceValue: values.datasourceValue || datasourceValue,
     spanNulls: values.custom?.spanNulls as boolean | undefined,
@@ -86,6 +87,7 @@ function index(props: IProps) {
       <Main
         {..._.omit(props)}
         controllersVisible
+        inViewPort={inViewPort}
         queryResult={queryResult}
         containerEleRef={containerEleRef}
         time={time}
@@ -135,6 +137,7 @@ function index(props: IProps) {
             {..._.omit(props)}
             isPreview
             controllersVisible={false}
+            inViewPort={inViewPort}
             queryResult={queryResult}
             containerEleRef={containerEleRef}
             time={time}

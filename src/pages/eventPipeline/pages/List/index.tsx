@@ -383,7 +383,7 @@ export default function List({ embedded = false }: ListProps) {
               tooltip: item.disabled === false ? t('common:delete_disable_first') : undefined,
               onClick: () => {
                 Modal.confirm({
-                  title: t('common:confirm.delete'),
+                  title: t('common:confirm.delete_with_name', { name: item.name?.trim() || `#${item.id}` }),
                   onOk: () => {
                     deleteItems([item.id]).then(() => {
                       featchData();

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
+import i18next from 'i18next';
 import { BrowserRouter as Router } from 'react-router-dom';
 import _ from 'lodash';
 import { ConfigProvider } from 'antd';
@@ -38,7 +39,9 @@ export default function ModalHOC<T>(Component: React.FC<T & ModalWrapProps>) {
       }
     }
 
-    const language = config.language ? config.language : window.localStorage.getItem('language') || 'zh_CN';
+    // i18next is the source of truth: localStorage is only written after a manual switch,
+    // so a first-time visitor whose language came from the browser has nothing stored there.
+    const language = config.language || i18next.language;
     // commonState 是给这棵树补 Provider 用的，不往业务组件的 props 里塞
     const { commonState, ...componentProps } = config;
 

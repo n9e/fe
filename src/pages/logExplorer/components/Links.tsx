@@ -7,6 +7,7 @@ import { basePrefix } from '@/App';
 import { addAppBasePrefix, getAppBaseUrl } from '@/utils/appUrl';
 import { ILogExtract, ILogURL, ILogMappingParams, LinkContext } from '@/pages/log/IndexPatterns/types';
 import { IRawTimeRange, parseRange } from '@/components/TimeRangePicker';
+import replaceLinkVariables from '@/pages/explorer/utils/replaceLinkVariables';
 const utcTimeFormat = 'YYYY-MM-DDTHH:mm:ss.SSS[Z]';
 
 const formatTimeValue = (value: number, timeFormat: string | null): string | number => {
@@ -60,7 +61,6 @@ export function replaceVarAndGenerateLink(link: string, rawValue: object, regExt
       console.log(e);
     }
   }
-  const unReplaceKeyReg = /\$\{(.+?)\}/g;
   const valueWithExtract = _.cloneDeep(rawValue);
   regExtractArr?.forEach((i) => {
     const { field, newField, reg } = i;
@@ -71,16 +71,7 @@ export function replaceVarAndGenerateLink(link: string, rawValue: object, regExt
       valueWithExtract[newField] = arr[1];
     }
   });
-  reallink = reallink.replace(unReplaceKeyReg, function (a, b) {
-    const wholeWord = valueWithExtract[b];
-    return wholeWord || _.get(valueWithExtract, b.split('.'));
-  });
-  const unReplaceKeyRegNew = /\$(.+?)(?=&|$)/gm;
-  reallink = reallink.replace(unReplaceKeyRegNew, function (a, b) {
-    const wholeWord = valueWithExtract[b];
-    return wholeWord || _.get(valueWithExtract, b.split('.'));
-  });
-  return reallink;
+  return replaceLinkVariables(reallink, valueWithExtract);
 }
 
 export const handleNav = (link: string, rawValue: object, query: { start: number; end: number }, regExtractArr?: ILogExtract[], mappingParamsArr?: ILogMappingParams[]) => {
@@ -155,7 +146,6 @@ export const handleNav = (link: string, rawValue: object, query: { start: number
       console.log(e);
     }
   }
-  const unReplaceKeyReg = /\$\{(.+?)\}/g;
   const valueWithExtract = _.cloneDeep(rawValue);
   // 把extractArr中的field merge到了rawValue中
   regExtractArr?.forEach((i) => {
@@ -167,18 +157,8 @@ export const handleNav = (link: string, rawValue: object, query: { start: number
       valueWithExtract[newField] = arr[1];
     }
   });
-  // 第一次替换：${fieldName} 格式
-  reallink = reallink.replace(unReplaceKeyReg, function (a, b) {
-    const wholeWord = valueWithExtract[b];
-    return wholeWord || _.get(valueWithExtract, b.split('.'));
-  });
-  // 第二次替换：$fieldName 格式，到 & 或结尾为止
-  const unReplaceKeyRegNew = /\$(.+?)(?=&|$)/gm;
-  reallink = reallink.replace(unReplaceKeyRegNew, function (a, b) {
-    const wholeWord = valueWithExtract[b];
-    return wholeWord || _.get(valueWithExtract, b.split('.'));
-  });
-  window.open(addAppBasePrefix(reallink.replace(unReplaceKeyRegNew, ''), basePrefix), '_blank');
+  reallink = replaceLinkVariables(reallink, valueWithExtract);
+  window.open(addAppBasePrefix(reallink, basePrefix), '_blank');
 };
 
 interface IProps {

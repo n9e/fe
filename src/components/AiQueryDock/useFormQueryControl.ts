@@ -30,6 +30,7 @@ export interface FormQueryControlOptions {
   datasourceValue?: number;
   /** Read at every call, so a panel whose statement field depends on its mode can say so. */
   paths: () => FormQueryPaths;
+  guardFill?: QueryDockControl['guardFill'];
   /** More to write when the assistant fills, e.g. forcing the view that can report rows. */
   fillExtras?: () => Record<string, unknown> | undefined;
   /** Refuse a run with a reason for the assistant, before anything is sent. */
@@ -102,6 +103,7 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
         ) as FormQuerySnapshot;
       },
       revision: () => revisionRef.current,
+      guardFill: latest.current.guardFill,
       fill: (statement, range, settings) => {
         pending.abort();
         lastFilledRef.current = statement;

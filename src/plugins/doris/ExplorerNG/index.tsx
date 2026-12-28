@@ -119,6 +119,7 @@ export default function index(props: Props) {
   };
 
   const handleSetDefaultSearchField = (index?: string) => {
+    invalidate();
     form.setFieldsValue({
       query: {
         defaultSearchField: index,

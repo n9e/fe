@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import { Drawer, Table, Tag, Space, Tooltip, Empty, Button, message, Alert, Typography } from 'antd';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { DownOutlined, InfoCircleOutlined, RightOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import moment from 'moment';
 import { useTranslation } from 'react-i18next';
@@ -449,7 +449,24 @@ export default function EvalRecordsDrawer(props: Props) {
         pagination={{ pageSize: 30, showSizeChanger: false, showTotal: (total) => t('common:table.total', { total }) }}
         expandable={{
           expandedRowRender: (record) => <RecordDetail record={record} t={t} />,
-          rowExpandable: () => true,
+          expandIcon: ({ expanded, onExpand, record }) => {
+            const action = t(expanded ? 'common:btn.collapse' : 'common:btn.expand');
+            return (
+              <Tooltip title={action}>
+                <Button
+                  type='text'
+                  size='small'
+                  aria-label={action}
+                  aria-expanded={expanded}
+                  icon={expanded ? <DownOutlined /> : <RightOutlined />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onExpand(record, e);
+                  }}
+                />
+              </Tooltip>
+            );
+          },
         }}
         locale={{
           emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span className='eval-records-empty-desc'>{t('eval_records.empty')}</span>} />,

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Button, Checkbox, Input, Dropdown } from 'antd';
+import { Button, Checkbox, Input, Dropdown, Tooltip } from 'antd';
 import { HolderOutlined, SearchOutlined } from '@ant-design/icons';
 import { Settings2 } from 'lucide-react';
 import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -299,20 +299,23 @@ export default function TableColumnSelect(props: IProps) {
     return dropdownContent;
   }
 
+  const button = (
+    <Button
+      size={buttonSize}
+      className='inline-flex items-center justify-center'
+      icon={
+        <span className='anticon inline-flex items-center'>
+          <Settings2 size={14} />
+        </span>
+      }
+      aria-label={buttonText || t('displayColumns')}
+    >
+      {buttonText}
+    </Button>
+  );
   return (
     <Dropdown visible={open} onVisibleChange={setOpen} trigger={['click']} overlay={dropdownContent} placement='bottomRight' overlayClassName='table-column-select-overlay'>
-      <Button
-        size={buttonSize}
-        className='inline-flex items-center justify-center'
-        icon={
-          <span className='anticon inline-flex items-center'>
-            <Settings2 size={14} />
-          </span>
-        }
-        aria-label={buttonText || t('displayColumns')}
-      >
-        {buttonText}
-      </Button>
+      {buttonText ? button : <Tooltip title={t('displayColumns')}>{button}</Tooltip>}
     </Dropdown>
   );
 }

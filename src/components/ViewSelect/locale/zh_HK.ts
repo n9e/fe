@@ -1,4 +1,8 @@
 const zh_HK = {
+  public_groups_loading: '業務組正在載入，請稍後再選擇此視圖。',
+  public_groups_failed: '業務組載入失敗，請點擊列表重新整理按鈕後重試。',
+  invalid_view_filters: '視圖中的篩選條件格式有誤，未套用此視圖。',
+  rule_view_unavailable: '視圖中的業務組或資料來源已刪除或無權存取，未套用此視圖。',
   tip: '目前只支援 Prometheus、Doris 數據源的視圖功能',
   placeholder: '篩選視圖',
   save_new: '儲存為新視圖',

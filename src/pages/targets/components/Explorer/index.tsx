@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Drawer } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Record, buildLabelFilterAndExpression } from '@/pages/metricsBuiltin/services';
+import type { IRawTimeRange } from '@/components/TimeRangePicker';
 import { ExplorerIcon } from './constant';
 import Metrics from './Metrics';
 import ExplorerPanels from './ExplorerPanels';
@@ -11,6 +12,7 @@ interface Props {
   selectedIdents: string[];
   inline?: boolean;
   defaultDatasourceId?: number;
+  defaultRange?: IRawTimeRange;
 }
 
 export default function index(props: Props) {
@@ -25,7 +27,7 @@ export default function index(props: Props) {
         <Metrics setExplorerDrawerData={setExplorerDrawerData} selectedIdents={selectedIdents} inline={props.inline} />
       </div>
       <div className='n9e-hosts-explorer-metrics-main'>
-        <ExplorerPanels data={explorerDrawerData} defaultDatasourceId={props.defaultDatasourceId} />
+        <ExplorerPanels data={explorerDrawerData} defaultDatasourceId={props.defaultDatasourceId} defaultRange={props.defaultRange} singlePanel={props.inline} />
       </div>
     </div>
   );

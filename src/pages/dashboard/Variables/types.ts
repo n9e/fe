@@ -23,13 +23,16 @@ export interface IVariable<QueryType = JsonObject> {
     // @deprecated 目前只有 ES 用到，后面改用标准的 query
     // v5.14.3 新增 config 字段，用于存储一些非常规的配置
     index: string; // elasticsearch 源的索引配置
-    date_field: string; // elasticsearch 源的时间字段配置
+    date_field?: string; // 早期 ES 变量只保存索引，查询时默认使用 @timestamp
   };
   width?: number; // v9 新增，设置变量宽度
   value?: number | string | Array<string | number>; // 变量的值, datasource 变量可使用数字 ID
   hide?: boolean; // v6 新增，用于隐藏变量
   query?: QueryType; // v8 新增，用于规范各类数据的查询条件
 }
+
+/** Returns the runtime variables with synchronized references when the dashboard rewrites its config. */
+export type VariableRenameHandler = (oldName: string, newName: string, variables: IVariable[]) => IVariable[] | void;
 
 export interface VariableExecutionMeta {
   name: string;

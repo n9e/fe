@@ -172,7 +172,7 @@ export function FormNGDataProvider(props: { children: React.ReactNode; configure
       ),
     {
       ready: permissions.eventPipelines && workflowIdsNeedDetail.length > 0,
-      refreshDeps: [permissions.eventPipelines, JSON.stringify(workflowIdsNeedDetail)],
+      refreshDeps: [permissions.eventPipelines, workflowsReq.data, JSON.stringify(workflowIdsNeedDetail)],
     },
   );
 
@@ -199,7 +199,8 @@ export function FormNGDataProvider(props: { children: React.ReactNode; configure
     return mergeTeams(Array.isArray(loadedTeams) ? loadedTeams : [], configuredTeams);
   }, [teamList, configuredTeams]);
   const workflows = workflowsReq.data || [];
-  const workflowItems = _.filter(workflowItemsReq.data || [], Boolean) as WorkflowItem[];
+  // 详情只补齐列表里缺少的处理器，避免保存后缓存的旧详情盖过刚刷新的列表。
+  const workflowItems = (workflowItemsReq.data || []).filter((item): item is WorkflowItem => !!item && workflowIdsNeedDetail.includes(item.id));
   const serviceCals = serviceCalsReq.data || [];
   const webhooks = webhooksReq.data || [];
   const callbacks = callbacksReq.data || [];

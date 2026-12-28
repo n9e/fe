@@ -272,7 +272,7 @@ export default function List() {
                 tooltip: record.enable === true ? t('common:delete_disable_first') : undefined,
                 onClick: () => {
                   Modal.confirm({
-                    title: t('common:confirm.delete'),
+                    title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
                     onOk: () => {
                       deleteItems([record.id]).then(() => {
                         fetchData();

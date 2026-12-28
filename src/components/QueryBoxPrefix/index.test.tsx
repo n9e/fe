@@ -27,13 +27,18 @@ describe('with nothing attached', () => {
 });
 
 describe('with something attached', () => {
-  it('pins the prefix inside the box', () => {
+  it.each([
+    { firstRowHeight: undefined, height: 32 },
+    { firstRowHeight: 29.2, height: 29.2 },
+  ])('pins the prefix inside the box with a $height px first row', ({ firstRowHeight, height }) => {
     render(
-      <QueryBoxPrefix prefix={<button type='button'>ai</button>}>
+      <QueryBoxPrefix prefix={<button type='button'>ai</button>} firstRowHeight={firstRowHeight}>
         <textarea aria-label='box' />
       </QueryBoxPrefix>,
     );
-    expect(screen.getByRole('button', { name: 'ai' }).parentElement?.parentElement).toBe(screen.getByLabelText('box').parentElement);
+    const prefix = screen.getByRole('button', { name: 'ai' }).parentElement;
+    expect(prefix?.parentElement).toBe(screen.getByLabelText('box').parentElement);
+    expect(prefix).toHaveStyle({ height: `${height}px` });
   });
 
   it('puts the box in a column, marked when prefixed, with what hangs under it after the box', () => {

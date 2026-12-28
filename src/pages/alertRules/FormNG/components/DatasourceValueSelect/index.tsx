@@ -321,7 +321,7 @@ export default function index(props: IProps) {
                         >
                           <Space>
                             <WarningOutlined />
-                            <span>{t('invalid_datasource_tip_2')}</span>
+                            <span>{t('datasourceManage:form.unassociated_clusters')}</span>
                             <a
                               onClick={(e) => {
                                 e.preventDefault();

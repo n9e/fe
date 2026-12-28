@@ -63,8 +63,8 @@ export default function GraphStyles() {
         <div className='n9e-dashboard-editor-options-radio-row'>
           <Form.Item label={t('panel.custom.timeseries.drawStyle')} name={[...namePrefix, 'drawStyle']}>
             <Radio.Group buttonStyle='solid'>
-              <Radio.Button value='lines'>Lines</Radio.Button>
-              <Radio.Button value='bars'>Bars</Radio.Button>
+              <Radio.Button value='lines'>{t('panel.custom.timeseries.lines')}</Radio.Button>
+              <Radio.Button value='bars'>{t('panel.custom.timeseries.bars')}</Radio.Button>
             </Radio.Group>
           </Form.Item>
           <Form.Item noStyle shouldUpdate={(prevValues, curValues) => _.get(prevValues, [...namePrefix, 'drawStyle']) !== _.get(curValues, [...namePrefix, 'drawStyle'])}>
@@ -74,10 +74,14 @@ export default function GraphStyles() {
                 return (
                   <>
                     {drawStyle === 'lines' ? (
-                      <Form.Item label={t('panel.custom.timeseries.lineInterpolation')} name={[...namePrefix, 'lineInterpolation']}>
+                      <Form.Item
+                        label={t('panel.custom.timeseries.lineInterpolation')}
+                        tooltip={t('panel.custom.timeseries.lineInterpolation_tip')}
+                        name={[...namePrefix, 'lineInterpolation']}
+                      >
                         <Radio.Group buttonStyle='solid'>
-                          <Radio.Button value='linear'>Linear</Radio.Button>
-                          <Radio.Button value='smooth'>Smooth</Radio.Button>
+                          <Radio.Button value='linear'>{t('panel.custom.timeseries.straight')}</Radio.Button>
+                          <Radio.Button value='smooth'>{t('panel.custom.timeseries.smooth')}</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     ) : null}
@@ -87,7 +91,7 @@ export default function GraphStyles() {
               return null;
             }}
           </Form.Item>
-          <Form.Item label={t('panel.custom.timeseries.spanNulls')} name={[...namePrefix, 'spanNulls']} initialValue={false}>
+          <Form.Item label={t('panel.custom.timeseries.spanNulls')} tooltip={t('panel.custom.timeseries.spanNulls_tip')} name={[...namePrefix, 'spanNulls']} initialValue={false}>
             <Radio.Group buttonStyle='solid'>
               <Radio.Button value={true}>{t('panel.custom.timeseries.spanNulls_1')}</Radio.Button>
               <Radio.Button value={false}>{t('panel.custom.timeseries.spanNulls_0')}</Radio.Button>
@@ -104,7 +108,12 @@ export default function GraphStyles() {
             ];
             return (
               <>
-                <Form.Item label={t('panel.custom.timeseries.barAlignment')} name={[...namePrefix, 'barAlignment']} initialValue={0}>
+                <Form.Item
+                  label={t('panel.custom.timeseries.barAlignment')}
+                  tooltip={t('panel.custom.timeseries.barAlignment_tip')}
+                  name={[...namePrefix, 'barAlignment']}
+                  initialValue={0}
+                >
                   <Radio.Group buttonStyle='solid'>
                     {alignments.map(({ value, label }) => (
                       <Tooltip key={value} title={t(`panel.custom.timeseries.barAlignment_${label}`)}>
@@ -144,13 +153,13 @@ export default function GraphStyles() {
           <Slider min={0} max={1} step={0.01} marks={{ 0: '0', 1: '1' }} />
         </Form.Item>
         <div className='n9e-dashboard-editor-options-radio-row'>
-          <Form.Item label={t('panel.custom.timeseries.gradientMode')} name={[...namePrefix, 'gradientMode']}>
+          <Form.Item label={t('panel.custom.timeseries.gradientMode')} tooltip={t('panel.custom.timeseries.gradientMode_tip')} name={[...namePrefix, 'gradientMode']}>
             <Radio.Group buttonStyle='solid'>
               <Radio.Button value='opacity'>{t('panel.custom.timeseries.gradientMode_opacity')}</Radio.Button>
               <Radio.Button value='none'>{t('panel.custom.timeseries.gradientMode_none')}</Radio.Button>
             </Radio.Group>
           </Form.Item>
-          <Form.Item label={t('panel.custom.timeseries.stack')} name={[...namePrefix, 'stack']}>
+          <Form.Item label={t('panel.custom.timeseries.stack')} tooltip={t('panel.custom.timeseries.stack_tip')} name={[...namePrefix, 'stack']}>
             <Radio.Group buttonStyle='solid'>
               <Radio.Button value='normal'>{t('panel.custom.timeseries.stack_normal')}</Radio.Button>
               <Radio.Button value='off'>{t('panel.custom.timeseries.stack_off')}</Radio.Button>
@@ -165,7 +174,11 @@ export default function GraphStyles() {
               const scaleDistributionType = getFieldValue([...namePrefix, 'scaleDistribution', 'type']);
               return (
                 <div className='n9e-dashboard-editor-options-radio-row'>
-                  <Form.Item label='YAxis Scale' name={[...namePrefix, 'scaleDistribution', 'type']}>
+                  <Form.Item
+                    label={t('panel.custom.timeseries.yAxis.scale')}
+                    tooltip={t('panel.custom.timeseries.yAxis.scale_tip')}
+                    name={[...namePrefix, 'scaleDistribution', 'type']}
+                  >
                     <Radio.Group
                       buttonStyle='solid'
                       onChange={(e) => {
@@ -179,8 +192,8 @@ export default function GraphStyles() {
                         }
                       }}
                     >
-                      <Radio.Button value='linear'>Linear</Radio.Button>
-                      <Radio.Button value='log'>Logarithmic</Radio.Button>
+                      <Radio.Button value='linear'>{t('panel.custom.timeseries.yAxis.linear')}</Radio.Button>
+                      <Radio.Button value='log'>{t('panel.custom.timeseries.yAxis.log')}</Radio.Button>
                     </Radio.Group>
                   </Form.Item>
                   {scaleDistributionType === 'log' && (

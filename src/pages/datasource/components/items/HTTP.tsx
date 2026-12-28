@@ -1,79 +1,38 @@
 import React from 'react';
-import { Form, InputNumber, Row, Col, Space } from 'antd';
-import { PlusCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { Form, InputNumber } from 'antd';
+import type { FormItemProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import TrimInput from '@/components/TrimInput';
-
 import urlNoSpacesRule from '../../utils/urlNoSpacesRule';
+import { AddressCard, FormSection } from '../FormLayout';
 
-interface IProps {
-  urlExtra?: React.ReactNode;
+interface AddressProps {
+  label?: string;
+  validation?: Pick<FormItemProps, 'rules' | 'dependencies'>;
   placeholder?: string;
-  multipleUrls?: boolean;
+  children?: React.ReactNode;
 }
 
-const FormItem = Form.Item;
-
-export default function HTTP(props: IProps) {
-  const { t } = useTranslation('datasourceManage');
-  const { urlExtra, placeholder, multipleUrls } = props;
-
+export function HTTPAddress({ label = 'URL', validation, placeholder = 'http://localhost:9090', children }: AddressProps) {
   return (
-    <div>
-      {multipleUrls ? (
-        <>
-          <Form.List name={['http', 'urls']} initialValue={['']}>
-            {(fields, { add, remove }, { errors }) => (
-              <>
-                <div className='page-title'>
-                  <Space>
-                    HTTP
-                    <PlusCircleOutlined
-                      onClick={() => {
-                        add('');
-                      }}
-                    />
-                  </Space>
-                </div>
-                {fields.map((field) => (
-                  <Row gutter={10}>
-                    <Col flex='auto'>
-                      <FormItem {...field} key={field.key} rules={[{ required: true }, urlNoSpacesRule()]}>
-                        <TrimInput placeholder={placeholder || 'http://localhost:9090'} />
-                      </FormItem>
-                    </Col>
-                    {fields.length > 1 ? (
-                      <Col flex='none'>
-                        <MinusCircleOutlined
-                          style={{
-                            height: '32px',
-                            lineHeight: '32px',
-                          }}
-                          onClick={() => remove(field.name)}
-                        />
-                      </Col>
-                    ) : null}
-                  </Row>
-                ))}
+    <AddressCard>
+      <Form.Item label={label} name={['http', 'url']} rules={[{ required: true }, urlNoSpacesRule()]} {...validation}>
+        <TrimInput placeholder={placeholder} />
+      </Form.Item>
+      {children}
+    </AddressCard>
+  );
+}
 
-                <Form.ErrorList errors={errors} />
-              </>
-            )}
-          </Form.List>
-        </>
-      ) : (
-        <>
-          <div className='page-title'>HTTP</div>
-          <FormItem label='URL' name={['http', 'url']} rules={[{ required: true }, urlNoSpacesRule()]}>
-            <TrimInput placeholder={placeholder || 'http://localhost:9090'} />
-          </FormItem>
-        </>
-      )}
-      {urlExtra}
-      <FormItem label={t('form.timeout')} name={['http', 'timeout']} rules={[{ type: 'number', min: 0 }]} initialValue={10000}>
+export default function HTTP({ children, placeholder }: { children?: React.ReactNode; placeholder?: string }) {
+  const { t } = useTranslation('datasourceManage');
+  return (
+    <FormSection title='HTTP'>
+      {children ?? <HTTPAddress placeholder={placeholder} />}
+      <Form.Item label={t('form.timeout')} name={['http', 'timeout']} rules={[{ type: 'number', min: 0 }]} initialValue={10000}>
         <InputNumber style={{ width: '100%' }} controls={false} />
-      </FormItem>
-    </div>
+      </Form.Item>
+    </FormSection>
   );
 }

@@ -5,6 +5,7 @@ import { SettingOutlined } from '@ant-design/icons';
 import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import { CommonStateContext } from '@/App';
 import PageTable from './PageTable';
+import { RECORDING_RULES_DOC_URL } from './EmptyGuide';
 import Edit from './edit';
 import Add from './add';
 import './locale';
@@ -25,7 +26,7 @@ const Strategy: React.FC = () => {
   };
 
   return (
-    <PageLayout title={t('title')} icon={<SettingOutlined />} doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/data-query/metrics/recording-rules/'>
+    <PageLayout title={t('title')} icon={<SettingOutlined />} doc={RECORDING_RULES_DOC_URL}>
       <div className='strategy-content'>
         <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
         <PageTable gids={gids} groupSwitchCount={groupSwitchCount} />

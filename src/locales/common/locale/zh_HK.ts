@@ -120,6 +120,7 @@ const zh_HK = {
   },
   confirm: {
     delete: '確認刪除嗎？',
+    delete_with_name: '確認刪除「{{name}}」嗎？',
     clone: '確認克隆嗎？',
     save: '確認儲存嗎？',
     close_without_saving: '設置未保存，是否確認關閉？',

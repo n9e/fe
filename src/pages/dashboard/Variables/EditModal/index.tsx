@@ -9,7 +9,7 @@ import queryString from 'query-string';
 
 import { useGlobalState } from '@/pages/dashboard/globalState';
 
-import { IVariable } from '../types';
+import type { IVariable, VariableRenameHandler } from '../types';
 import Variable from './Variable';
 
 interface IProps {
@@ -18,7 +18,7 @@ interface IProps {
   editMode?: number; // 0: 变量名、类型、数据源类型、数据源值无法修改
   onChange: (newVariables: IVariable[]) => void;
   /** Rewrites dashboard config references as one local update when a variable is renamed. */
-  onRename?: (oldName: string, newName: string, variables: IVariable[]) => void;
+  onRename?: VariableRenameHandler;
   /** Counts saved dashboard references before a variable rename or deletion. */
   getReferenceCount?: (name: string) => number;
 }
@@ -140,10 +140,9 @@ export default function EditModal(props: IProps) {
         }
       }
       if (mode === 'edit' && previousVariable && previousVariable.name !== val.name && onRename && updateReferences) {
-        onRename(previousVariable.name, val.name, newData);
-      } else {
-        onChange(newData);
+        return onRename(previousVariable.name, val.name, newData) ?? newData;
       }
+      onChange(newData);
       return newData;
     });
     setPendingVariableRename(null);

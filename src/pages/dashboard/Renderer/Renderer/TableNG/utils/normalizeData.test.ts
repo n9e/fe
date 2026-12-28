@@ -70,6 +70,58 @@ describe('TableNG normalizeData', () => {
     ]);
   });
 
+  describe('按名称筛选字段', () => {
+    const filter = (mode: 'include' | 'exclude', names: string[]): ITransformation => ({
+      id: 'filterFieldsByName',
+      options: { [mode]: { names } },
+    });
+
+    it('在整理字段前过滤新增标签，同一编号的两条原始读数各自保留', () => {
+      const series = timeSeries().map((s) => ({ ...s, metric: { ...s.metric, entIndex: '11', entName: 'PSU 1', scrape_region: 'east' } }));
+      const fields = ['entIndex', 'entName', '__value_#A'];
+      const selection = filter('include', fields);
+      const beforeOrganize = normalizeData(series, [selection]);
+      expect(beforeOrganize[0].columns).toEqual(fields);
+      const [result] = normalizeData(series, [
+        selection,
+        { id: 'organize', options: { fields, renameByName: { entIndex: '部件编号', entName: '名称', '__value_#A': '电源状态' } } },
+      ]);
+      expect(result.columns).toEqual(['部件编号', '名称', '电源状态']);
+      expect(result.rows.map((r) => r['电源状态'])).toEqual([1, 0]);
+    });
+
+    it('按当前显示名精确排除，保留未选的新列和空值', () => {
+      const series = rawLogSeries().map((s) => ({ ...s, metric: { ...s.metric, axb: 'keep' } }));
+      const organize = { id: 'organize', options: { fields: ['host', 'status', 'axb'], renameByName: { host: 'a.b' } } };
+      const [frame] = normalizeData(series, [organize, filter('exclude', ['a.b', 'absent'])]);
+      expect(frame.columns).toEqual(['status', 'axb']);
+      expect(frame.rows).toEqual([
+        { status: null, axb: 'keep' },
+        { status: '500', axb: 'keep' },
+      ]);
+    });
+
+    it('逐帧筛选，保留帧标识、原始列序和统计值', () => {
+      const series = [...timeSeries(), ...rawLogSeries()];
+      const result = normalizeData(series, [filter('include', ['message', '__value_#A', 'instance'])]);
+      expect(result.map((f) => [f.id, f.columns])).toEqual([
+        ['#A', ['instance', '__value_#A']],
+        ['#B', ['message']],
+      ]);
+      expect(result[0].fields[1].state.calcs).toMatchObject({ min: 0, max: 1, count: 2 });
+      expect(normalizeData(series, [filter('include', ['message'])]).map((f) => f.refId)).toEqual(['B']);
+      expect(normalizeData(series, [filter('include', ['absent'])])).toEqual([]);
+    });
+
+    it('空选择和禁用的转换均保留原始结果', () => {
+      const series = timeSeries();
+      const original = normalizeData(series);
+      for (const step of [filter('include', []), filter('exclude', []), { id: 'filterFieldsByName', options: {} }, { ...filter('include', ['absent']), disabled: true }]) {
+        expect(normalizeData(series, [step])).toEqual(original);
+      }
+    });
+  });
+
   describe('Organize fields by name 转换', () => {
     it('对日志原始数据：重排 + 重命名 + 隐藏字段', () => {
       const transformations: ITransformation[] = [

@@ -114,7 +114,13 @@ function ChatPanelContent(props: IAiChatProps) {
     }
   }, [slim, active]);
   const turnGenerationRef = useRef(0);
-  const pendingTurnRef = useRef<{ scope?: IAiChatTurnScope; locator?: IAiChatMessageLocator; content: string; actionOutcome?: ActionResponse }>();
+  const pendingTurnRef = useRef<{
+    endScope: (how: 'cancel' | 'finish') => void;
+    scope?: IAiChatTurnScope;
+    locator?: IAiChatMessageLocator;
+    content: string;
+    actionOutcome?: ActionResponse;
+  }>();
   const finishingTurnsRef = useRef(new Set<string>());
   const [inputValue, setInputValue] = useState('');
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -313,8 +319,7 @@ function ChatPanelContent(props: IAiChatProps) {
         }
         setSubmitting(false);
         setPendingContent(undefined);
-        pending?.scope?.finish?.();
-        pendingTurnRef.current = undefined;
+        pending?.endScope('finish');
         onTurnRef.current?.({
           phase: 'done',
           message: detail,
@@ -568,8 +573,15 @@ function ChatPanelContent(props: IAiChatProps) {
       if (!content) return;
 
       const generation = ++turnGenerationRef.current;
-      const pending = { scope: prepareTurn?.(), content, locator: undefined as IAiChatMessageLocator | undefined };
+      const pending = { endScope, scope: prepareTurn?.(), content, locator: undefined as IAiChatMessageLocator | undefined };
       pendingTurnRef.current = pending;
+      // Ends this turn's scope at most once: paths that bump the generation
+      // (reset, stop, unmount) have already cancelled it and cleared the ref.
+      function endScope(how: 'cancel' | 'finish') {
+        if (pendingTurnRef.current !== pending) return;
+        pendingTurnRef.current = undefined;
+        pending.scope?.[how]?.();
+      }
       const pageFrom = currentPageFrom();
       setSubmitting(true);
       setPendingContent(content);
@@ -579,11 +591,12 @@ function ChatPanelContent(props: IAiChatProps) {
         const currentChat = chatId && activeChat?.chat_id !== chatId ? undefined : activeChat;
         const chat = currentChat || (chatId ? { chat_id: chatId, title: '', last_update: 0, page_from: currentPageFrom() } : await createNewChat(generation));
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           return;
         }
         if (!chat) {
           setInputValue((draft) => draft || content);
-          pendingTurnRef.current = undefined;
+          endScope('finish');
           setSubmitting(false);
           setPendingContent(undefined);
           return;
@@ -609,6 +622,7 @@ function ChatPanelContent(props: IAiChatProps) {
         // Acceptance survives closing the dock before the response arrives.
         acceptedChatIdsRef.current.add(chat.chat_id);
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           void cancelMessage({ chat_id: result.chat_id, seq_id: result.seq_id }).catch(handleError);
           return;
         }
@@ -647,10 +661,10 @@ function ChatPanelContent(props: IAiChatProps) {
         }
       } catch (error) {
         if (generation !== turnGenerationRef.current || !activeRef.current) {
+          endScope('cancel');
           return;
         }
-        pendingTurnRef.current?.scope?.finish?.();
-        pendingTurnRef.current = undefined;
+        endScope('finish');
         setSubmitting(false);
         setPendingContent(undefined);
         if (!pending.locator) setInputValue((draft) => draft || content);
@@ -716,8 +730,7 @@ function ChatPanelContent(props: IAiChatProps) {
         if (!isCurrent()) return;
         // The turn is given up here; a message the server already took must not run on unwatched.
         if (accepted) void cancelMessage(accepted).catch(() => {});
-        pending.scope?.finish?.();
-        pendingTurnRef.current = undefined;
+        pending.endScope('finish');
         setSubmitting(false);
         onTurnRef.current?.({ phase: 'done', message: previous, actionOutcome: pending.actionOutcome, reason: 'error' });
         handleError(error instanceof Error ? error : new Error('send page result failed'));

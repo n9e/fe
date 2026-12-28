@@ -55,6 +55,7 @@ interface IPageLayoutProps {
   tabGroup?: string;
   docButtonText?: string;
   headerCenter?: ReactNode;
+  headerCenterAlign?: 'flow' | 'center';
 }
 
 const PageLayout: React.FC<IPageLayoutProps> = ({
@@ -71,6 +72,7 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
   tabGroup,
   docButtonText,
   headerCenter,
+  headerCenterAlign = 'flow',
 }) => {
   const { t, i18n } = useTranslation('pageLayout');
   const history = useHistory();
@@ -113,13 +115,13 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
           ) : (
             <div className={'page-top-header'}>
               <div
-                className={`page-header-content relative n9e-page-header-content`}
+                className={`page-header-content relative n9e-page-header-content${headerCenter && headerCenterAlign === 'center' ? ' page-header-content--centered' : ''}`}
                 style={{
                   // 2024-07-10 用途集成仪表盘全屏模式，未来其他页面的全屏模式皆是 viewMode=fullscreen
-                  display: query.viewMode === 'fullscreen' ? 'none' : 'flex',
+                  display: query.viewMode === 'fullscreen' ? 'none' : headerCenter && headerCenterAlign === 'center' ? undefined : 'flex',
                 }}
               >
-                <div className='flex items-center flex-1'>
+                <div className='page-header-left-area flex items-center flex-1'>
                   {!currentMenu?.parentItem?.label && (
                     <div className='page-header-title min-w-0'>
                       {showBack && window.history.state && (
@@ -143,7 +145,7 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
                   {shouldShowPageDocLink(doc) && <PageDocLink link={doc} buttonText={docButtonText} />}
                 </div>
 
-                {headerCenter && <div className='overflow-hidden whitespace-nowrap'>{headerCenter}</div>}
+                {headerCenter && <div className='page-header-center overflow-hidden whitespace-nowrap'>{headerCenter}</div>}
 
                 <div className={'page-header-right-area flex-shrink-0'} style={{ display: sessionStorage.getItem('menuHide') === '1' ? 'none' : undefined }}>
                   <span className='page-layout-intro-container'>{introIcon}</span>

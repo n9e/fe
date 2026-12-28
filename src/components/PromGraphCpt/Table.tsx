@@ -1,8 +1,9 @@
+import TimePointPicker from '@/components/TimeRangePicker/TimePointPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import moment from 'moment';
 import _ from 'lodash';
-import { Input, DatePicker, Space, Button, message, Popover, Table as AntdTable } from 'antd';
+import { Input, Space, Button, message, Popover, Table as AntdTable } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { json2csv } from 'json-2-csv';
@@ -10,6 +11,7 @@ import { json2csv } from 'json-2-csv';
 import UnitPicker from '@/pages/dashboard/Components/UnitPicker';
 import { instantInterpolateString } from '@/components/PromQLInputNG';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
+import { IRawTimeRange, timeRangeUnix } from '@/components/TimeRangePicker';
 import { downloadFile } from '@/pages/alertRules/List/utils';
 
 import { getPromData } from './services';
@@ -26,6 +28,7 @@ interface IProps {
   setErrorContent: (content: string) => void;
   contentMaxHeight?: number;
   timestamp?: number;
+  relativeRange?: IRawTimeRange;
   setTimestamp: (timestamp?: number) => void;
   refreshFlag?: string;
   loading: boolean;
@@ -122,6 +125,7 @@ export default function Table(props: IProps) {
     setErrorContent,
     contentMaxHeight,
     timestamp,
+    relativeRange,
     setTimestamp,
     refreshFlag,
     loading,
@@ -144,6 +148,7 @@ export default function Table(props: IProps) {
     resultType: 'matrix',
     result: [],
   });
+  const [evaluationTime, setEvaluationTime] = useState(() => timestamp ?? moment().unix());
   const [unit, setUnit] = useState(defaultUnit || 'sishort');
   const [internalSeriesFilterText, setInternalSeriesFilterText] = useState('');
   const [seriesFilterVisible, setSeriesFilterVisible] = useState(false);
@@ -158,8 +163,9 @@ export default function Table(props: IProps) {
   const controls = (
     <Space>
       <InputGroupWithFormItem label={t('promGraphCpt:time')}>
-        <DatePicker
-          value={timestamp ? moment.unix(timestamp) : undefined}
+        <TimePointPicker
+          value={moment.unix(timestamp ?? evaluationTime)}
+          allowClear={timestamp !== undefined}
           onChange={(val) => {
             setTimestamp(val ? val.unix() : undefined);
           }}
@@ -218,14 +224,20 @@ export default function Table(props: IProps) {
       queryRequest?.signal.addEventListener('abort', abort, { once: true });
       onQueryRequest?.();
       const queryStart = Date.now();
+      // Keep the displayed instant and query parameters aligned without pinning subsequent queries.
+      const nowSeconds = Math.floor(queryStart / 1000);
+      const queryTime =
+        timestamp ??
+        (relativeRange?.end && relativeRange.end !== 'now' ? Math.min(timeRangeUnix(relativeRange).end, nowSeconds) : nowSeconds);
+      setEvaluationTime(queryTime);
       setLoading(true);
       getPromData(
         `${url}/${datasourceValue}/api/v1/query`,
         {
-          time: timestamp || moment().unix(),
+          time: queryTime,
           query: instantInterpolateString({
             query: promql,
-            time: timestamp ? moment.unix(timestamp) : undefined,
+            time: moment.unix(queryTime),
           }),
         },
         controller.signal,
@@ -289,7 +301,7 @@ export default function Table(props: IProps) {
         abort();
       };
     }
-  }, [timestamp, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused]);
+  }, [timestamp, relativeRange?.end, datasourceValue, promql, refreshFlag, onQueryRequest, url, queryRequest, queryPaused]);
 
   useEffect(() => {
     if (defaultUnit) {

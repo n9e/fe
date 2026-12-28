@@ -1,5 +1,39 @@
 import { FilterOptions, Transformation, TimeSeries, TableData, QueryResult } from '../types';
-import { isTimeSeriesArray } from '../utils';
+import { isTableData, isTimeSeriesArray } from '../utils';
+
+type NameSelection = { names: string[] };
+export type FilterFieldsByNameOptions = { include?: NameSelection; exclude?: never } | { exclude: NameSelection; include?: never };
+
+export function hasActiveFieldNameFilter(options?: unknown): boolean {
+  if (!options || typeof options !== 'object') return false;
+  const { exclude, include } = options as FilterFieldsByNameOptions;
+  const names = (exclude ?? include)?.names;
+  return Array.isArray(names) && names.length > 0;
+}
+
+function filterTableFields(table: TableData, keep: (name: string) => boolean): TableData {
+  return { ...table, fields: table.fields.filter((field) => keep(field.state?.displayName || field.name)) };
+}
+
+export class FilterFieldsByNameTransformation implements Transformation {
+  name = 'Filter fields by name';
+
+  constructor(private options: FilterFieldsByNameOptions = {}) {}
+
+  apply(input: QueryResult[]): QueryResult[] {
+    const exclude = this.options?.exclude;
+    const names = (exclude ?? this.options?.include)?.names;
+    if (!Array.isArray(names) || names.length === 0) return input;
+
+    const selected = new Set(names);
+    const keepSelected = !exclude;
+    return input.flatMap((frame): QueryResult[] => {
+      if (!isTableData(frame)) return [frame];
+      const result = filterTableFields(frame, (name) => selected.has(name) === keepSelected);
+      return result.fields.length ? [result] : [];
+    });
+  }
+}
 
 export default class FilterTransformation implements Transformation {
   name = 'Filter Data by Name';
@@ -41,16 +75,7 @@ export default class FilterTransformation implements Transformation {
       .map((table) => {
         if (fieldName) {
           // 根据字段名过滤字段
-          const filteredFields = table.fields.filter((field) => {
-            const nameToCheck = field.state?.displayName || field.name;
-            const isMatch = regex.test(nameToCheck);
-            return include ? isMatch : !isMatch;
-          });
-
-          return {
-            ...table,
-            fields: filteredFields,
-          };
+          return filterTableFields(table, (name) => regex.test(name) === Boolean(include));
         } else {
           // 根据 refId 过滤表格
           const isMatch = regex.test(table.refId);

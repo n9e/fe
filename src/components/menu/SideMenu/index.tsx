@@ -208,7 +208,7 @@ export const getMenuList = (t) => {
         },
         {
           key: '/system/alerting-engines',
-          label: t('告警引擎'),
+          label: t('datasourceManage:engine_clusters'),
         },
         {
           key: '/system/site-settings',

@@ -21,6 +21,9 @@ const ja_JP = {
   note_tip: '通知チャネルに関する補足説明や使用シナリオを記入して、後続のメンテナンスや協力時に表示しやすくします',
   enable_tip: 'この通知チャネルの設定を有効にするかどうか。無効にすると、この設定は一時的に無効になり、通知が送信されなくなります',
   advanced_settings: '高度な設定',
+  alert_screenshot_settings: 'アラートのスクリーンショット設定',
+  alert_screenshot_settings_tip: 'アラートのスクリーンショットを送るには、<doc>設定ガイド</doc>をご覧ください。',
+  alert_screenshot_curve_guide: 'アラートメッセージにメトリクスのスクリーンショットを添付するには、<doc>設定ガイド</doc>に従って設定してください。',
   variable_configuration: {
     title: '変数設定',
     contact_key: '連絡先',
@@ -41,6 +44,7 @@ const ja_JP = {
     ntfy: 'ntfy 設定',
     splunk_oncall: 'Splunk On-Call 設定',
     line: 'LINE 設定',
+    bark: 'Bark 設定',
     teams: 'Microsoft Teams 設定',
     twilio: 'Twilio 設定',
     jsm_alert: 'JSM アラート設定',
@@ -88,9 +92,11 @@ const ja_JP = {
     port: 'ポート',
     port_tip: 'SMTP サーバーのポート番号。一般的なポートは 25、465（SSL）、587（STARTTLS）です。正しいポートを確認してください',
     username: 'ユーザー名',
-    username_tip: 'SMTP サーバーにログインするために必要なユーザー名、通常はメールアドレスです',
+    username_tip:
+      'SMTP サーバーにログインするために必要なユーザー名、通常はメールアドレスです。サーバーが認証なしの送信を許可している場合は、ユーザー名とパスワードを両方とも空欄にしてください',
     password: 'パスワード',
     password_tip: 'SMTP ユーザー名に対応するログインパスワードまたは認証コード。セキュリティを強化するために認証コードを使用することをお勧めします',
+    auth_incomplete: 'ユーザー名とパスワードは両方入力するか、両方とも空欄にしてください',
     from: '差出人',
     from_tip: 'メールに表示される差出人名またはメール別名。受信者がメールの送信元をよりよく識別できるようにします。例: Flashcat <no-reply@notice.flashcat.cloud>',
     insecure_skip_verify: '証明書検証をスキップ',
@@ -113,8 +119,7 @@ const ja_JP = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'ここに入力されるのは、Flashduty 統合センターによって作成された統合アドレスです。これは https://console.flashcat.cloud/settings/source/alert/add/n9e で作成できます',
+    integration_url_tip: 'ここに入力されるのは、Flashduty 統合センターによって作成された統合アドレスです。これは {{url}} で作成できます',
     proxy: 'プロキシ',
     proxy_tip: 'プロキシが必要な場合は、ここに HTTP PROXY アドレスを入力してください',
     timeout: 'タイムアウト (単位: ミリ秒)',
@@ -215,6 +220,22 @@ const ja_JP = {
     proxy_tip: 'ntfy へのアクセスにプロキシが必要な場合に入力します（例: http://127.0.0.1:7890）',
     insecure_tip: '自己署名証明書を使うセルフホストの ntfy サーバーの場合にオンにします',
   },
+  bark_request_config: {
+    contact_hint: '各受信者がプロフィールに自分の Bark Device Key を入力します',
+    server_url: 'サーバー URL',
+    server_url_tip: 'bark-server のルートアドレス（デバイスキーは含めない）。',
+    server_url_hint: '空欄の場合は公開サーバー api.day.app を使用',
+    username: 'ユーザー名',
+    username_tip: 'セルフホストの bark-server の Basic 認証（--user / --password）。認証不要のサーバーでは両方空欄にしてください。{{.変数名}} を使用できます。',
+    password: 'パスワード',
+    basic_incomplete: 'ユーザー名とパスワードの両方を入力してください',
+    sound: 'サウンド',
+    sound_tip: 'alarm などの Bark サウンド名。空欄の場合は Bark アプリで選択したサウンドを使用します。',
+    group: 'グループ',
+    group_tip: '通知センターでプッシュをグループにまとめます。空欄の場合は Bark の既定グループを使用します。',
+    proxy_tip: 'Bark サーバーへの接続にプロキシが必要な場合に設定します（例: http://127.0.0.1:7890）',
+    insecure_tip: 'セルフホストの bark-server が自己署名証明書を使用している場合に有効にします',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'アラートは REST エンドポイント連携で Splunk On-Call（旧 VictorOps）に送信されます。API キーは組織全体のものでここに設定し、どのチームを呼び出すかを決めるルーティングキーは各通知ルールで入力します。アラートが復旧するとインシデントは解決されます。',
@@ -269,7 +290,8 @@ const ja_JP = {
   dingtalkapp_request_config: {
     app_key: 'アプリキー',
     app_secret: 'アプリシークレット',
-    alert_shot_tip: 'アラートで画像を送信する必要がある場合は、ドキュメントに従って DingTalk アプリを申請し、関連情報を入力してください',
+    client_id_tip: 'DingTalk アプリの Client ID を入力',
+    client_secret_tip: 'DingTalk アプリの Client Secret を入力',
   },
   wecomapp_request_config: {
     corp_id: '企業 ID',
@@ -277,6 +299,10 @@ const ja_JP = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Feishu アプリの App ID を入力',
+    lark_card_app_id_tip: 'Lark アプリの App ID を入力',
+    card_app_secret_tip: 'Feishu アプリの App Secret を入力',
+    lark_card_app_secret_tip: 'Lark アプリの App Secret を入力',
     app_id: 'アプリ ID',
     app_secret: 'アプリシークレット',
     receive_id_type: '受信者 ID タイプ',
@@ -297,6 +323,7 @@ const ja_JP = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

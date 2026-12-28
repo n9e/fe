@@ -187,7 +187,7 @@ export const getMenuList = (embeddedProductMenu: MenuItem[] = [], hideDeprecated
         },
         {
           key: '/system/alerting-engines',
-          label: 'menu.alert_servers',
+          label: 'datasourceManage:engine_clusters',
         },
         {
           key: '/system/version',

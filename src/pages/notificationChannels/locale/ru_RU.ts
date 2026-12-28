@@ -21,6 +21,9 @@ const ru_RU = {
   note_tip: 'Можно добавить дополнительное описание или сценарий использования этого канала уведомлений для удобства будущего обслуживания или совместной работы',
   enable_tip: 'Включить или отключить конфигурацию этого канала уведомлений. После отключения конфигурация временно перестанет работать и уведомления отправляться не будут',
   advanced_settings: 'Расширенные настройки',
+  alert_screenshot_settings: 'Настройки снимков экрана для оповещений',
+  alert_screenshot_settings_tip: 'Для отправки снимков экрана следуйте <doc>руководству по настройке</doc>.',
+  alert_screenshot_curve_guide: 'Чтобы добавлять снимки экрана с метриками в сообщения об оповещениях, следуйте <doc>руководству по настройке</doc>.',
   variable_configuration: {
     title: 'Настройка переменных',
     contact_key: 'Способ связи',
@@ -41,6 +44,7 @@ const ru_RU = {
     ntfy: 'Настройки ntfy',
     splunk_oncall: 'Настройки Splunk On-Call',
     line: 'Настройки LINE',
+    bark: 'Настройки Bark',
     teams: 'Настройки Microsoft Teams',
     twilio: 'Настройки Twilio',
     jsm_alert: 'Настройки JSM Alert',
@@ -89,9 +93,11 @@ const ru_RU = {
     port: 'Порт',
     port_tip: 'Номер порта SMTP-сервера. Распространенные порты включают 25, 465 (SSL), 587 (STARTTLS). Уточните правильный порт у провайдера',
     username: 'Имя пользователя',
-    username_tip: 'Имя пользователя для входа на SMTP-сервер, обычно адрес электронной почты',
+    username_tip:
+      'Имя пользователя для входа на SMTP-сервер, обычно адрес электронной почты. Оставьте имя пользователя и пароль пустыми, если сервер принимает почту без аутентификации',
     password: 'Пароль',
     password_tip: 'Пароль или код авторизации для соответствующего имени пользователя SMTP. Рекомендуется использовать код авторизации для повышения безопасности',
+    auth_incomplete: 'Укажите и имя пользователя, и пароль, либо оставьте оба поля пустыми',
     from: 'Отправитель',
     from_tip:
       'Имя отправителя или псевдоним электронной почты, отображаемый в письме, позволяющий получателям лучше идентифицировать источник письма. Формат примера: Flashcat <no-reply@notice.flashcat.cloud>',
@@ -115,8 +121,7 @@ const ru_RU = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Здесь указывается адрес интеграции, созданный в центре интеграции Flashduty. Вы можете создать его на {{url}}',
     proxy: 'Прокси',
     proxy_tip: 'Адрес HTTP-прокси для сценариев, требующих прокси',
     timeout: 'Тайм-аут (мс)',
@@ -217,6 +222,23 @@ const ru_RU = {
     proxy_tip: 'Укажите, если ntfy доступен только через прокси, например http://127.0.0.1:7890',
     insecure_tip: 'Включите для своего сервера ntfy с самоподписанным сертификатом',
   },
+  bark_request_config: {
+    contact_hint: 'Каждый получатель указывает свой Bark Device Key в профиле',
+    server_url: 'URL сервера',
+    server_url_tip: 'Корневой адрес bark-server без ключа устройства.',
+    server_url_hint: 'Оставьте пустым, чтобы использовать публичный сервер api.day.app',
+    username: 'Имя пользователя',
+    username_tip:
+      'Basic-аутентификация собственного bark-server (--user / --password). Для серверов без аутентификации оставьте оба поля пустыми. Поддерживается {{.имя_переменной}}.',
+    password: 'Пароль',
+    basic_incomplete: 'Укажите и имя пользователя, и пароль',
+    sound: 'Звук',
+    sound_tip: 'Название звука Bark, например alarm. Оставьте пустым, чтобы использовать звук, выбранный в приложении Bark.',
+    group: 'Группа',
+    group_tip: 'Группирует уведомления в Центре уведомлений. Оставьте пустым, чтобы использовать группу Bark по умолчанию.',
+    proxy_tip: 'Укажите, если сервер Bark доступен только через прокси, например http://127.0.0.1:7890',
+    insecure_tip: 'Включите для собственного bark-server с самоподписанным сертификатом',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'Оповещения отправляются в Splunk On-Call (ранее VictorOps) через интеграцию REST endpoint. API-ключ принадлежит всей организации и задаётся здесь; ключ маршрутизации определяет, какая команда будет вызвана, и указывается в каждом правиле уведомлений. При восстановлении инцидент закрывается.',
@@ -272,7 +294,8 @@ const ru_RU = {
   dingtalkapp_request_config: {
     app_key: 'Ключ приложения',
     app_secret: 'Секрет приложения',
-    alert_shot_tip: 'Если нужно отправлять изображения в уведомлениях, оформите DingTalk App по документации и заполните соответствующие данные',
+    client_id_tip: 'Укажите Client ID приложения DingTalk',
+    client_secret_tip: 'Укажите Client Secret приложения DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID корпорации',
@@ -280,6 +303,10 @@ const ru_RU = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Укажите App ID приложения Feishu',
+    lark_card_app_id_tip: 'Укажите App ID приложения Lark',
+    card_app_secret_tip: 'Укажите App Secret приложения Feishu',
+    lark_card_app_secret_tip: 'Укажите App Secret приложения Lark',
     app_id: 'ID приложения',
     app_secret: 'Секрет приложения',
     receive_id_type: 'Тип ID получателя',
@@ -300,6 +327,7 @@ const ru_RU = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

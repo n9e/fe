@@ -3,6 +3,7 @@ import { Form } from 'antd';
 import { useSize } from 'ahooks';
 
 import useKeepMountedAfterFirstMeasure from '@/pages/logExplorer/utils/useKeepMountedAfterFirstMeasure';
+import { SqlTimeseriesKeys, useSwitchToSqlTimeseries, type SqlTimeseriesWorkspace } from '@/pages/logExplorer/utils/useSqlTimeseriesKeys';
 
 import Table from './Table';
 import Timeseries from './Timeseries';
@@ -15,15 +16,13 @@ interface Props {
   };
   setExecuteLoading: (loading: boolean) => void;
   executeQuery: () => void;
-  timeseriesKeys: {
-    value: string[];
-    label: string[];
-  };
+  workspace: SqlTimeseriesWorkspace;
   queryRequest?: QueryRequest;
 }
 
 export default function index(props: Props) {
-  const { tableSelector, setExecuteLoading, executeQuery, timeseriesKeys, queryRequest } = props;
+  const { tableSelector, setExecuteLoading, executeQuery, workspace, queryRequest } = props;
+  const onSwitchToTimeseries = useSwitchToSqlTimeseries(workspace);
 
   const sqlVizType = Form.useWatch(['query', 'sqlVizType']);
   const timeSeriesEleRef = useRef<HTMLDivElement>(null);
@@ -36,12 +35,23 @@ export default function index(props: Props) {
         <div />
       </Form.Item>
       {sqlVizType === 'table' && (
-        <Table tableSelector={tableSelector} setExecuteLoading={setExecuteLoading} sqlVizType={sqlVizType} executeQuery={executeQuery} queryRequest={queryRequest} />
+        <Table
+          tableSelector={tableSelector}
+          setExecuteLoading={setExecuteLoading}
+          sqlVizType={sqlVizType}
+          executeQuery={executeQuery}
+          queryRequest={queryRequest}
+          onSwitchToTimeseries={onSwitchToTimeseries}
+        />
       )}
       {sqlVizType === 'timeseries' && (
         <div ref={timeSeriesEleRef} className='w-full h-full min-h-0 flex flex-col'>
           {shouldMountTimeseries && (
-            <Timeseries width={timeSeriesEleSize?.width ?? 0} setExecuteLoading={setExecuteLoading} sqlVizType={sqlVizType} timeseriesKeys={timeseriesKeys} />
+            <SqlTimeseriesKeys workspace={workspace}>
+              {(timeseriesKeys) => (
+                <Timeseries width={timeSeriesEleSize?.width ?? 0} setExecuteLoading={setExecuteLoading} sqlVizType={sqlVizType} timeseriesKeys={timeseriesKeys} />
+              )}
+            </SqlTimeseriesKeys>
           )}
         </div>
       )}

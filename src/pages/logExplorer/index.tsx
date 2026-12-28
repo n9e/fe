@@ -2,11 +2,10 @@ import React, { useState, useContext, useEffect, useCallback, useRef } from 'rea
 import { useHistory, useLocation } from 'react-router-dom';
 import queryString from 'query-string';
 import _ from 'lodash';
-import { Alert } from 'antd';
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
-import { CommonStateContext } from '@/App';
-import { allCates } from '@/components/AdvancedWrap/utils';
+import { CommonStateContext, type ICommonState } from '@/App';
+import { useExplorerDatasources } from '@/components/ExplorerDatasourceGuide';
 import { IS_ENT } from '@/utils/constant';
 import { getDefaultDatasourceValue } from '@/utils';
 import PageLayout from '@/components/pageLayout';
@@ -15,7 +14,6 @@ import { DEFAULT_DATASOURCE_CATE, NAME_SPACE } from './constants';
 import { getLocalItems, setLocalItems } from './utils/getLocalItems';
 import { getLocalActiveKey } from './utils/getLocalActiveKey';
 import getDefaultDatasourceCate from './utils/getDefaultDatasourceCate';
-import { isLogExplorerDatasourceCateSupported } from './utils/datasourceAvailability';
 import Header from './Header';
 import { GuidanceProvider } from './components/Guidance';
 import Explorer from './Explorer';
@@ -131,9 +129,8 @@ function TabExplorer({
 }
 
 /** Manage query tabs, saved-view selection and per-account help coordination. */
-export default function index() {
-  const { t } = useTranslation(NAME_SPACE);
-  const { datasourceList, groupedDatasourceList, profile } = useContext(CommonStateContext);
+function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['datasourceList'] }) {
+  const { groupedDatasourceList, profile } = useContext(CommonStateContext);
   const location = useLocation();
   const history = useHistory();
   const params = queryString.parse(location.search) as { [index: string]: string | null };
@@ -143,46 +140,9 @@ export default function index() {
     history.replace({ pathname: location.pathname });
   }, []);
 
-  const datasourceManagePath = IS_ENT ? '/settings/source/log' : '/datasources';
-  // 仅展示当前版本实际支持的数据源类型（graphPro 类型在开源版下过滤掉）
-  const enabledDatasourceTypes = allCates
-    .filter((cate) => isLogExplorerDatasourceCateSupported(cate.value))
-    .map((cate) => cate.value)
-    .join(', ');
-
   const paramDatasourceCate = params['data_source_name'] || undefined;
-  const useParamDatasource = paramDatasourceCate && isLogExplorerDatasourceCateSupported(paramDatasourceCate) && _.find(datasourceList, { plugin_type: paramDatasourceCate });
-  const defaultDatasourceCate = useParamDatasource ? paramDatasourceCate : getDefaultDatasourceCate(datasourceList, DEFAULT_DATASOURCE_CATE);
-
-  // 如果没有可用的数据源类型，直接提示错误
-  if (defaultDatasourceCate === undefined) {
-    return (
-      <PageLayout
-        title={t('title')}
-        doc={IS_ENT ? '/docs/content/flashcat/log/discover/what-is-log-discover/' : 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/'}
-      >
-        <div className='n9e'>
-          <Alert
-            showIcon
-            className='m-4'
-            type='error'
-            message={t('no_supported_datasource_types_title')}
-            description={
-              <Trans
-                ns={NAME_SPACE}
-                i18nKey='no_supported_datasource_types_desc'
-                values={{ types: enabledDatasourceTypes }}
-                components={{
-                  a: <a href={datasourceManagePath} target='_blank'></a>,
-                }}
-              />
-            }
-          />
-        </div>
-      </PageLayout>
-    );
-  }
-
+  const useParamDatasource = paramDatasourceCate && datasourceList.some((source) => source.plugin_type === paramDatasourceCate);
+  const defaultDatasourceCate = useParamDatasource ? paramDatasourceCate : getDefaultDatasourceCate(datasourceList, DEFAULT_DATASOURCE_CATE) ?? datasourceList[0].plugin_type;
   const defaultDatasourceValue =
     useParamDatasource && params['data_source_id'] ? _.toNumber(params['data_source_id']) : getDefaultDatasourceValue(defaultDatasourceCate, groupedDatasourceList);
 
@@ -283,4 +243,20 @@ export default function index() {
       </GuidanceProvider>
     </PageLayout>
   );
+}
+
+export default function LogExplorerPage() {
+  const { t } = useTranslation(NAME_SPACE);
+  const { datasources, guide } = useExplorerDatasources('logging');
+  if (guide) {
+    return (
+      <PageLayout
+        title={t('title')}
+        doc={IS_ENT ? '/docs/content/flashcat/log/discover/what-is-log-discover/' : 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/ad-hoc/'}
+      >
+        {guide}
+      </PageLayout>
+    );
+  }
+  return <LogExplorerTabs datasourceList={datasources} />;
 }

@@ -8,6 +8,7 @@ import { Button, Input, Popover, Space, Modal, message, Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SearchOutlined, PlusOutlined, EditOutlined, DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 
+import { BusinessGroupSearchContext, useBusinessGroupSearch } from './search';
 import { CommonStateContext } from '@/App';
 import { ActionType } from '@/store/manageInterface';
 import Tree from '@/components/BusinessGroup/components/Tree';
@@ -55,6 +56,10 @@ interface IProps {
   selected?: string;
   onSelect?: (key: string, item?: any) => void;
   title?: string;
+  /** 展开时显示在业务组卡片上方，收起时显示在已选业务组左侧。 */
+  headerExtra?: React.ReactNode;
+  collapsedHeaderPaddingBottom?: number;
+  /** 显示在卡片内部，收起业务组时隐藏。 */
   renderHeadExtra?: () => React.ReactNode;
   showSelected?: boolean;
   presetFilters?: PresetFilterOption[];
@@ -104,8 +109,6 @@ const filterData = (
   return filteredData;
 };
 
-const BUSINESS_GROUP_SEARCH_KEY = 'businessGroupSearchValue';
-
 const BusinessGroup = forwardRef((props: IProps, ref) => {
   const { t } = useTranslation('BusinessGroup');
   const { businessGroup = {}, businessGroupOnChange } = useContext(CommonStateContext);
@@ -117,12 +120,13 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
   const [collapse, setCollapse] = useState(localStorage.getItem('business-group-sidebar-collapse-v2') === '1');
   const [width, setWidth] = useState(() => Math.min(480, Math.max(200, Number(localStorage.getItem('leftwidth')) || 200)));
   const { busiGroups, siteInfo, setBusiGroups } = useContext(CommonStateContext);
-  const [businessGroupTreeData, setBusinessGroupTreeData] = useState<Node[]>([]);
   const [createBusiVisible, setCreateBusiVisible] = useState<boolean>(false);
   const [editBusiDrawerVisible, setEditBusiDrawerVisible] = useState<boolean>(false);
   const [editBusiId, setEditBusiId] = useState<string>();
-  const [searchValue, setSearchValue] = useState<string>('');
-  const savedSearchValue = sessionStorage.getItem(BUSINESS_GROUP_SEARCH_KEY);
+  const localSearch = useBusinessGroupSearch();
+  const { value: searchValue, onChange: setSearchValue } = useContext(BusinessGroupSearchContext) ?? localSearch;
+  const filteredGroups = useMemo(() => filterData(searchValue, busiGroups), [searchValue, busiGroups]);
+  const businessGroupTreeData = useMemo(() => listToTree(filteredGroups, siteInfo?.businessGroupSeparator), [filteredGroups, siteInfo?.businessGroupSeparator]);
   const isBusiPutAuthorized = useIsAuthorized(['/busi-groups/put']);
   const isBusiDelAuthorized = useIsAuthorized(['/busi-groups/del']);
 
@@ -171,19 +175,8 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
   const reloadData = () => {
     getBusiGroups().then((res = []) => {
       setBusiGroups(res);
-      const filteredData = filterData(searchValue, res);
-      setBusinessGroupTreeData(listToTree(filteredData, siteInfo?.businessGroupSeparator));
     });
   };
-
-  useEffect(() => {
-    let data = busiGroups;
-    if (savedSearchValue) {
-      setSearchValue(savedSearchValue);
-      data = filterData(savedSearchValue, busiGroups);
-    }
-    setBusinessGroupTreeData(listToTree(data, siteInfo?.businessGroupSeparator));
-  }, []);
 
   // 在 businessGroup 有值但 URL 缺少 ids/isLeaf 参数时（如 localStorage 恢复后刷新），同步到 URL
   // 兼容预置筛选值：选中预置筛选时使用 isLeaf=false，而非基于 selected 前缀判断
@@ -211,13 +204,16 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
     },
   }));
 
+  const autoSizeHeader = props.headerExtra && props.collapsedHeaderPaddingBottom != null;
   return (
     <Resizable
       className={`n9e-business-group-sidebar${collapse ? ' n9e-business-group-sidebar--collapsed' : ''}`}
       style={{
-        marginRight: collapse ? 0 : 10,
+        marginRight: collapse ? 0 : props.headerExtra ? 16 : 10,
+        ...(autoSizeHeader && { '--collapsed-header-padding-bottom': `${props.collapsedHeaderPaddingBottom}px` }),
+        ...(props.headerExtra && { display: 'flex', flexDirection: 'column' as const }),
       }}
-      size={{ width: collapse ? '100%' : width, height: collapse ? 40 : '100%' }}
+      size={{ width: collapse ? '100%' : width, height: collapse ? (autoSizeHeader ? 'auto' : 40) : '100%' }}
       maxWidth={collapse ? undefined : 480}
       minWidth={collapse ? undefined : 200}
       enable={{
@@ -232,12 +228,18 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
         localStorage.setItem('leftwidth', curWidth.toString());
       }}
     >
-      <div className='n9e-biz-group-container n9e-biz-group-container--retained'>
+      {props.headerExtra && (
+        <BusinessGroupSidebarHeader headerExtra={props.headerExtra} sidebarWidth={width} title={title} collapsed={collapse} selection={selectionLabel} onToggle={toggleCollapse} />
+      )}
+      <div
+        className='n9e-biz-group-container n9e-biz-group-container--retained'
+        style={props.headerExtra ? { display: collapse ? 'none' : 'flex', flex: 1, minHeight: 0 } : undefined}
+      >
         <BusinessGroupSidebarHeader
           title={title}
           collapsed={collapse}
           selection={selectionLabel}
-          onToggle={toggleCollapse}
+          onToggle={props.headerExtra ? undefined : toggleCollapse}
           actions={<Button size='small' type='text' aria-label={t('sidebar.create')} onClick={() => setCreateBusiVisible(true)} icon={<PlusOutlined />} />}
         />
         <div className='n9e-biz-group-container__body' hidden={collapse}>
@@ -271,18 +273,12 @@ const BusinessGroup = forwardRef((props: IProps, ref) => {
             className='n9e-biz-group-container-group-search'
             prefix={<SearchOutlined />}
             value={searchValue}
-            onChange={(e) => {
-              const value = e.target.value;
-              setSearchValue(value);
-              sessionStorage.setItem(BUSINESS_GROUP_SEARCH_KEY, value);
-              const filteredData = filterData(value, busiGroups);
-              setBusinessGroupTreeData(listToTree(filteredData, siteInfo?.businessGroupSeparator));
-            }}
+            onChange={(e) => setSearchValue(e.target.value)}
             placeholder={t('common:search_placeholder')}
           />
           {siteInfo?.businessGroupDisplayMode == 'list' ? (
             <div className='best-looking-scroll overflow-x-hidden overflow-y-auto min-h-0 h-full'>
-              {_.map(filterData(searchValue, busiGroups), (item) => {
+              {_.map(filteredGroups, (item) => {
                 const itemKey = _.toString(item.id);
                 return (
                   <Popover

@@ -2,6 +2,7 @@ const ko_KR = {
   metadata_load_failed: '인덱스 필드를 불러오지 못했습니다. 로그 쿼리가 실행되지 않았습니다. 다시 시도하세요.',
   metadata_retry: '다시 시도',
   query: {
+    type: '쿼리 유형',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: '검색 방식',

@@ -7,6 +7,7 @@ import moment from 'moment';
 import { DatasourceCateEnum } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import useQueryWorkspace from '@/pages/logExplorer/components/QueryWorkspace/useQueryWorkspace';
+import { withTableLabels } from '@/pages/logExplorer/utils/useSqlTimeseriesKeys';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 
 import { NAME_SPACE } from '../constants';
@@ -84,7 +85,7 @@ export default function useDorisQueryWorkspace({ form, datasourceValue, execute,
         // always shows the server's own message instead of a generic one.
         throw new Error(getErrorMessage(err, t('query.editMode.build_sql_failed')));
       });
-      return { statement: metadata.sql, metadata };
+      return { statement: metadata.sql, metadata: withTableLabels(metadata, values.group_by, query.time_field) };
     },
     applyGenerated: ({ statement, metadata }) => {
       onQueryEdit(statement);

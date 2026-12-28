@@ -34,11 +34,11 @@ const ru_RU = {
   query: 'Запрос',
   traceid_msg: 'Пожалуйста, введите Trace ID',
   sort: {
-    MOST_RECENT: '最新优先',
-    LONGEST_FIRST: '时长优先',
-    SHORTEST_FIRST: '时短优先',
-    MOST_SPANS: 'span多优先',
-    LEAST_SPANS: 'span少优先',
+    MOST_RECENT: 'Сначала новые',
+    LONGEST_FIRST: 'Сначала самые долгие',
+    SHORTEST_FIRST: 'Сначала самые короткие',
+    MOST_SPANS: 'Больше всего span',
+    LEAST_SPANS: 'Меньше всего span',
   },
 };
 

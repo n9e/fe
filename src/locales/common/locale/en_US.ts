@@ -121,6 +121,7 @@ const en_US = {
   },
   confirm: {
     delete: 'Are you sure you want to delete?',
+    delete_with_name: 'Are you sure you want to delete “{{name}}”?',
     clone: 'Are you sure you want to clone?',
     save: 'Are you sure you want to save?',
     close_without_saving: 'Your changes have not been saved. Are you sure you want to close?',

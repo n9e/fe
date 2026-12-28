@@ -1,5 +1,5 @@
 const ru_RU = {
-  title: 'Параметры доступа',
+  title: 'Роли',
   roles: 'Список ролей',
   role_add: 'Добавить роль',
   edit_title: {

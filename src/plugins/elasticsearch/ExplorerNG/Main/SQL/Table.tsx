@@ -29,6 +29,7 @@ const alwaysNotIndex = () => ({ isIndex: false, indexName: '' });
 
 interface IProps {
   sqlVizType: string;
+  onSwitchToTimeseries: () => void;
   tableSelector: {
     antd: string;
     rgd: string;
@@ -205,7 +206,7 @@ export default function Table(props: IProps) {
               filterFields={(fieldKeys) => {
                 return filteredFields(fieldKeys, organizeFields ?? []);
               }}
-              addonBefore={<SqlVizTypeSwitch sqlVizType={sqlVizType} />}
+              addonBefore={<SqlVizTypeSwitch sqlVizType={sqlVizType} onSwitchToTimeseries={props.onSwitchToTimeseries} />}
               optionsExtraRender={
                 <Space>
                   {loadTimeRef.current !== null && (
@@ -312,7 +313,7 @@ export default function Table(props: IProps) {
           ) : (
             <>
               <div className='flex justify-between pb-2'>
-                <SqlVizTypeSwitch sqlVizType={sqlVizType} />
+                <SqlVizTypeSwitch sqlVizType={sqlVizType} onSwitchToTimeseries={props.onSwitchToTimeseries} />
               </div>
               <div className='flex justify-center'>
                 <Empty
@@ -330,7 +331,7 @@ export default function Table(props: IProps) {
       ) : (
         <>
           <div className='flex justify-between pb-2'>
-            <SqlVizTypeSwitch sqlVizType={sqlVizType} />
+            <SqlVizTypeSwitch sqlVizType={sqlVizType} onSwitchToTimeseries={props.onSwitchToTimeseries} />
           </div>
           <div className='flex justify-center'>
             <Empty

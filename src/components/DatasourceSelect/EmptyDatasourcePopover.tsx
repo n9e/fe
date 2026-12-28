@@ -16,7 +16,11 @@ interface IProps {
   getPopupContainer?: () => HTMLElement;
 }
 
-export default function EmptyDatasourcePopover(props: IProps) {
+export default function EmptyDatasourcePopover({ enabled, ...props }: IProps & { enabled?: boolean }) {
+  return enabled ? <DatasourcePopover {...props} /> : <>{props.children}</>;
+}
+
+function DatasourcePopover(props: IProps) {
   const { t, i18n } = useTranslation();
   const { profile } = useContext(CommonStateContext);
   const { type = 'metric', datasourceList, children, placement, getPopupContainer } = props;

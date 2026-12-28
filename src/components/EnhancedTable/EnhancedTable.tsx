@@ -5,20 +5,21 @@ import classNames from 'classnames';
 import i18next from 'i18next';
 
 import { injectColumnFilters } from './columns';
+import { getResizableColumns } from './columnResize';
+import ResizableHeaderCell, { type ResizableHeaderCellProps } from './ResizableHeaderCell';
 import { RowActionCell, splitRowActions } from './RowActionCell';
 import type { EnhancedTableProps } from './types';
 import './style.less';
 import { defaultComparator } from './sorter';
 import { moveSorterTooltipToIcon } from './sorterTooltip';
 
-type HeaderCellProps = React.HTMLAttributes<HTMLElement> & {
-  children?: React.ReactNode;
-};
-
-function createHeaderCellWithSorterTooltip(OriginHeaderCell: React.ElementType = 'th') {
-  const HeaderCell = React.forwardRef<HTMLElement, HeaderCellProps>(({ children, ...cellProps }, ref) => {
+function createHeaderCellWithSorterTooltip(OriginHeaderCell: React.ElementType = 'th', resizable: boolean) {
+  const HeaderCell = React.forwardRef<HTMLTableCellElement, ResizableHeaderCellProps>(({ children, ...cellProps }, ref) => {
     const nextChildren = moveSorterTooltipToIcon(children);
     const childArgs = Array.isArray(nextChildren) ? nextChildren : [nextChildren];
+    if (resizable && cellProps.onWidthChange) {
+      return React.createElement(ResizableHeaderCell, { ...cellProps, component: OriginHeaderCell, ref }, ...childArgs);
+    }
     return React.createElement(OriginHeaderCell, { ...cellProps, ref }, ...childArgs);
   });
   HeaderCell.displayName = 'EnhancedTableHeaderCell';
@@ -34,14 +35,15 @@ function createHeaderCellWithSorterTooltip(OriginHeaderCell: React.ElementType =
  * loses its boundary here and edits trigger a full page reload.
  */
 export default function EnhancedTable<RecordType extends object = any>(props: EnhancedTableProps<RecordType>) {
-  const { rowActions, actionColumn, columns, className, components, dataSource, compactHeader, autoSortColumns, actionMaxIcons, pagination, ...rest } = props;
+  const { rowActions, actionColumn, columns, columnResize, className, components, dataSource, compactHeader, autoSortColumns, actionMaxIcons, pagination, ...rest } = props;
 
   // Every paginated table gets the quick jumper, regardless of whether the caller spreads
   // usePagination. `pagination={false}` stays off, and an explicit caller value still wins.
   const mergedPagination = useMemo(() => (pagination === false ? (false as const) : { showQuickJumper: true, ...pagination }), [pagination]);
 
   const originalHeaderCell = components?.header?.cell as React.ElementType | undefined;
-  const enhancedHeaderCell = useMemo(() => createHeaderCellWithSorterTooltip(originalHeaderCell), [originalHeaderCell]);
+  const resizable = !!columnResize;
+  const enhancedHeaderCell = useMemo(() => createHeaderCellWithSorterTooltip(originalHeaderCell, resizable), [originalHeaderCell, resizable]);
   const enhancedComponents = useMemo(
     () => ({
       ...components,
@@ -60,7 +62,7 @@ export default function EnhancedTable<RecordType extends object = any>(props: En
   const enhancedColumns: ColumnsType<RecordType> = useMemo(() => {
     let finalColumns: ColumnsType<RecordType> | undefined = injectColumnFilters(columns, Array.isArray(dataSource) ? dataSource : undefined);
 
-    const allColumns: ColumnType<RecordType>[] = ((finalColumns ?? []) as ColumnsType<RecordType>).filter(Boolean).map((col: ColumnType<RecordType>) => {
+    const dataColumns: ColumnType<RecordType>[] = ((finalColumns ?? []) as ColumnsType<RecordType>).filter(Boolean).map((col: ColumnType<RecordType>) => {
       const dataIndex = col.dataIndex;
       // Tag and left-align hand-written action columns. Detect via a locale-independent marker
       // (dataIndex or key === 'operate'), never the localized title (which breaks under i18n).
@@ -77,6 +79,7 @@ export default function EnhancedTable<RecordType extends object = any>(props: En
       return next;
     });
 
+    const allColumns = columnResize ? getResizableColumns(dataColumns, columnResize) : dataColumns;
     if (hasRowActions) {
       // Auto-widen the action column so expanded icon rows never overflow legacy
       // kebab-era widths: scan the rows for the widest icon layout (cheap builder
@@ -113,7 +116,7 @@ export default function EnhancedTable<RecordType extends object = any>(props: En
     }
 
     return allColumns;
-  }, [columns, actionColumn, hasRowActions, autoSortColumns, actionMaxIcons, dataSource]);
+  }, [columns, columnResize, actionColumn, hasRowActions, autoSortColumns, actionMaxIcons, dataSource]);
 
   return (
     <Table<RecordType>

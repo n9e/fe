@@ -94,6 +94,16 @@ export function getFields(datasourceValue: number, index?: string, type?: string
   });
 }
 
+export type ESFieldCapabilities = Record<string, Record<string, { type: string; aggregatable: boolean; metadata_field?: boolean }>>;
+
+export function getFieldCapabilities(datasourceValue: number, index?: string): Promise<ESFieldCapabilities> {
+  return request(`/api/${N9E_PATHNAME}/proxy/${datasourceValue}/_field_caps`, {
+    method: RequestMethod.Get,
+    params: { fields: '*', index },
+    silence: true,
+  }).then((res) => res?.fields ?? {});
+}
+
 export function getFullFields(
   datasourceValue: number,
   index?: string,
@@ -109,15 +119,8 @@ export function getFullFields(
   },
 ) {
   if (options.crossClusterEnabled) {
-    return request(`/api/${N9E_PATHNAME}/proxy/${datasourceValue}/_field_caps`, {
-      method: RequestMethod.Get,
-      params: {
-        fields: '*',
-        index,
-      },
-      silence: true,
-    }).then((res) => {
-      const allFields = _.map(_.get(res, 'fields'), (fieldObject, name) => {
+    return getFieldCapabilities(datasourceValue, index).then((fields) => {
+      const allFields = _.map(fields, (fieldObject, name) => {
         const keys = _.keys(fieldObject);
         return {
           name: name,

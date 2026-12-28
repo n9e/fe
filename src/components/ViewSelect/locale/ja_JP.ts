@@ -1,4 +1,8 @@
 const ja_JP = {
+  public_groups_loading: 'ビジネスグループを読み込み中です。しばらくしてからこのビューを再選択してください。',
+  public_groups_failed: 'ビジネスグループを読み込めませんでした。一覧を更新してから再試行してください。',
+  invalid_view_filters: '保存されたフィルターが無効なため、ビューを適用できません。',
+  rule_view_unavailable: 'ビジネスグループまたはデータソースが削除されたか、アクセス権がないため、ビューを適用できません。',
   tip: '現在、ビュー機能は Prometheus と Doris のデータソースのみをサポートしています',
   placeholder: 'ビューを絞り込む',
   save_new: '新規ビューとして保存',

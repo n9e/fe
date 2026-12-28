@@ -21,6 +21,9 @@ const en_US = {
   note_tip: 'Supplementary notes or usage scenarios for this media type, useful for later maintenance and collaboration',
   enable_tip: 'Whether to enable this media type. When disabled, the configuration is temporarily inactive and no notifications are sent',
   advanced_settings: 'Advanced settings',
+  alert_screenshot_settings: 'Alert screenshot settings',
+  alert_screenshot_settings_tip: 'To send alert screenshots, follow the <doc>setup guide</doc>.',
+  alert_screenshot_curve_guide: 'To include metric screenshots in alert messages, follow the <doc>setup guide</doc>.',
   variable_configuration: {
     title: 'Variable configuration',
     contact_key: 'Contact',
@@ -41,6 +44,7 @@ const en_US = {
     ntfy: 'ntfy configuration',
     splunk_oncall: 'Splunk On-Call configuration',
     line: 'LINE configuration',
+    bark: 'Bark configuration',
     teams: 'Microsoft Teams configuration',
     twilio: 'Twilio configuration',
     jsm_alert: 'JSM Alert configuration',
@@ -89,9 +93,11 @@ const en_US = {
     port: 'Port',
     port_tip: 'The port number of the SMTP server. Common ports are 25, 465 (SSL), 587 (STARTTLS), please confirm the correct port with the provider',
     username: 'Username',
-    username_tip: 'The username required to log in to the SMTP server, usually an email address',
+    username_tip:
+      'The username required to log in to the SMTP server, usually an email address. Leave both the username and the password empty if the server accepts mail without authentication',
     password: 'Password',
     password_tip: 'The login password or authorization code corresponding to the SMTP username. It is recommended to use an authorization code to enhance security',
+    auth_incomplete: 'Fill in both the username and the password, or leave both empty',
     from: 'From',
     from_tip:
       'The sender name or email alias displayed in the email, which can help the recipient better identify the email source, format example: Flashcat <no-reply@notice.flashcat.cloud>',
@@ -115,7 +121,7 @@ const en_US = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'The integration address created by the Flashduty Integration Center can be found at {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'HTTP PROXY address, used in scenarios that require a proxy',
     timeout: 'Timeout (unit: ms)',
@@ -216,6 +222,22 @@ const en_US = {
     proxy_tip: 'Set this if ntfy can only be reached through a proxy, e.g. http://127.0.0.1:7890',
     insecure_tip: 'Turn on for a self-hosted ntfy server with a self-signed certificate',
   },
+  bark_request_config: {
+    contact_hint: 'Each recipient fills in their Bark Device Key in their profile',
+    server_url: 'Server URL',
+    server_url_tip: 'Root address of the bark-server, without the device key.',
+    server_url_hint: 'Leave empty to use the public server api.day.app',
+    username: 'Username',
+    username_tip: 'Basic authentication of a self-hosted bark-server (--user / --password). Leave both empty for servers without authentication. Supports {{.variable_name}}.',
+    password: 'Password',
+    basic_incomplete: 'Fill in both the username and the password',
+    sound: 'Sound',
+    sound_tip: 'Name of a Bark sound such as alarm. Leave empty to use the sound chosen in the Bark app.',
+    group: 'Group',
+    group_tip: 'Groups the pushes in Notification Center. Leave empty to use the Bark default.',
+    proxy_tip: 'Set this if the Bark server can only be reached through a proxy, e.g. http://127.0.0.1:7890',
+    insecure_tip: 'Turn on for a self-hosted bark-server with a self-signed certificate',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'Alerts go to Splunk On-Call (formerly VictorOps) through the REST endpoint integration. The API key belongs to the whole organization and is set here; the routing key decides which team is paged and is filled in each notification rule. When an alert recovers, its incident is resolved.',
@@ -271,7 +293,8 @@ const en_US = {
   dingtalkapp_request_config: {
     app_key: 'App Key',
     app_secret: 'App Secret',
-    alert_shot_tip: 'If you need to send images in alerts, please apply for a DingTalk app according to the documentation and fill in the relevant information',
+    client_id_tip: 'Enter the DingTalk app’s Client ID',
+    client_secret_tip: 'Enter the DingTalk app’s Client Secret',
   },
   wecomapp_request_config: {
     corp_id: 'Corp ID',
@@ -279,6 +302,10 @@ const en_US = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Enter the Feishu app’s App ID',
+    lark_card_app_id_tip: 'Enter the Lark app’s App ID',
+    card_app_secret_tip: 'Enter the Feishu app’s App Secret',
+    lark_card_app_secret_tip: 'Enter the Lark app’s App Secret',
     app_id: 'App ID',
     app_secret: 'App Secret',
     receive_id_type: 'Receiver ID type',
@@ -299,6 +326,7 @@ const en_US = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

@@ -7,6 +7,7 @@ import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
 import flatten from '@/utils/flatten';
 import replaceTemplateVariables, { getBuiltInVariables, replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 import { getMissingVariableReferences } from '@/pages/dashboard/Variables/utils/variableDependencies';
+import { interpolateIndexPattern } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 
 import { getDashboardQueryStep } from './queryStep';
 import { normalizeInterval } from './elasticsearch/utils';
@@ -31,30 +32,17 @@ function getEsIntervalUnit(value: unknown): EsIntervalUnit {
 }
 
 /** Recursively interpolates a datasource payload with the runtime variables supplied for this panel query. */
-function interpolateQueryValue(
-  value: unknown,
-  range: IRawTimeRange,
-  step: number | undefined,
-  scopedVars: import('@/pages/dashboard/types').ScopedVariables | undefined,
-  variables?: import('@/pages/dashboard/Variables/types').IVariable[],
-  enableDorisSqlLike = false,
-): unknown {
+function interpolateQueryValue(value: unknown, replace: (text: string) => string): unknown {
   if (typeof value === 'string') {
-    return replaceTemplateVariables(value, {
-      range,
-      step,
-      scopedVars,
-      variables,
-      enableDorisSqlLike,
-    });
+    return replace(value);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => interpolateQueryValue(item, range, step, scopedVars, variables, enableDorisSqlLike));
+    return value.map((item) => interpolateQueryValue(item, replace));
   }
   if (value && typeof value === 'object') {
     return Object.keys(value).reduce<Record<string, unknown>>((result, key) => {
       if (!FORBIDDEN_REQUEST_FIELDS.has(key)) {
-        result[key] = interpolateQueryValue((value as Record<string, unknown>)[key], range, step, scopedVars, variables, enableDorisSqlLike);
+        result[key] = interpolateQueryValue((value as Record<string, unknown>)[key], replace);
       }
       return result;
     }, {});
@@ -93,11 +81,12 @@ function getDatasourceQueryPayload(target: ITarget, cate: string, options: Build
     payload.instant = !!target.instant;
     payload.step = step;
   }
-  if (_.includes(['elasticsearch', 'opensearch'], cate) && value !== undefined) {
+  const isElasticsearch = cate === 'elasticsearch' || cate === 'opensearch';
+  if (isElasticsearch && value !== undefined) {
     payload.value = value as JsonValue;
     delete payload.values;
   }
-  if (_.includes(['elasticsearch', 'opensearch'], cate)) {
+  if (isElasticsearch && payload.syntax !== 'sql') {
     const interval = typeof payload.interval === 'number' ? payload.interval : null;
     const unit = getEsIntervalUnit(payload.interval_unit);
     payload.interval = normalizeInterval(parseRange(options.effectiveRange), interval, unit) ?? 60;
@@ -113,7 +102,17 @@ function getDatasourceQueryPayload(target: ITarget, cate: string, options: Build
       scopedVars: options.scopedVars,
     });
   }
-  return interpolateQueryValue(payload, options.effectiveRange, step, options.scopedVars, options.variables, cate === 'doris');
+  const replace = (text: string) =>
+    replaceTemplateVariables(text, { range: options.effectiveRange, step, scopedVars: options.scopedVars, variables: options.variables, enableDorisSqlLike: cate === 'doris' });
+  if (isElasticsearch && typeof payload.index_pattern === 'string') {
+    const { index_pattern, ...fields } = payload;
+    const selection = interpolateIndexPattern(index_pattern, replace);
+    if (!selection) return undefined;
+    return { ...(interpolateQueryValue(fields, replace) as JsonObject), index_pattern: selection };
+  }
+  const query = interpolateQueryValue(payload, replace) as JsonObject;
+  if (isElasticsearch && query.syntax !== 'sql' && !(query.index_type === 'index_pattern' ? query.index_pattern : query.index)) return undefined;
+  return query;
 }
 
 export interface BuildDashboardQueryRequestOptions {
@@ -201,8 +200,8 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
     }
 
     const values = target.query?.values;
-    const isElasticsearchQuery = _.includes(['elasticsearch', 'opensearch'], datasource.cate);
-    if (isElasticsearchQuery && Array.isArray(values)) {
+    const isElasticsearchDSLQuery = _.includes(['elasticsearch', 'opensearch'], datasource.cate) && target.query?.syntax !== 'sql';
+    if (isElasticsearchDSLQuery && Array.isArray(values)) {
       const datasourceQueries = values.flatMap((value, valueIndex) => {
         const queryPayload = getDatasourceQueryPayload(target, datasource.cate, buildOptions, value);
         if (queryPayload === undefined) return [];
@@ -215,7 +214,7 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
               cate: datasource.cate,
               id: resolvedDatasourceId,
             },
-            result_type: inferTargetResultType(target),
+            result_type: inferTargetResultType({ query: queryPayload, resultType: target.resultType }, datasource.cate),
             query: queryPayload,
           },
         ];
@@ -239,7 +238,7 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
           cate: datasource.cate,
           id: resolvedDatasourceId,
         },
-        result_type: inferTargetResultType(target),
+        result_type: inferTargetResultType(target, datasource.cate),
         query: queryPayload,
       },
     ];

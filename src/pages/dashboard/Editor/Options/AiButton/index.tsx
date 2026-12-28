@@ -115,11 +115,11 @@ export default function AiButtonOptions() {
                 <Form.Item label={t('panel.custom.aiButton.type')} name={[...namePrefix, 'type']}>
                   <Select
                     options={[
-                      { label: 'primary', value: 'primary' },
-                      { label: 'default', value: 'default' },
-                      { label: 'dashed', value: 'dashed' },
-                      { label: 'text', value: 'text' },
-                      { label: 'link', value: 'link' },
+                      { label: t('panel.custom.aiButton.type_primary'), value: 'primary' },
+                      { label: t('panel.custom.aiButton.type_default'), value: 'default' },
+                      { label: t('panel.custom.aiButton.type_dashed'), value: 'dashed' },
+                      { label: t('panel.custom.aiButton.type_text'), value: 'text' },
+                      { label: t('panel.custom.aiButton.type_link'), value: 'link' },
                     ]}
                   />
                 </Form.Item>
@@ -132,7 +132,12 @@ export default function AiButtonOptions() {
         <Form.Item label={t('panel.custom.aiButton.size')} name={[...namePrefix, 'size']}>
           <Select style={{ width: 100 }} options={['small', 'middle', 'large'].map((size) => ({ label: t(`panel.custom.aiButton.size_${size}`), value: size }))} />
         </Form.Item>
-        <Form.Item label={t('panel.custom.aiButton.autoExecute')} name={[...namePrefix, 'autoExecute']} valuePropName='checked'>
+        <Form.Item
+          label={t('panel.custom.aiButton.autoExecute')}
+          tooltip={t('panel.custom.aiButton.autoExecute_tip')}
+          name={[...namePrefix, 'autoExecute']}
+          valuePropName='checked'
+        >
           <Switch />
         </Form.Item>
         <Form.Item label={t('panel.custom.aiButton.reuseConversation')} name={[...namePrefix, 'reuseConversation']} valuePropName='checked'>

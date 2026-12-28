@@ -7,6 +7,7 @@ import moment from 'moment';
 import { DatasourceCateEnum } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import useQueryWorkspace from '@/pages/logExplorer/components/QueryWorkspace/useQueryWorkspace';
+import { withTableLabels } from '@/pages/logExplorer/utils/useSqlTimeseriesKeys';
 import getErrorMessage from '@/pages/logExplorer/components/QueryWorkspace/getErrorMessage';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 
@@ -81,7 +82,7 @@ export default function useESQueryWorkspace({ form, datasourceValue, execute, on
         // always shows the server's own message instead of a generic one.
         throw new Error(getErrorMessage(err, t(`${logExplorerNS}:query_workspace.build_failed`)));
       });
-      return { statement: metadata.sql, metadata };
+      return { statement: metadata.sql, metadata: withTableLabels(metadata, values.group_by, query.date_field) };
     },
     applyGenerated: ({ statement, metadata }) => {
       onQueryEdit?.(statement);

@@ -6,6 +6,7 @@ import { NAME_SPACE } from '../../../constants';
 
 interface Props {
   sqlVizType: string;
+  onSwitchToTimeseries?: () => void;
   onChange?: (value: string) => void;
 }
 
@@ -24,7 +25,11 @@ export default function SqlVizTypeSwitch(props: Props) {
       size='small'
       value={sqlVizType}
       onChange={(e) => {
-        form.setFields([{ name: ['query', 'sqlVizType'], value: e.target.value }]);
+        if (e.target.value === 'timeseries' && props.onSwitchToTimeseries) {
+          props.onSwitchToTimeseries();
+        } else {
+          form.setFields([{ name: ['query', 'sqlVizType'], value: e.target.value }]);
+        }
         onChange?.(e.target.value);
       }}
     />

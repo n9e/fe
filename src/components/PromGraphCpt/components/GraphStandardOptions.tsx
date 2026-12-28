@@ -16,7 +16,8 @@
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox, Space, Divider, Select } from 'antd';
+import { Checkbox, Space, Divider, Select, Tooltip } from 'antd';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import UnitPicker from '@/pages/dashboard/Components/UnitPicker';
 
 interface IProps {
@@ -31,6 +32,20 @@ export default function GraphStandardOptions(props: IProps) {
   const { type, showLegend = true, highLevelConfig, setHighLevelConfig } = props;
 
   const tooltipMode = highLevelConfig.shared ? 'all' : 'single';
+
+  const tooltipModeHelp = (
+    <Tooltip
+      title={
+        <>
+          <div>{t('tooltip_mode_tip')}</div>
+          <div>{t('tooltip_single_tip')}</div>
+          <div>{t('tooltip_all_tip')}</div>
+        </>
+      }
+    >
+      <QuestionCircleOutlined className='text-soft cursor-help' style={{ fontSize: 12 }} />
+    </Tooltip>
+  );
 
   const handleTooltipModeChange = (mode: string) => {
     setHighLevelConfig({ ...highLevelConfig, shared: mode === 'all' });
@@ -99,6 +114,7 @@ export default function GraphStandardOptions(props: IProps) {
               ]}
             />
           )}
+          {tooltipModeHelp}
         </Space>
       </>
     );
@@ -132,6 +148,7 @@ export default function GraphStandardOptions(props: IProps) {
             dropdownMatchSelectWidth={false}
           />
         )}
+        {tooltipModeHelp}
       </div>
       <span style={labelStyle}>{t('show_legend')}</span>
       <Checkbox checked={highLevelConfig.legend} onChange={handleLegendChange} style={{ width: 'max-content' }} />

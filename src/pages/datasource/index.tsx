@@ -6,7 +6,8 @@ import { useHistory, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CommonStateContext } from '@/App';
 import PageLayout from '@/components/pageLayout';
-import { getCateByValue } from '@/components/AdvancedWrap/utils';
+import { getCateByValue, getAuthorizedDatasourceCates } from '@/components/AdvancedWrap/utils';
+import { supportsExplorer, ExplorerType } from '@/components/ExplorerDatasourceGuide/availability';
 import { getDataSourcePluginList } from './services';
 import SourceCards from './components/SourceCards';
 import TableSource from './components/TableSource';
@@ -21,8 +22,8 @@ export { Form };
 export default function index() {
   const { t } = useTranslation('datasourceManage');
   const history = useHistory();
-  const location = useLocation<{ openAddModal?: boolean } | undefined>();
-  const { profile } = useContext(CommonStateContext);
+  const location = useLocation<{ openAddModal?: boolean; explorerType?: ExplorerType } | undefined>();
+  const { profile, feats, isPlus } = useContext(CommonStateContext);
   // 数据源的新增/导入/管理均为 admin 操作(后端 upsert/import 走 rt.admin())，非 admin 隐藏入口。
   const isAdmin = !!profile.roles?.includes('Admin');
   const [pluginList, setPluginList] = useState<any[]>();
@@ -31,7 +32,9 @@ export default function index() {
   const [searchVal, setSearchVal] = useState<string>('');
   const debouncedSearchValue = useDebounce(searchVal, { wait: 500 });
   // 新增入口本身是 admin 专属，带回来的意图也只对 admin 生效
-  const [chooseDataSourceTypeModalVisible, setChooseDataSourceTypeModalVisible] = useState(isAdmin && !!location.state?.openAddModal);
+  const [addMode, setAddMode] = useState<ExplorerType | 'all' | undefined>(isAdmin && location.state?.openAddModal ? location.state.explorerType ?? 'all' : undefined);
+  const availableCategories = getAuthorizedDatasourceCates(feats, isPlus);
+  const addablePlugins = addMode && addMode !== 'all' ? pluginList?.filter((plugin) => supportsExplorer(plugin.type, addMode, availableCategories, isPlus)) : pluginList;
   const [grafanaImportVisible, setGrafanaImportVisible] = useState(false);
   const [listRefreshKey, setListRefreshKey] = useState(0);
 
@@ -89,7 +92,7 @@ export default function index() {
                 <Button
                   type='primary'
                   onClick={() => {
-                    setChooseDataSourceTypeModalVisible(true);
+                    setAddMode('all');
                   }}
                 >
                   {t('common:btn.add')}
@@ -107,7 +110,7 @@ export default function index() {
                 setDetailVisible(true);
                 setDetailData(record);
               }}
-              onAdd={isAdmin ? () => setChooseDataSourceTypeModalVisible(true) : undefined}
+              onAdd={isAdmin ? () => setAddMode('all') : undefined}
               onImportGrafana={isAdmin ? () => setGrafanaImportVisible(true) : undefined}
             />
           )}
@@ -124,21 +127,17 @@ export default function index() {
       </div>
       <Modal
         title={t('chooseDataSourceType')}
-        visible={chooseDataSourceTypeModalVisible}
+        visible={!!addMode}
         destroyOnClose
         width={960}
         footer={null}
         onCancel={() => {
-          setChooseDataSourceTypeModalVisible(false);
+          setAddMode(undefined);
         }}
       >
-        <SourceCards sourceMap={pluginList} urlPrefix='datasources' />
+        <SourceCards sourceMap={addablePlugins} urlPrefix='datasources' />
       </Modal>
-      <GrafanaImportModal
-        visible={grafanaImportVisible}
-        onClose={() => setGrafanaImportVisible(false)}
-        onImported={() => setListRefreshKey((k) => k + 1)}
-      />
+      <GrafanaImportModal visible={grafanaImportVisible} onClose={() => setGrafanaImportVisible(false)} onImported={() => setListRefreshKey((k) => k + 1)} />
     </PageLayout>
   );
 }

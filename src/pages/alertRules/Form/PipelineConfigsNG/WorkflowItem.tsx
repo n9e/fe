@@ -1,4 +1,4 @@
-import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useRequest } from 'ahooks';
 import { Space, Spin, Switch, Dropdown, Menu, Button, Form, Row, Col, Tag, Tooltip, Modal, Input, Popover, message, Alert } from 'antd';
 import { PlusOutlined, DeleteOutlined, QuestionCircleOutlined } from '@ant-design/icons';
@@ -9,7 +9,7 @@ import _ from 'lodash';
 import { SIZE } from '@/utils/constant';
 import { getItem as getWorkflowItem, getList as getWorkflowList, postItem as postWorkflow, putItem as putWorkflow } from '@/pages/eventPipeline/services';
 import { DEFAULT_VALUES, NS as EVENTPIPELINE_NS } from '@/pages/eventPipeline/constants';
-import { hasRunnableProcessors } from '@/pages/eventPipeline/utils/processors';
+import { getProcessorSnapshot, hasRunnableProcessors } from '@/pages/eventPipeline/utils/processors';
 import { normalizeProcessorsForForm, normalizeProcessorsForSubmit } from '@/pages/eventPipeline/utils/normalizeValues';
 import TestModal from '@/pages/eventPipeline/pages/Form/TestModal';
 
@@ -62,6 +62,7 @@ const WorkflowItem = React.forwardRef<WorkflowItemRef, Props>((props, ref) => {
   const form = Form.useFormInstance();
   const group_id = Form.useWatch('group_id');
   const processors = Form.useWatch([...prefixNamePath, ...namePath, 'processors']);
+  const processorsSnapshot = useMemo(() => getProcessorSnapshot(processors), [processors]);
 
   const { data: workflowList } = useRequest(() => getWorkflowList({ group_id, use_case: 'alert_rule' }), {
     cacheKey: 'workflow-list',
@@ -91,11 +92,11 @@ const WorkflowItem = React.forwardRef<WorkflowItemRef, Props>((props, ref) => {
 
   useEffect(() => {
     if (workflowId !== undefined && item?.processors) {
-      setSavedProcessorsSnapshot(_.cloneDeep(normalizeProcessorsForForm(item.processors)));
+      setSavedProcessorsSnapshot(getProcessorSnapshot(normalizeProcessorsForForm(item.processors)));
     }
   }, [workflowId, item?.processors]);
 
-  const processorsChanged = workflowId !== undefined && savedProcessorsSnapshot !== undefined && !_.isEqual(savedProcessorsSnapshot, processors);
+  const processorsChanged = workflowId !== undefined && savedProcessorsSnapshot !== undefined && !_.isEqual(savedProcessorsSnapshot, processorsSnapshot);
   const canSaveWorkflow = workflowId ? processorsChanged : _.get(processors, 'length', 0) > 0;
   const saveWorkflowTooltip = workflowId && !processorsChanged ? t('pipeline_configuration_ng.no_changes') : t('pipeline_configuration_ng.save_workflow_tip');
 
@@ -168,7 +169,7 @@ const WorkflowItem = React.forwardRef<WorkflowItemRef, Props>((props, ref) => {
           name,
           processors: submitProcessors,
         });
-        setSavedProcessorsSnapshot(_.cloneDeep(processors));
+        setSavedProcessorsSnapshot(processorsSnapshot);
         message.success(t('common:success.edit'));
       } else {
         const createdWorkflow = await postWorkflow({
@@ -184,7 +185,7 @@ const WorkflowItem = React.forwardRef<WorkflowItemRef, Props>((props, ref) => {
           _.set(currentValues, [...prefixNamePath, ...namePath, 'pipeline_id'], createdWorkflowId);
           _.set(currentValues, [...prefixNamePath, ...namePath, 'enable'], _.get(currentValues, [...prefixNamePath, ...namePath, 'enable'], true));
           form.setFieldsValue(currentValues);
-          setSavedProcessorsSnapshot(_.cloneDeep(processors));
+          setSavedProcessorsSnapshot(processorsSnapshot);
         }
         message.success(t('common:success.add'));
       }

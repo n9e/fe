@@ -2,6 +2,7 @@ const ru_RU = {
   metadata_load_failed: 'Не удалось загрузить поля индекса. Запрос журналов не выполнен. Повторите попытку.',
   metadata_retry: 'Повторить',
   query: {
+    type: 'Тип запроса',
     range: 'Query range',
     sql_required: 'SQL is required',
     mode: 'Режим поиска',

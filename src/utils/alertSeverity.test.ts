@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { getAlertSeverityByIncidentName, getAlertSeverityName, normalizeAlertSeverityNames, setAlertSeverityNames } from './alertSeverity';
+import { getAlertSeverityByIncidentName, getAlertSeverityName, getCompactAlertSeverityName, normalizeAlertSeverityNames, setAlertSeverityNames } from './alertSeverity';
 
 beforeAll(async () => {
   await i18next.init({
@@ -45,5 +45,20 @@ describe('getAlertSeverityName', () => {
     expect(getAlertSeverityByIncidentName('Warning')).toBe(2);
     expect(getAlertSeverityByIncidentName('Info')).toBe(3);
     expect(getAlertSeverityByIncidentName('Unknown')).toBeUndefined();
+  });
+});
+
+describe('getCompactAlertSeverityName', () => {
+  it('shows the severity code and incident name in the filter', () => {
+    expect(getCompactAlertSeverityName(1, 'zh_CN')).toBe('S1（Critical）');
+    expect(getCompactAlertSeverityName(2, 'zh_CN')).toBe('S2（Warning）');
+    expect(getCompactAlertSeverityName(3, 'zh_CN')).toBe('S3（Info）');
+    expect(getCompactAlertSeverityName(1, 'en_US')).toBe('S1 (Critical)');
+  });
+
+  it('respects custom names and falls back for blank names', () => {
+    setAlertSeverityNames({ zh_CN: { 1: '紧急告警', 2: ' ' } });
+    expect(getCompactAlertSeverityName(1, 'zh_CN')).toBe('紧急告警');
+    expect(getCompactAlertSeverityName(2, 'zh_CN')).toBe('S2（Warning）');
   });
 });

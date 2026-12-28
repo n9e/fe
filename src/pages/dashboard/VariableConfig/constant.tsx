@@ -19,36 +19,29 @@ import moment from 'moment';
 import _ from 'lodash';
 import queryString from 'query-string';
 
-import { getLabelNames, getMetricSeries, getMetricSeriesV2, getLabelValues, getMetric, getQueryResult, getESVariableResult } from '@/services/dashboardV2';
+import { getLabelNames, getMetricSeries, getMetricSeriesV2, getLabelValues, getMetric, getQueryResult } from '@/services/dashboardV2';
 import { IRawTimeRange, parseRange } from '@/components/TimeRangePicker';
+import elasticsearch from '@/plugins/elasticsearch/Dashboard/variableDatasource';
 
 import { getDefaultStepByTime } from '../utils';
 import { IVariable } from './definition';
 import processLegacyQueryOptions from './processQueryOptions';
-import { normalizeESQueryRequestBody, ajustVarSingleValue, escapeJsonString, escapePromQLString } from './utils';
+import { ajustVarSingleValue, escapeJsonString, escapePromQLString } from './utils';
 
 // https://grafana.com/docs/grafana/latest/datasources/prometheus/#query-variable 根据文档解析表达式
 // 每一个promtheus接口都接受start和end参数来限制返回值
 export const convertExpressionToQuery = (expression: string, range: IRawTimeRange, item: IVariable, dashboardId, groupedDatasourceList: { [index: string]: any[] }) => {
   const { type, datasource, config } = item;
-  const parsedRange = parseRange(range);
-  const start = moment(parsedRange.start).unix();
-  const end = moment(parsedRange.end).unix();
   const datasourceValue = datasource.value;
   if (!datasourceValue) {
     return Promise.resolve([]);
   }
   if (datasource.cate === 'elasticsearch') {
-    try {
-      const query = JSON.parse(expression);
-      const start = moment(parsedRange.start).valueOf();
-      const end = moment(parsedRange.end).valueOf();
-      return getESVariableResult(datasourceValue, config?.index!, normalizeESQueryRequestBody(query, config?.date_field, start, end));
-    } catch (e) {
-      console.error(e);
-      return Promise.resolve([]);
-    }
+    return elasticsearch({ datasourceValue, query: { ...item.query, query: expression, config, range } });
   } else if (datasource.cate === 'prometheus') {
+    const parsedRange = parseRange(range);
+    const start = moment(parsedRange.start).unix();
+    const end = moment(parsedRange.end).unix();
     // 非 ES 源或是老配置都默认为 prometheus 源
     if (expression === 'label_names()') {
       return getLabelNames({ start, end }, datasourceValue).then((res) => res.data);

@@ -25,13 +25,13 @@ export default function index() {
   const namePrefix = ['options', 'tooltip'];
 
   return (
-    <Panel header='Tooltip'>
+    <Panel header={t('panel.options.tooltip.title')}>
       <Row gutter={10}>
         <Col span={12}>
-          <Form.Item label={t('panel.options.tooltip.mode')} name={[...namePrefix, 'mode']}>
+          <Form.Item label={t('panel.options.tooltip.mode')} tooltip={t('panel.options.tooltip.mode_tip')} name={[...namePrefix, 'mode']}>
             <Radio.Group buttonStyle='solid'>
-              <Radio.Button value='single'>Single</Radio.Button>
-              <Radio.Button value='all'>All</Radio.Button>
+              <Radio.Button value='single'>{t('panel.options.tooltip.single')}</Radio.Button>
+              <Radio.Button value='all'>{t('panel.options.tooltip.all')}</Radio.Button>
             </Radio.Group>
           </Form.Item>
         </Col>
@@ -42,9 +42,9 @@ export default function index() {
                 return (
                   <Form.Item label={t('panel.options.tooltip.sort')} name={[...namePrefix, 'sort']}>
                     <Radio.Group buttonStyle='solid'>
-                      <Radio.Button value='none'>None</Radio.Button>
-                      <Radio.Button value='asc'>ASC</Radio.Button>
-                      <Radio.Button value='desc'>DESC</Radio.Button>
+                      <Radio.Button value='none'>{t('panel.sort.none')}</Radio.Button>
+                      <Radio.Button value='asc'>{t('panel.sort.asc')}</Radio.Button>
+                      <Radio.Button value='desc'>{t('panel.sort.desc')}</Radio.Button>
                     </Radio.Group>
                   </Form.Item>
                 );

@@ -17,9 +17,10 @@
 import React, { useState, useContext } from 'react';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { Select, Result, Space } from 'antd';
+import { Select, Space } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
-import PageLayout, { HelpLink } from '@/components/pageLayout';
+import PageLayout from '@/components/pageLayout';
+import { useExplorerDatasources } from '@/components/ExplorerDatasourceGuide';
 import { IRawTimeRange } from '@/components/TimeRangePicker';
 import { CommonStateContext } from '@/App';
 import { getDefaultDatasourceValue, setDefaultDatasourceValue } from '@/utils';
@@ -38,22 +39,19 @@ export default function index() {
     end: 'now',
   });
   const { groupedDatasourceList } = useContext(CommonStateContext);
-  const datasources = groupedDatasourceList.prometheus;
-  const [datasourceValue, setDatasourceValue] = useState<number>(getDefaultDatasourceValue('prometheus', groupedDatasourceList));
+  const { guide, datasources } = useExplorerDatasources('prometheus');
+  const [selectedId, setDatasourceValue] = useState<number>();
+  const pageProps = {
+    title: <Space>{t('title')}</Space>,
+    icon: <LineChartOutlined />,
+    doc: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/data-query/metrics/quick-view/',
+  };
+  if (guide) return <PageLayout {...pageProps}>{guide}</PageLayout>;
 
-  if (!datasourceValue) {
-    return (
-      <div style={{ height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-        <Result title={t('common:datasource.empty_modal.title')} />
-      </div>
-    );
-  }
-
+  const datasourceValue = datasources.find((source) => source.id === selectedId)?.id ?? getDefaultDatasourceValue('prometheus', groupedDatasourceList);
   return (
     <PageLayout
-      title={<Space>{t('title')}</Space>}
-      icon={<LineChartOutlined />}
-      doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/data-query/metrics/quick-view/'
+      {...pageProps}
       rightArea={
         <div
           style={{

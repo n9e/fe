@@ -5,14 +5,16 @@ import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import DateField from '../DateField';
 
-export default function index({
+export default function Time({
   prefixField = {} as FormListFieldData,
   prefixNameField = [],
   datasourceValue,
+  index,
 }: {
   prefixField?: FormListFieldData;
   prefixNameField?: Array<string | number>;
   datasourceValue: number;
+  index: string;
 }) {
   const { t } = useTranslation('datasource');
   const indexType = Form.useWatch(['targets', prefixField.name, 'query', 'index_type']);
@@ -29,12 +31,7 @@ export default function index({
       <Row gutter={10} className='mb-2'>
         {indexType === 'index' && (
           <Col span={8}>
-            <Form.Item shouldUpdate noStyle>
-              {({ getFieldValue }) => {
-                const index = getFieldValue(['targets', ...prefixNameField, 'query', 'index']);
-                return <DateField datasourceValue={datasourceValue} index={index} prefixField={prefixField} prefixNames={[...prefixNameField, 'query']} />;
-              }}
-            </Form.Item>
+            <DateField datasourceValue={datasourceValue} index={index} prefixField={prefixField} prefixNames={[...prefixNameField, 'query']} />
           </Col>
         )}
         <Col span={8}>

@@ -1,21 +1,15 @@
-import _ from 'lodash';
-
 import { sortPanelsByGridLayout, ajustPanels, processRepeats } from '../../Panels/utils';
 import type { IVariable } from '../../Variables/types';
+import type { DashboardReferenceConfig } from '../../Variables/utils/variableReferences';
 import { renameVariableReferences } from '../../Variables/utils/variableReferences';
-import type { IDashboardConfig, IPanel } from '../../types';
 
-/** Prepares the saved config and runtime panel state for a variable rename. */
-export function prepareVariableRename(
-  config: IDashboardConfig,
-  oldName: string,
-  newName: string,
-  variables: IVariable[],
-): { configs: IDashboardConfig; changes: ReturnType<typeof renameVariableReferences>['changes']; panels?: IPanel[] } {
-  const { configs, changes } = renameVariableReferences(config, oldName, newName);
-  configs.var = _.map(variables, (item) => _.omit(item, ['value', 'options']));
-
-  const panels = configs.panels ? processRepeats(sortPanelsByGridLayout(ajustPanels(configs.panels)), variables, { preserveRowState: false }) : undefined;
-
-  return { configs, changes, panels };
+/** Apply the form edits and rename once, then rebuild the runtime from the rewritten definitions. */
+export function prepareVariableRename<Config extends DashboardReferenceConfig>(config: Config, oldName: string, newName: string, variables: IVariable[]) {
+  const definitions = variables.map(({ value, options, ...definition }) => definition);
+  const { var: previousDefinitions, ...dashboard } = config;
+  const { configs, changes } = renameVariableReferences({ ...dashboard, var: definitions }, oldName, newName);
+  // Limit rewriting to configuration fields. Selected values and option labels can contain literal template syntax.
+  const variablesWithOptions = configs.var.map((definition, index) => ({ ...variables[index], ...definition }));
+  const panels = configs.panels ? processRepeats(sortPanelsByGridLayout(ajustPanels(configs.panels)), variablesWithOptions, { preserveRowState: false }) : undefined;
+  return { configs, changes, variablesWithOptions, panels };
 }

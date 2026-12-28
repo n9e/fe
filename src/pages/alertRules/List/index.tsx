@@ -2,9 +2,12 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
 import _ from 'lodash';
-import { Space, Button } from 'antd';
+import { Button, Space } from 'antd';
 import { useMemoizedFn, useRequest } from 'ahooks';
 
+import { ListImportButton } from '@/components/ListActionButtons';
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
+import type { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { CommonStateContext } from '@/App';
 import { getBusiGroupsAlertRules } from '@/services/warning';
@@ -19,6 +22,7 @@ import ListNG from './ListNG';
 interface ListProps {
   gids?: string;
   groupSwitchCount?: number;
+  viewGroup?: RuleViewGroup;
 }
 
 function HeaderExtra(
@@ -32,52 +36,34 @@ function HeaderExtra(
     clearSelection?: () => void;
   },
 ) {
-  const { t } = useTranslation('alertRules');
   const { businessGroup, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions } = useContext(CommonStateContext);
-  const history = useHistory();
   const { gids, selectRowKeys = [], selectedRows = [], getList, clearSelection } = props;
 
+  const hasPendingSelection = selectRowKeys.some((id) => props.pendingIds?.has(id));
+  const bgid = businessGroup.id;
+  const isLeaf = !!(businessGroup.isLeaf && bgid && gids !== '-2');
   return (
-    <Space>
-      {businessGroup.isLeaf && gids !== '-2' && (
-        <Button
-          type='primary'
-          onClick={() => {
-            history.push(`/alert-rules/add/${businessGroup.id}`);
-          }}
-          className='strategy-table-search-right-create'
-        >
-          {t('common:btn.add')}
-        </Button>
-      )}
-      {businessGroup.isLeaf && businessGroup.id && gids !== '-2' && (
-        <Button
-          onClick={() => {
-            if (businessGroup.id && getList) {
-              Import({
-                busiId: businessGroup.id,
-                refreshList: getList,
-                groupedDatasourceList,
-                reloadGroupedDatasourceList,
-                datasourceCateOptions,
-              });
-            }
-          }}
-        >
-          {t('common:btn.import')}
-        </Button>
-      )}
-      {getList && (
-        <MoreOperations
-          runMutation={props.runMutation!}
-          pendingIds={props.pendingIds!}
-          bgid={businessGroup.id}
-          isLeaf={!!(businessGroup.isLeaf && businessGroup.id && gids !== '-2')}
-          selectRowKeys={selectRowKeys}
-          selectedRows={selectedRows}
-          getAlertRules={getList}
-          onStatusChange={props.onStatusChange}
-          clearSelection={clearSelection}
+    <Space size={8}>
+      <Button.Group>
+        {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton path={`/alert-rules/add/${businessGroup.id}`} />}
+        {getList && (
+          <MoreOperations
+            runMutation={props.runMutation!}
+            hasPendingSelection={hasPendingSelection}
+            bgid={bgid}
+            isLeaf={isLeaf}
+            selectRowKeys={selectRowKeys}
+            selectedRows={selectedRows}
+            getAlertRules={getList}
+            onStatusChange={props.onStatusChange}
+            clearSelection={clearSelection}
+          />
+        )}
+      </Button.Group>
+      {isLeaf && bgid != null && getList && (
+        <ListImportButton
+          disabled={hasPendingSelection}
+          onClick={() => Import({ busiId: bgid, refreshList: getList, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions })}
         />
       )}
     </Space>
@@ -119,7 +105,7 @@ export default function List(props: ListProps) {
   const canManageInGroup = !!(businessGroup.isLeaf && businessGroup.id && gids !== '-2');
 
   return (
-    <div className='fc-border rounded-lg alert-rules-list-container' style={{ height: '100%', overflowY: 'auto' }}>
+    <div className='alert-rules-list-container min-w-0 best-looking-scroll' style={{ height: '100%', overflowY: 'auto' }}>
       {/* 从数据源引导「去创建告警规则」跳过来时接住上下文，无该标记时不渲染 */}
       <GuideLandingBanner target='alert' />
       <ListNG
@@ -127,6 +113,7 @@ export default function List(props: ListProps) {
         showRowSelection
         gids={gids}
         groupSwitchCount={groupSwitchCount}
+        viewGroup={props.viewGroup}
         headerExtra={<HeaderExtra gids={gids} />}
         data={data}
         loading={loading}

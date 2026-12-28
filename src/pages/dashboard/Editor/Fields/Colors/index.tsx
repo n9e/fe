@@ -58,12 +58,12 @@ export default function index() {
               return (
                 <>
                   <Col span={8}>
-                    <Form.Item label='min' name={[...namePrefix, 'min']}>
+                    <Form.Item label={t('panel.standardOptions.min')} name={[...namePrefix, 'min']}>
                       <InputNumber style={{ width: '100%' }} />
                     </Form.Item>
                   </Col>
                   <Col span={8}>
-                    <Form.Item label='max' name={[...namePrefix, 'max']}>
+                    <Form.Item label={t('panel.standardOptions.max')} name={[...namePrefix, 'max']}>
                       <InputNumber style={{ width: '100%' }} />
                     </Form.Item>
                   </Col>

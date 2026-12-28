@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Button } from 'antd';
+import RuleAddButton from '@/pages/warning/components/RuleAddButton';
 import { CopyOutlined } from '@ant-design/icons';
-import { useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import { useMemoizedFn, useRequest } from 'ahooks';
 
 import PageLayout from '@/components/pageLayout';
 import { getBusiGroupsAlertSubscribes } from '@/services/subscribe';
-import BusinessGroupSideBarWithAll, { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
+import RuleListLayout from '@/pages/warning/components/RuleViewSelect/RuleListLayout';
+import { getDefaultGids } from '@/components/BusinessGroup/BusinessGroupSideBarWithAll';
 import { CommonStateContext } from '@/App';
 
 import './locale';
@@ -23,7 +23,6 @@ const N9E_GIDS_LOCALKEY = 'n9e_subscribes_gids';
 
 export default function List() {
   const { t } = useTranslation('alertSubscribes');
-  const history = useHistory();
   const { businessGroup } = useContext(CommonStateContext);
   const [gids, setGids] = useState<string | undefined>(getDefaultGids(N9E_GIDS_LOCALKEY, businessGroup)); // -2: 所有告警策略
   const [groupSwitchCount, setGroupSwitchCount] = useState(0);
@@ -60,10 +59,9 @@ export default function List() {
 
   return (
     <PageLayout title={t('title')} icon={<CopyOutlined />} doc={DOC_URL}>
-      <div className='shield-content'>
-        <BusinessGroupSideBarWithAll gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY} />
+      <RuleListLayout className='shield-content' gids={gids} setGids={handleSelectGids} localeKey={N9E_GIDS_LOCALKEY}>
         <div
-          className='fc-border rounded-lg p-4'
+          className='min-w-0 best-looking-scroll'
           style={{
             width: '100%',
             overflow: 'hidden auto',
@@ -74,28 +72,15 @@ export default function List() {
             canCreate={businessGroup.isLeaf && gids !== '-2'}
             gids={gids}
             groupSwitchCount={groupSwitchCount}
-            headerExtra={
-              businessGroup.isLeaf && gids !== '-2' ? (
-                <div>
-                  <Button
-                    type='primary'
-                    className='add'
-                    onClick={() => {
-                      history.push('/alert-subscribes/add');
-                    }}
-                  >
-                    {t('common:btn.add')}
-                  </Button>
-                </div>
-              ) : null
-            }
+            viewGroup={{ gids, setGids, localeKey: N9E_GIDS_LOCALKEY }}
+            headerExtra={businessGroup.isLeaf && gids !== '-2' ? <RuleAddButton path='/alert-subscribes/add' /> : null}
             data={data}
             loading={loading}
             setRefreshFlag={setRefreshFlag}
             onStatusChange={updateStatus}
           />
         </div>
-      </div>
+      </RuleListLayout>
     </PageLayout>
   );
 }

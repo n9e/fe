@@ -21,11 +21,14 @@ const es_ES = {
   note_tip: 'Usa este campo para describir el medio de notificación o sus casos de uso, algo que ayuda en el mantenimiento y el trabajo en equipo',
   enable_tip: 'Define si esta configuración está activa. Desactivada, deja de aplicarse y no se envía ninguna notificación por ella',
   advanced_settings: 'Ajustes avanzados',
+  alert_screenshot_settings: 'Configuración de capturas de pantalla de alertas',
+  alert_screenshot_settings_tip: 'Para enviar capturas de alertas, sigue la <doc>guía de configuración</doc>.',
+  alert_screenshot_curve_guide: 'Para incluir capturas de pantalla de las métricas en los mensajes de alerta, sigue la <doc>guía de configuración</doc>.',
   variable_configuration: {
     title: 'Configuración de variables',
     contact_key: 'Contacto',
     contact_key_tip:
-      'Corresponde a los contactos de «Personas y organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Personas y organización - Contactos»',
+      'Corresponde a los contactos de «Organización - Gestión de usuarios» y determina por dónde sale la notificación. «Phone», por ejemplo, pasa el teléfono del usuario a la solicitud o al script de callback. Los tipos de contacto nuevos se crean en la página «Organización - Contactos»',
     params: {
       title: 'Configuración de parámetros',
       title_tip:
@@ -41,6 +44,7 @@ const es_ES = {
     ntfy: 'Configuración de ntfy',
     splunk_oncall: 'Configuración de Splunk On-Call',
     line: 'Configuración de LINE',
+    bark: 'Configuración de Bark',
     teams: 'Configuración de Microsoft Teams',
     twilio: 'Configuración de Twilio',
     jsm_alert: 'Configuración de JSM Alert',
@@ -65,7 +69,7 @@ const es_ES = {
     method: 'Método de la solicitud',
     header: 'Cabeceras de la solicitud',
     header_tip:
-      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Configuración del sistema - Configuración de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
+      'Cabeceras HTTP personalizadas que se envían en la solicitud, como las credenciales de BasicAuth. La URL, las cabeceras, los valores de los parámetros y el cuerpo admiten {{.nombre_de_la_variable}} para referenciar variables de «Sistema - Ajustes de variables», de modo que los tokens y otras credenciales no tienen que quedar aquí en texto plano',
     header_key: 'Nombre del parámetro',
     header_value: 'Valor del parámetro',
     timeout: 'Tiempo de espera (milisegundos)',
@@ -88,9 +92,11 @@ const es_ES = {
     port: 'Puerto',
     port_tip: 'Puerto del servidor SMTP. Los más habituales son el 25, el 465 (SSL) y el 587 (STARTTLS); confírmalo con tu proveedor',
     username: 'Nombre de usuario',
-    username_tip: 'Usuario para autenticarse en el servidor SMTP, normalmente la dirección de correo',
+    username_tip:
+      'Usuario para autenticarse en el servidor SMTP, normalmente la dirección de correo. Deja vacíos el usuario y la contraseña si el servidor acepta correo sin autenticación',
     password: 'Contraseña',
     password_tip: 'Contraseña o contraseña de aplicación del usuario SMTP; te recomendamos la de aplicación por ser más segura',
+    auth_incomplete: 'Rellena el usuario y la contraseña, o deja ambos vacíos',
     from: 'Remitente',
     from_tip:
       'Nombre o alias que se muestra como remitente y que ayuda al destinatario a reconocer el origen del mensaje. Ejemplo de formato: Flashcat <no-reply@notice.flashcat.cloud>',
@@ -114,8 +120,7 @@ const es_ES = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Introduce aquí la dirección de integración creada en el centro de Flashduty; puedes generarla en https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Introduce aquí la dirección de integración creada en el centro de Flashduty; puedes generarla en {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'Dirección del proxy HTTP, para los casos en que hace falta',
     timeout: 'Tiempo de espera (milisegundos)',
@@ -216,6 +221,22 @@ const es_ES = {
     proxy_tip: 'Indícalo si a ntfy solo se llega a través de un proxy, por ejemplo http://127.0.0.1:7890',
     insecure_tip: 'Actívalo para un servidor ntfy propio con certificado autofirmado',
   },
+  bark_request_config: {
+    contact_hint: 'Cada destinatario rellena su Bark Device Key en su perfil',
+    server_url: 'URL del servidor',
+    server_url_tip: 'Dirección raíz del bark-server, sin la clave de dispositivo.',
+    server_url_hint: 'Déjela vacía para usar el servidor público api.day.app',
+    username: 'Usuario',
+    username_tip: 'Autenticación Basic de un bark-server autoalojado (--user / --password). Deje ambos vacíos para servidores sin autenticación. Admite {{.nombre_variable}}.',
+    password: 'Contraseña',
+    basic_incomplete: 'Rellene tanto el usuario como la contraseña',
+    sound: 'Sonido',
+    sound_tip: 'Nombre de un sonido de Bark, como alarm. Déjelo vacío para usar el sonido elegido en la app Bark.',
+    group: 'Grupo',
+    group_tip: 'Agrupa las notificaciones en el Centro de notificaciones. Déjelo vacío para usar el grupo predeterminado de Bark.',
+    proxy_tip: 'Rellénelo si solo se puede acceder al servidor Bark a través de un proxy, p. ej. http://127.0.0.1:7890',
+    insecure_tip: 'Actívelo para un bark-server autoalojado con un certificado autofirmado',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'Las alertas se envían a Splunk On-Call (antes VictorOps) mediante la integración REST endpoint. La clave de API pertenece a toda la organización y se configura aquí; la clave de enrutamiento decide a qué equipo se avisa y se indica en cada regla de notificación. Cuando la alerta se recupera, el incidente se resuelve.',
@@ -270,7 +291,8 @@ const es_ES = {
   dingtalkapp_request_config: {
     app_key: 'Identificador único de la aplicación',
     app_secret: 'Clave secreta de la aplicación',
-    alert_shot_tip: 'Para enviar imágenes en las alertas, crea una aplicación de DingTalk siguiendo la documentación y rellena los datos aquí',
+    client_id_tip: 'Introduce el Client ID de la aplicación de DingTalk',
+    client_secret_tip: 'Introduce el Client Secret de la aplicación de DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID de la empresa',
@@ -278,6 +300,10 @@ const es_ES = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Introduce el App ID de la aplicación de Feishu',
+    lark_card_app_id_tip: 'Introduce el App ID de la aplicación de Lark',
+    card_app_secret_tip: 'Introduce el App Secret de la aplicación de Feishu',
+    lark_card_app_secret_tip: 'Introduce el App Secret de la aplicación de Lark',
     app_id: 'ID de la aplicación',
     app_secret: 'Clave secreta de la aplicación',
     receive_id_type: 'Tipo de ID del destinatario',
@@ -298,6 +324,7 @@ const es_ES = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

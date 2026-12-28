@@ -21,7 +21,9 @@ import request from '@/utils/request';
 import { RequestMethod } from '@/store/common';
 
 // 匿名获取数据源列表
-export function getDatasourceBriefList(): Promise<{ name: string; id: number; plugin_type: string; is_default: boolean; plugin_type_name: string }[]> {
+export function getDatasourceBriefList(): Promise<
+  { name: string; id: number; plugin_type: string; is_default: boolean; plugin_type_name: string; settings?: { use_edge?: boolean; [key: string]: unknown } }[]
+> {
   const url = '/api/n9e/datasource/brief';
   return request(url, {
     method: RequestMethod.Get,
@@ -61,7 +63,7 @@ export function getMenuPerm() {
     method: RequestMethod.Get,
   }).then((res) => {
     // TODO 这里是为了处理一些菜单地址不便设置为权限点，但是又希望走统一的权限控制逻辑
-    const whitelist = ['/event-pipelines-executions'];
+    const whitelist = ['/event-pipelines-executions', '/integrations'];
     let perms = _.concat(res.dat || [], whitelist);
     // 如果存在 /embedded-products 权限点时就插入 /embedded-product 权限点，确保集成系统的详情页权限控制正常
     if (_.includes(perms, '/embedded-products')) {

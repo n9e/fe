@@ -21,11 +21,14 @@ const pt_BR = {
   note_tip: 'Use este campo para descrever o meio de notificação ou seus casos de uso, o que ajuda na manutenção e no trabalho em equipe',
   enable_tip: 'Define se esta configuração está ativa. Desativada, ela deixa de valer e nenhuma notificação é enviada por ela',
   advanced_settings: 'Configurações avançadas',
+  alert_screenshot_settings: 'Configurações de captura de tela dos alertas',
+  alert_screenshot_settings_tip: 'Para enviar capturas de tela de alertas, siga o <doc>guia de configuração</doc>.',
+  alert_screenshot_curve_guide: 'Para incluir capturas de tela das métricas nas mensagens de alerta, siga o <doc>guia de configuração</doc>.',
   variable_configuration: {
     title: 'Configuração de variáveis',
     contact_key: 'Contato',
     contact_key_tip:
-      'Corresponde aos contatos em "Pessoas e organização - Gerenciamento de usuários" e define por onde a notificação sai. "Phone", por exemplo, repassa o telefone do usuário à requisição ou ao script de callback. Novos tipos de contato podem ser criados na página "Pessoas e organização - Contatos"',
+      'Corresponde aos contatos em "Organização - Usuários" e define por onde a notificação sai. "Phone", por exemplo, repassa o telefone do usuário à requisição ou ao script de callback. Novos tipos de contato podem ser criados na página "Organização - Contatos"',
     params: {
       title: 'Configuração de parâmetros',
       title_tip:
@@ -41,6 +44,7 @@ const pt_BR = {
     ntfy: 'Configuração do ntfy',
     splunk_oncall: 'Configuração do Splunk On-Call',
     line: 'Configuração do LINE',
+    bark: 'Configuração do Bark',
     teams: 'Configuração do Microsoft Teams',
     twilio: 'Configuração do Twilio',
     jsm_alert: 'Configuração do JSM Alert',
@@ -65,7 +69,7 @@ const pt_BR = {
     method: 'Método da requisição',
     header: 'Cabeçalhos da requisição',
     header_tip:
-      'Cabeçalhos HTTP personalizados enviados na requisição, como as credenciais do BasicAuth. A URL, os cabeçalhos, os valores dos parâmetros e o corpo aceitam {{.nome_da_variavel}} para referenciar variáveis de "Configurações do sistema - Configuração de variáveis", de modo que tokens e outras credenciais não precisam ficar em texto puro aqui',
+      'Cabeçalhos HTTP personalizados enviados na requisição, como as credenciais do BasicAuth. A URL, os cabeçalhos, os valores dos parâmetros e o corpo aceitam {{.nome_da_variavel}} para referenciar variáveis de "Sistema - Variáveis", de modo que tokens e outras credenciais não precisam ficar em texto puro aqui',
     header_key: 'Nome do parâmetro',
     header_value: 'Valor do parâmetro',
     timeout: 'Tempo limite (milissegundos)',
@@ -88,9 +92,10 @@ const pt_BR = {
     port: 'Porta',
     port_tip: 'Porta do servidor SMTP. As mais comuns são 25, 465 (SSL) e 587 (STARTTLS); confirme a correta com seu provedor',
     username: 'Nome de usuário',
-    username_tip: 'Usuário para autenticar no servidor SMTP, normalmente o endereço de e-mail',
+    username_tip: 'Usuário para autenticar no servidor SMTP, normalmente o endereço de e-mail. Deixe usuário e senha em branco se o servidor aceitar e-mails sem autenticação',
     password: 'Senha',
     password_tip: 'Senha ou senha de aplicativo do usuário SMTP; recomendamos a senha de aplicativo por ser mais segura',
+    auth_incomplete: 'Preencha o usuário e a senha, ou deixe ambos em branco',
     from: 'Remetente',
     from_tip: 'Nome ou apelido exibido como remetente, que ajuda o destinatário a reconhecer a origem da mensagem. Exemplo de formato: Flashcat <no-reply@notice.flashcat.cloud>',
     insecure_skip_verify: 'Ignorar a verificação do certificado',
@@ -113,8 +118,7 @@ const pt_BR = {
   flashduty_request_config: {
     title: 'FlashDuty',
     integration_url: 'URL',
-    integration_url_tip:
-      'Informe aqui o endereço de integração criado na central do Flashduty; ele pode ser gerado em https://console.flashcat.cloud/settings/source/alert/add/n9e',
+    integration_url_tip: 'Informe aqui o endereço de integração criado na central do Flashduty; ele pode ser gerado em {{url}}',
     proxy: 'Proxy',
     proxy_tip: 'Endereço do proxy HTTP, para os casos em que ele é necessário',
     timeout: 'Tempo limite (milissegundos)',
@@ -136,7 +140,7 @@ const pt_BR = {
     email_tip: 'O e-mail da conta dona do token. Para uma conta de serviço, copie-o da página de detalhes dela (algo como xxx@serviceaccount.atlassian.com).',
     api_token: 'Token de API',
     api_token_tip:
-      'Conta de serviço: abra Credentials na página da conta de serviço e crie um token de API (conceda read:jira-work e write:jira-work; read:jira-user é opcional). Conta pessoal: https://id.atlassian.com/manage-profile/security/api-tokens. O token é exibido uma única vez. Você pode referenciar as Configurações de variáveis com {{.nome_da_variavel}}. Verificar credenciais mostra exatamente qual permissão falta.',
+      'Conta de serviço: abra Credentials na página da conta de serviço e crie um token de API (conceda read:jira-work e write:jira-work; read:jira-user é opcional). Conta pessoal: https://id.atlassian.com/manage-profile/security/api-tokens. O token é exibido uma única vez. Você pode referenciar as variáveis de "Sistema - Variáveis" com {{.nome_da_variavel}}. Verificar credenciais mostra exatamente qual permissão falta.',
     cloud_id: 'Cloud ID',
     cloud_id_tip:
       'Normalmente deixe em branco: ele é obtido automaticamente a partir do URL do site. Se falhar, abra admin.atlassian.com e copie o trecho após /s/ na barra de endereços (não é o Organization ID).',
@@ -215,6 +219,22 @@ const pt_BR = {
     proxy_tip: 'Preencha se o ntfy só for acessível por meio de um proxy, por exemplo http://127.0.0.1:7890',
     insecure_tip: 'Ative para um servidor ntfy próprio com certificado autoassinado',
   },
+  bark_request_config: {
+    contact_hint: 'Cada destinatário preenche sua Bark Device Key no perfil',
+    server_url: 'URL do servidor',
+    server_url_tip: 'Endereço raiz do bark-server, sem a chave de dispositivo.',
+    server_url_hint: 'Deixe vazio para usar o servidor público api.day.app',
+    username: 'Usuário',
+    username_tip: 'Autenticação Basic de um bark-server auto-hospedado (--user / --password). Deixe ambos vazios para servidores sem autenticação. Suporta {{.nome_variavel}}.',
+    password: 'Senha',
+    basic_incomplete: 'Preencha o usuário e a senha',
+    sound: 'Som',
+    sound_tip: 'Nome de um som do Bark, como alarm. Deixe vazio para usar o som escolhido no app Bark.',
+    group: 'Grupo',
+    group_tip: 'Agrupa as notificações na Central de Notificações. Deixe vazio para usar o grupo padrão do Bark.',
+    proxy_tip: 'Preencha se o servidor Bark só puder ser acessado por um proxy, por exemplo http://127.0.0.1:7890',
+    insecure_tip: 'Ative para um bark-server auto-hospedado com certificado autoassinado',
+  },
   splunk_oncall_request_config: {
     top_tip:
       'Os alertas são enviados ao Splunk On-Call (antigo VictorOps) pela integração REST endpoint. A chave de API pertence a toda a organização e é configurada aqui; a chave de roteamento define qual equipe é acionada e é preenchida em cada regra de notificação. Quando o alerta é recuperado, o incidente é resolvido.',
@@ -269,7 +289,8 @@ const pt_BR = {
   dingtalkapp_request_config: {
     app_key: 'Identificador único do aplicativo',
     app_secret: 'Chave secreta do aplicativo',
-    alert_shot_tip: 'Para enviar imagens nos alertas, crie um aplicativo do DingTalk conforme a documentação e preencha os dados aqui',
+    client_id_tip: 'Informe o Client ID do aplicativo do DingTalk',
+    client_secret_tip: 'Informe o Client Secret do aplicativo do DingTalk',
   },
   wecomapp_request_config: {
     corp_id: 'ID da empresa',
@@ -277,6 +298,10 @@ const pt_BR = {
     agentid: 'Agent ID',
   },
   feishuapp_request_config: {
+    card_app_id_tip: 'Informe o App ID do aplicativo do Feishu',
+    lark_card_app_id_tip: 'Informe o App ID do aplicativo do Lark',
+    card_app_secret_tip: 'Informe o App Secret do aplicativo do Feishu',
+    lark_card_app_secret_tip: 'Informe o App Secret do aplicativo do Lark',
     app_id: 'ID do aplicativo',
     app_secret: 'Chave secreta do aplicativo',
     receive_id_type: 'Tipo de ID do destinatário',
@@ -297,6 +322,7 @@ const pt_BR = {
     ntfy: 'ntfy',
     splunk_oncall: 'Splunk On-Call',
     line: 'LINE',
+    bark: 'Bark',
     teams: 'Microsoft Teams',
     twilio: 'Twilio',
     flashduty: 'FlashDuty',

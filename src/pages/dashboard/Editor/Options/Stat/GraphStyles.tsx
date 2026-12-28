@@ -122,12 +122,12 @@ export default function GraphStyles() {
         <Row gutter={10}>
           <Col span={8}>
             <Form.Item label={t('panel.custom.textSize.title')} name={[...namePrefix, 'textSize', 'title']}>
-              <InputNumber placeholder='auto' style={{ width: '100%' }} min={1} />
+              <InputNumber placeholder={t('panel.auto')} style={{ width: '100%' }} min={1} />
             </Form.Item>
           </Col>
           <Col span={8}>
             <Form.Item label={t('panel.custom.textSize.value')} name={[...namePrefix, 'textSize', 'value']}>
-              <InputNumber placeholder='auto' style={{ width: '100%' }} min={1} />
+              <InputNumber placeholder={t('panel.auto')} style={{ width: '100%' }} min={1} />
             </Form.Item>
           </Col>
           <Col span={8}>

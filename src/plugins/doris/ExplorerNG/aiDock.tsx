@@ -1,10 +1,12 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import type { FormInstance } from 'antd/lib/form/Form';
 
 import { useAiQueryDock } from '@/components/AiQueryDock/useAiQueryDock';
 import type { AiQueryDockAdapter } from '@/components/AiQueryDock/useAiQueryDock';
 import { useFormQueryControl } from '@/components/AiQueryDock/useFormQueryControl';
+import { NAME_SPACE } from '@/pages/logExplorer/constants';
 import { Field } from './types';
 
 // How this panel's statement is named to the assistant, one action per
@@ -28,7 +30,8 @@ const LOG_SEARCH_DOCK: AiQueryDockAdapter = {
   action: {
     name: 'set_log_search',
     argument: 'query',
-    language: 'Doris log search expression (the inverted-index syntax, e.g. level:error AND msg:"timeout")',
+    language:
+      'Doris log search expression (use field:value with actual columns, e.g. level:error AND msg:"timeout". Bare keywords require a defaultSearchField on the selected table)',
     followUpExample: '只看 ERROR 级别',
     settings: [
       { name: 'database', description: 'The database to search. Omit to keep the one the sidebar has.' },
@@ -60,6 +63,7 @@ interface Options {
  * calls `invalidate` whenever the user takes the panel back.
  */
 export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commit, onSqlFill }: Options) {
+  const { t } = useTranslation(NAME_SPACE);
   const queryBoxRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<() => void>();
@@ -75,6 +79,14 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
       settings: { database: ['query', 'database'], table: ['query', 'table'], time_field: ['query', 'time_field'] },
       extra: { syntax: ['query', 'syntax'] },
     }),
+    guardFill: (statement, settings) => {
+      // Leave expressions and the match-all wildcard to the Doris parser.
+      if (inSQL() || !/^[\p{L}\p{N}_.-]+$/u.test(statement)) return undefined;
+      const query = form.getFieldValue('query') || {};
+      const sameTable = (!settings.database || settings.database === query.database) && (!settings.table || settings.table === query.table);
+      if (!sameTable || !query.defaultSearchField) return t('query_error.hint');
+      return undefined;
+    },
     // Rows are the honest view of a statement; the time series view needs
     // value columns the assistant never chose.
     fillExtras: () => {
@@ -115,6 +127,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
             database: query.database,
             table: query.table,
             time_field: query.time_field,
+            defaultSearchField: inSQL() ? undefined : query.defaultSearchField,
             fields: indexData
               .slice(0, 100)
               .map((field) => `${field.field}:${field.type}`)

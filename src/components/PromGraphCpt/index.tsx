@@ -18,12 +18,13 @@
  * 类似 prometheus graph 的组件
  */
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
-import { Tabs, Button, Alert, Checkbox } from 'antd';
+import { Tabs, Button, Alert, Checkbox, Tooltip } from 'antd';
 import { TooltipPlacement } from 'antd/lib/tooltip';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
-import { IRawTimeRange } from '@/components/TimeRangePicker';
+import { IRawTimeRange, isMathString, timeRangeUnix } from '@/components/TimeRangePicker';
 import type { QueryDockControl, QueryDockSnapshot } from '@/components/AiQueryDock/useQueryDockActions';
 import { usePendingQuery } from '@/components/AiQueryDock/usePendingQuery';
 import { QueryBoxColumn } from '@/components/QueryBoxPrefix';
@@ -70,6 +71,7 @@ interface IProps {
   extra?: React.ReactElement;
   showExportButton?: boolean; // 是否显示导出按钮
   refetchOnZoom?: boolean;
+  filterSeries?: (metric: Record<string, string>) => boolean;
   noticeBanner?: React.ReactNode; // 查询框与结果区之间的提示横幅（如数据源体检结论），由调用方控制显隐
   /** Embed the result panel and allow the host to trigger a refresh. */
   resultsOnly?: { refreshFlag: string };
@@ -133,6 +135,7 @@ export default function index(props: IProps) {
   // What the results show. Kept apart from `value` so the box can hold an
   // expression that has not been run yet, the way it does while a user types.
   const [submitted, setSubmitted] = useState<string | undefined>(promQL);
+  const filterSeries = submitted === promQL ? props.filterSeries : undefined;
   const valueRef = useRef<string | undefined>(promQL);
   const inputWrapRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLElement>(null);
@@ -186,6 +189,9 @@ export default function index(props: IProps) {
   const [loading, setLoading] = useState(false);
   const [defaultUnit, setDefaultUnit] = useState<string | undefined>(props.defaultUnit);
   const [seriesFilterText, setSeriesFilterText] = useState('');
+  const [relativeRange, setRelativeRange] = useState<IRawTimeRange | undefined>(() =>
+    typeof defaultTime !== 'number' && defaultTime?.end && isMathString(defaultTime.end) ? defaultTime : undefined,
+  );
   const preserveSeriesFilterRef = useRef(false);
   const handleQueryRequest = useCallback(() => {
     if (preserveSeriesFilterRef.current) {
@@ -198,11 +204,16 @@ export default function index(props: IProps) {
   useEffect(() => {
     if (typeof defaultTime === 'number') {
       if (tabActiveKey == 'table') {
+        setRelativeRange(undefined);
         updateTimestamp(defaultTime);
       }
     } else {
       if (defaultTime?.start && defaultTime?.end) {
+        const isRelativeEnd = isMathString(defaultTime.end);
         updateRange(defaultTime);
+        setRelativeRange(isRelativeEnd ? defaultTime : undefined);
+        updateTimestamp(isRelativeEnd ? undefined : timeRangeUnix(defaultTime).end);
+        setRefreshFlag(_.uniqueId('refreshFlag_'));
       }
     }
   }, [defaultTime]);
@@ -280,35 +291,21 @@ export default function index(props: IProps) {
     };
   });
 
+  const headerContainer = globalOperates.enabled ? headerExtra : null;
+  const autocompleteControl = (
+    <div className='prom-graph-global-operate' style={{ marginTop: headerContainer ? 5 : undefined }}>
+      <Checkbox className='n9e-checkbox-padding-right-0' checked={completeEnabled} onChange={(e) => setCompleteEnabled(e.target.checked)}>
+        {t('enable_autocomplete')}
+      </Checkbox>
+      <Tooltip title={t('autocomplete_tip')}>
+        <QuestionCircleOutlined className='text-soft cursor-help' style={{ marginLeft: 4, fontSize: 12 }} />
+      </Tooltip>
+    </div>
+  );
+
   return (
     <div className={`prom-graph-container${resultsOnly ? ' prom-graph-results-only' : ''}`}>
-      {resultsOnly ? null : headerExtra && globalOperates.enabled ? (
-        createPortal(
-          <div className='prom-graph-global-operate' style={{ marginTop: 5 }}>
-            <Checkbox
-              checked={completeEnabled}
-              onChange={(e) => {
-                setCompleteEnabled(e.target.checked);
-              }}
-            >
-              {t('enable_autocomplete')}
-            </Checkbox>
-          </div>,
-          headerExtra,
-        )
-      ) : (
-        <div className='prom-graph-global-operate'>
-          <Checkbox
-            checked={completeEnabled}
-            onChange={(e) => {
-              setCompleteEnabled(e.target.checked);
-            }}
-          >
-            {t('enable_autocomplete')}
-          </Checkbox>
-        </div>
-      )}
-
+      {!resultsOnly && (headerContainer ? createPortal(autocompleteControl, headerContainer) : autocompleteControl)}
       {!resultsOnly && (
         <div className={`prom-graph-expression-input-ng${queryExtra ? ' ai-query-prom-with-dock' : ''}`} ref={inputWrapRef}>
           {/* With a dock, the buttons align to the box's top and the dock hangs under the box only. */}
@@ -424,6 +421,7 @@ export default function index(props: IProps) {
               setQueryStats={setQueryStats}
               setErrorContent={setErrorContent}
               timestamp={timestamp}
+              relativeRange={relativeRange}
               setTimestamp={(next) => {
                 invalidate();
                 updateTimestamp(next);
@@ -477,6 +475,7 @@ export default function index(props: IProps) {
                 graphStandardOptionsPlacement={graphStandardOptionsPlacement}
                 defaultUnit={defaultUnit}
                 refetchOnZoom={refetchOnZoom}
+                filterSeries={filterSeries}
                 onQueryContextChange={invalidate}
                 seriesFilterText={seriesFilterText}
                 onSeriesFilterTextChange={setSeriesFilterText}

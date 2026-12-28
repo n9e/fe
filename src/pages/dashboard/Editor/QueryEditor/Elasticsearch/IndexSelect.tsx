@@ -4,34 +4,35 @@ import type { FormListFieldData } from 'antd/lib/form/FormList';
 import _ from 'lodash';
 import { useTranslation, Trans } from 'react-i18next';
 import { getIndices } from '@/services/warning';
-import type { ElasticsearchSelectOption } from './types';
+import type { IVariable } from '@/pages/dashboard/Variables/types';
+import { getIndexSelectOptions } from './indexOptions';
 
 interface IProps {
   prefixField?: FormListFieldData;
   prefixName?: string[] | number[];
   cate: string;
   datasourceValue?: number;
+  variables?: IVariable[];
   name?: string | string[]; // 可自定义 name 或者 [...prefixName, 'query', 'index']
 }
 
-export default function IndexSelect({ prefixField = {} as FormListFieldData, prefixName = [], cate, datasourceValue, name }: IProps) {
-  const [options, setOptions] = useState<ElasticsearchSelectOption[]>([]);
+export default function IndexSelect({ prefixField = {} as FormListFieldData, prefixName = [], cate, datasourceValue, name, variables = [] }: IProps) {
+  const [indices, setIndices] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const { t } = useTranslation('datasource');
   const restPrefixField = _.omit(prefixField, 'key');
 
   useEffect(() => {
+    let active = true;
+    setIndices([]);
     if (datasourceValue) {
-      getIndices(datasourceValue).then((res) => {
-        setOptions(
-          _.map(res, (item) => {
-            return {
-              value: item,
-            };
-          }),
-        );
+      getIndices(datasourceValue).then((names) => {
+        if (active) setIndices(names);
       });
     }
+    return () => {
+      active = false;
+    };
   }, [cate, datasourceValue]);
 
   return (
@@ -49,15 +50,16 @@ export default function IndexSelect({ prefixField = {} as FormListFieldData, pre
       validateTrigger='onBlur'
     >
       <AutoComplete
-        options={_.filter(options, (item) => {
-          if (search) {
-            return item.value.includes(search);
-          }
-          return true;
-        })}
-        onSearch={(val) => {
-          setSearch(val);
-        }}
+        options={getIndexSelectOptions(
+          indices.map((index) => ({ label: index, value: index })),
+          variables,
+          'index',
+          { variables: t('dashboard:var.vars'), items: t('datasource:es.index') },
+          search,
+        )}
+        onSearch={setSearch}
+        onSelect={() => setSearch('')}
+        onBlur={() => setSearch('')}
       />
     </Form.Item>
   );

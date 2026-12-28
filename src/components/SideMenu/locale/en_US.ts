@@ -18,6 +18,7 @@ const en_US = {
     network_devices: 'Network devices',
     mobile_device: 'Mobile devices',
     kubernetes: 'Kubernetes',
+    database: 'Databases',
     dashboards: 'Dashboards',
     reports: 'Reports',
     heartbeat: 'Heartbeat',

@@ -1,5 +1,5 @@
 const es_ES = {
-  "title": "Integraciones del sistema",
+  "title": "Productos integrados",
   "edit": "Editar",
   "add": "Añadir",
   "name": "Nombre",

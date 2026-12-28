@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import { useRequest } from 'ahooks';
 
+import { EVENT_TAG_VALUES_CACHE_STALE_TIME } from '../constants';
 import { getEventTagValues } from '../services';
 
 interface Props {
@@ -34,28 +35,6 @@ const TagItem = (props: Props) => {
     _.set(valuesClone, [...fullName, field.name, valueName], undefined);
     form.setFieldsValue(valuesClone);
   };
-
-  const { data = [], loading } = useRequest<
-    {
-      label: string;
-      value: string;
-    }[],
-    any
-  >(
-    () => {
-      if (!key) return Promise.resolve([]);
-      return getEventTagValues(key)
-        .then((res) => {
-          return _.map(res, (item) => ({ label: item, value: item }));
-        })
-        .catch(() => {
-          return [];
-        });
-    },
-    {
-      refreshDeps: [key],
-    },
-  );
 
   return (
     <Row gutter={10}>
@@ -95,45 +74,7 @@ const TagItem = (props: Props) => {
             </Form.Item>
           </Col>
           <Col span={12}>
-            {isSelect ? (
-              <Form.Item
-                name={[field.name, valueName]}
-                rules={[{ required: true, message: t('tag.value.msg') }]}
-                getValueFromEvent={(value) => {
-                  if (_.isArray(value)) {
-                    return _.join(value, ' ');
-                  }
-                  return value;
-                }}
-                getValueProps={(value) => {
-                  if (_.isString(value)) {
-                    if (value === '') {
-                      return { value: [] };
-                    }
-                    return { value: _.split(value, ' ') };
-                  }
-                  return { value };
-                }}
-              >
-                <Select
-                  mode='tags'
-                  style={{ width: '100%' }}
-                  placeholder={t('tag.value.placeholder')}
-                  tokenSeparators={[' ']}
-                  options={data}
-                  notFoundContent={loading ? <Spin size='small' /> : null}
-                />
-              </Form.Item>
-            ) : (
-              <Form.Item name={[field.name, valueName]} rules={[{ required: true, message: t('tag.value.msg') }]}>
-                <AutoComplete
-                  options={data}
-                  placeholder={t('tag.value.placeholder')}
-                  notFoundContent={loading ? <Spin size='small' /> : null}
-                  filterOption={(inputValue, option) => _.includes(option?.label, inputValue)}
-                />
-              </Form.Item>
-            )}
+            <TagValueField key={key} tagKey={key} field={field} valueName={valueName} isSelect={isSelect} />
           </Col>
         </Row>
       </Col>
@@ -141,5 +82,67 @@ const TagItem = (props: Props) => {
     </Row>
   );
 };
+
+function TagValueField({ tagKey = '', field, valueName, isSelect }: Pick<Props, 'field' | 'valueName'> & { tagKey?: string; isSelect: boolean }) {
+  const { t } = useTranslation('KVTagSelect');
+  // 只让交互过的行订阅缓存，避免更新同名标签时触发大量无关行重渲染。
+  const [active, setActive] = React.useState(false);
+  const {
+    data = [],
+    loading,
+    run,
+  } = useRequest(async () => _.map(await getEventTagValues(tagKey), (item) => ({ label: item, value: item })), {
+    ready: active,
+    cacheKey: active ? `n9e-event-tagvalues-${tagKey}` : undefined,
+    staleTime: EVENT_TAG_VALUES_CACHE_STALE_TIME,
+  });
+  const loadOptions = () => {
+    if (!tagKey || loading) return;
+    if (active) run();
+    else setActive(true);
+  };
+
+  return isSelect ? (
+    <Form.Item
+      name={[field.name, valueName]}
+      rules={[{ required: true, message: t('tag.value.msg') }]}
+      getValueFromEvent={(value) => {
+        if (Array.isArray(value)) {
+          return _.join(value, ' ');
+        }
+        return value;
+      }}
+      getValueProps={(value) => {
+        if (typeof value === 'string') {
+          if (value === '') {
+            return { value: [] };
+          }
+          return { value: _.split(value, ' ') };
+        }
+        return { value };
+      }}
+    >
+      <Select
+        mode='tags'
+        style={{ width: '100%' }}
+        placeholder={t('tag.value.placeholder')}
+        tokenSeparators={[' ']}
+        onFocus={loadOptions}
+        options={data}
+        notFoundContent={loading ? <Spin size='small' /> : null}
+      />
+    </Form.Item>
+  ) : (
+    <Form.Item name={[field.name, valueName]} rules={[{ required: true, message: t('tag.value.msg') }]}>
+      <AutoComplete
+        onFocus={loadOptions}
+        options={data}
+        placeholder={t('tag.value.placeholder')}
+        notFoundContent={loading ? <Spin size='small' /> : null}
+        filterOption={(inputValue, option) => _.includes(option?.label, inputValue)}
+      />
+    </Form.Item>
+  );
+}
 
 export default TagItem;

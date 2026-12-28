@@ -16,9 +16,10 @@ export interface DefaultColumnConfig {
  *
  * @param defaultColumnsConfigs - 默认列配置数组，包含 name、visible 等信息
  * @param localStorageKey - localStorage 存储键名
+ * @param options.migrateLegacy 是否将旧格式写回缓存，默认开启
  * @returns 可见列名列表（按显示顺序排列）
  */
-export function getDefaultColumnsConfigs(defaultColumnsConfigs: DefaultColumnConfig[], localStorageKey: string): string[] {
+export function getDefaultColumnsConfigs(defaultColumnsConfigs: DefaultColumnConfig[], localStorageKey: string, options: { migrateLegacy?: boolean } = {}): string[] {
   const saved = localStorage.getItem(localStorageKey);
   if (saved) {
     try {
@@ -29,7 +30,7 @@ export function getDefaultColumnsConfigs(defaultColumnsConfigs: DefaultColumnCon
         }
         // Old format: {name, visible}[] -> migrate to string[]
         const migrated = parsed.filter((c: any) => c.visible).map((c: any) => c.name);
-        localStorage.setItem(localStorageKey, JSON.stringify(migrated));
+        if (options.migrateLegacy !== false) localStorage.setItem(localStorageKey, JSON.stringify(migrated));
         return migrated;
       }
     } catch (e) {
