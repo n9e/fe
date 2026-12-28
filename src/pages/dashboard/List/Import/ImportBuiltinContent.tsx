@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Form, Select, Input, Table, Space, Tag, Button, Modal } from 'antd';
+import { Form, Select, Input, Button, Modal } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import _ from 'lodash';
+import EnhancedTable from '@/components/EnhancedTable';
+import Tags from '@/components/TableTags/Tags';
 import { getComponents, getPayloads, Component, Payload } from '@/pages/builtInComponents/services';
 import { TypeEnum } from '@/pages/builtInComponents/types';
 import { createDashboard } from '@/services/dashboardV2';
@@ -135,7 +137,7 @@ export default function ImportBuiltinContent({ busiId, onOk }: ImportBuiltinCont
               style={{ marginBottom: 8 }}
               allowClear
             />
-            <Table
+            <EnhancedTable<Payload>
               size='small'
               rowKey='name'
               columns={[
@@ -159,37 +161,22 @@ export default function ImportBuiltinContent({ busiId, onOk }: ImportBuiltinCont
                 {
                   title: t('builtInComponents:tags'),
                   dataIndex: 'tags',
-                  render: (val) => {
-                    const tags = _.compact(_.split(val, ' '));
-                    return (
-                      <Space size='middle'>
-                        {_.map(tags, (tag, idx) => {
-                          return (
-                            <Tag
-                              key={idx}
-                              color='purple'
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => {
-                                const queryItem = _.compact(_.split(filter.query, ' '));
-                                if (_.includes(queryItem, tag)) return;
-                                setFilter((filter) => {
-                                  return {
-                                    ...filter,
-                                    query: filter.query ? filter.query + ' ' + tag : tag,
-                                  };
-                                });
-                              }}
-                            >
-                              {tag}
-                            </Tag>
-                          );
-                        })}
-                      </Space>
-                    );
-                  },
+                  render: (val?: string) => (
+                    <Tags
+                      data={_.compact(_.split(val, ' '))}
+                      maxCount={2}
+                      onTagClick={(tag: string) => {
+                        setFilter((prev) => {
+                          if (prev.query?.split(' ').includes(tag)) return prev;
+                          return { ...prev, query: prev.query ? `${prev.query} ${tag}` : tag };
+                        });
+                      }}
+                    />
+                  ),
                 },
                 {
                   title: t('builtInComponents:variable'),
+                  width: 96,
                   render: (record) => {
                     return (
                       <a
