@@ -252,7 +252,10 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     tone = 'running';
     status = <>{t('dock.understanding')}…</>;
   }
-  if (progress && progress.phase !== 'idle' && (acting || !running)) {
+  const asked = !running && !!message && lastResponseType(message) === 'input_request';
+  // A question waiting on the user is newer than the result that led to it.
+  const answeredByQuestion = asked && (progress?.phase === 'success' || progress?.phase === 'empty');
+  if (progress && progress.phase !== 'idle' && (acting || !running) && !answeredByQuestion) {
     const phase = progress.phase;
     tone = phase === 'success' || phase === 'undone' ? 'ok' : phase === 'failed' ? 'error' : phase === 'empty' ? 'warn' : acting ? 'running' : 'idle';
     const touched = progress.stage && progress.stage !== 'unchanged';
@@ -274,7 +277,6 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     detail = sendError || message?.err_msg || message?.err_title || undefined;
   }
 
-  const asked = !running && !!message && lastResponseType(message) === 'input_request';
   const closeLabel = t(busy || running ? 'dock.close_and_stop' : 'dock.close');
   // After a delivery the model's own suggestion replaces the generic prompt.
   const suggested = progress && (progress.phase === 'success' || progress.phase === 'empty') ? progress.followUp : undefined;

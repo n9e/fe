@@ -25,7 +25,10 @@ interface Options {
   datasourceValue: number;
   /** Run the panel's query the way its button does. */
   commit: () => void;
-  refresh: () => void;
+  refresh: (run: boolean) => void;
+  refreshFlag?: string;
+  /** Table or graph. */
+  view: { get: () => string; set: (view: string) => void };
 }
 
 /**
@@ -34,7 +37,7 @@ interface Options {
  * `queryButtonRef` on its query button, hands `queryRequest` to its table, and
  * calls `invalidate` whenever the user takes the panel back.
  */
-export function useMysqlAiDock({ form, datasourceValue, commit, refresh }: Options) {
+export function useMysqlAiDock({ form, datasourceValue, commit, refresh, refreshFlag, view }: Options) {
   const queryRowRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<() => void>();
@@ -46,6 +49,8 @@ export function useMysqlAiDock({ form, datasourceValue, commit, refresh }: Optio
     // refuses that with a reason, so there is nothing here to validate.
     commit,
     refresh,
+    refreshFlag,
+    view,
     // The box itself, not the whole row.
     queryInput: () => queryRowRef.current?.querySelector('.logql-codemirror') ?? queryRowRef.current,
     queryButton: () => queryButtonRef.current,

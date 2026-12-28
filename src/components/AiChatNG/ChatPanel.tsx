@@ -835,9 +835,14 @@ function ChatPanelContent(props: IAiChatProps) {
   abandonTurnRef.current = (locator, error) => {
     const pending = pendingTurnRef.current;
     const message = messagesRef.current.find((item) => item.chat_id === locator.chat_id && item.seq_id === locator.seq_id);
+    pending?.endScope('finish');
+    // As with stop: a read that comes back after this belongs to nobody.
+    turnGenerationRef.current += 1;
+    pendingTurnRef.current = undefined;
+    liveTurnsRef.current.clear();
+    cancelScheduledStreamRender();
     cleanupPolling();
     stopStream();
-    pending?.endScope('finish');
     setSubmitting(false);
     setStreamingLocator(undefined);
     streamBufferRef.current = { locator: undefined, segments: [] };

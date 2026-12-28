@@ -90,9 +90,13 @@ export default function Table(props: IProps) {
   };
 
   const loadTimeRef = useRef<number | null>(null);
+  const requestSeqRef = useRef(0);
   const service = () => {
     const queryValues = form.getFieldValue('query');
     if (refreshFlag && datasourceValue && queryValues.sql) {
+      // useRequest drops the rows of a superseded request; the state set here has to do the same.
+      const seq = ++requestSeqRef.current;
+      const superseded = () => seq !== requestSeqRef.current;
       setExecuteLoading(true);
       setServiceParams({ current: 1, pageSize: DEFAULT_LOGS_PAGE_SIZE });
       const range = parseRange(queryValues.range);
@@ -109,7 +113,6 @@ export default function Table(props: IProps) {
         ],
       })
         .then((res) => {
-          loadTimeRef.current = Date.now() - queryStart;
           const newLogs = _.map(res.list, (item) => {
             return {
               ...item,
@@ -118,13 +121,14 @@ export default function Table(props: IProps) {
             };
           });
 
-          const columnsKeys = getFieldsFromTableData(res.list || []);
-          setFields(columnsKeys);
-
-          setLogs({
-            data: _.slice(newLogs, 0, DEFAULT_LOGS_PAGE_SIZE),
-            hash: _.uniqueId('logs_'),
-          }); // 首次只加载一页数据
+          if (!superseded()) {
+            loadTimeRef.current = Date.now() - queryStart;
+            setFields(getFieldsFromTableData(res.list || []));
+            setLogs({
+              data: _.slice(newLogs, 0, DEFAULT_LOGS_PAGE_SIZE),
+              hash: _.uniqueId('logs_'),
+            }); // 首次只加载一页数据
+          }
 
           if (!queryRequest?.signal.aborted) queryRequest?.complete({ empty: newLogs.length === 0, count: res.total ?? newLogs.length });
           return {
@@ -141,11 +145,13 @@ export default function Table(props: IProps) {
             // whoever asked for the run that is a result, not a failure.
             queryRequest?.complete(/no data/i.test(message) ? { empty: true, count: 0 } : error instanceof Error ? error : new Error(message));
           }
-          loadTimeRef.current = null;
-          setLogs({
-            data: [],
-            hash: _.uniqueId('logs_'),
-          });
+          if (!superseded()) {
+            loadTimeRef.current = null;
+            setLogs({
+              data: [],
+              hash: _.uniqueId('logs_'),
+            });
+          }
           return {
             list: [],
             total: 0,
@@ -153,7 +159,7 @@ export default function Table(props: IProps) {
           };
         })
         .finally(() => {
-          setExecuteLoading(false);
+          if (!superseded()) setExecuteLoading(false);
         });
     }
     return Promise.resolve({

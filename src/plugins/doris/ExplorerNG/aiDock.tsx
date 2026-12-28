@@ -51,6 +51,7 @@ interface Options {
   syntax?: string;
   /** The columns the sidebar has loaded for the selected table. */
   indexData: Field[];
+  refreshFlag?: string;
   /** Send a validated query the way the query button does. */
   commit: (values: Record<string, unknown>) => void;
   onSqlFill?: () => void;
@@ -62,7 +63,7 @@ interface Options {
  * `queryButtonRef`, `queryRequest` and `onQueryEdit` to its query row and
  * calls `invalidate` whenever the user takes the panel back.
  */
-export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commit, onSqlFill }: Options) {
+export function useDorisAiDock({ form, datasourceValue, syntax, indexData, refreshFlag, commit, onSqlFill }: Options) {
   const { t } = useTranslation(NAME_SPACE);
   const queryBoxRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +78,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
       statement: inSQL() ? ['query', 'sql'] : ['query', 'query'],
       range: ['query', 'range'],
       settings: { database: ['query', 'database'], table: ['query', 'table'], time_field: ['query', 'time_field'] },
-      extra: { syntax: ['query', 'syntax'] },
+      extra: { syntax: ['query', 'syntax'], sqlVizType: ['query', 'sqlVizType'] },
     }),
     guardFill: (statement, settings) => {
       // Leave expressions and the match-all wildcard to the Doris parser.
@@ -106,8 +107,9 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
       return undefined;
     },
     validate: () => form.validateFields(),
+    refreshFlag,
     commit,
-    refresh: () => form.setFieldsValue({ refreshFlag: _.uniqueId('refreshFlag_') }),
+    refresh: (run) => form.setFieldsValue({ refreshFlag: run ? _.uniqueId('refreshFlag_') : undefined }),
     queryInput: () => queryBoxRef.current,
     queryButton: () => queryButtonRef.current,
     onInvalidate: () => undoRef.current?.(),

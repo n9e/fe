@@ -64,6 +64,8 @@ export default function TableCpt(props: Props) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
       const end = moment(parsedRange.end).unix();
+      // A newer run, or a panel that moved on, must not be painted over by a late answer.
+      let superseded = false;
       setLoading(true);
       getLogsQuery({
         queries: [
@@ -81,6 +83,7 @@ export default function TableCpt(props: Props) {
         ],
       })
         .then((res) => {
+          if (superseded) return;
           const data = _.flatten(
             _.map(res, (item) => {
               return _.map(item?.data, (subItem) => {
@@ -107,6 +110,7 @@ export default function TableCpt(props: Props) {
           if (!queryRequest?.signal.aborted) queryRequest?.complete({ empty: data.length === 0, count: data.length });
         })
         .catch((err) => {
+          if (superseded) return;
           const msg = _.get(err, 'message');
           setErrorContent(`Error executing query: ${msg}`);
           setData([]);
@@ -115,10 +119,16 @@ export default function TableCpt(props: Props) {
           if (!queryRequest?.signal.aborted) queryRequest?.complete(err instanceof Error ? err : new Error(String(msg)));
         })
         .finally(() => {
+          if (superseded) return;
           setRefreshFlag();
           setLoading(false);
         });
+      return () => {
+        superseded = true;
+      };
     }
+    // Nothing to wait for: the run was dropped or has reported.
+    setLoading(false);
   }, [JSON.stringify(range), query, refreshFlag]);
 
   return (

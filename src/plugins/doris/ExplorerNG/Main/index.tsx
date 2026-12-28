@@ -46,6 +46,8 @@ interface Props {
   queryBoxRef?: React.Ref<HTMLDivElement>;
   queryButtonRef?: React.Ref<HTMLButtonElement>;
   queryRequest?: QueryRequest;
+  /** 点击直方图某个柱子时，设置的时间范围 */
+  snapRangeRef: React.MutableRefObject<{ from?: number; to?: number }>;
   onQueryEdit?: (sql?: string) => void;
   workspace: DorisQueryWorkspace;
 }
@@ -73,6 +75,7 @@ export default function index(props: Props) {
     queryBoxRef,
     queryButtonRef,
     queryRequest,
+    snapRangeRef,
     onQueryEdit,
     workspace,
   } = props;
@@ -95,14 +98,6 @@ export default function index(props: Props) {
     from: number;
     to: number;
   }>();
-  // 点击直方图某个柱子时，设置的时间范围
-  const snapRangeRef = useRef<{
-    from?: number;
-    to?: number;
-  }>({
-    from: undefined,
-    to: undefined,
-  });
 
   return (
     <div data-log-query-main className='flex flex-col h-full'>

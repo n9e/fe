@@ -71,7 +71,7 @@ interface QueryTurn<S extends QueryDockSnapshot> {
   changed: boolean;
   finished?: boolean;
   callId?: string;
-  /** The statement the turn last wrote; a different one in the box is the user's. */
+  /** The statement the turn found, then the one it last wrote; a different one in the box is the user's. */
   statement?: string;
   /** Ends the chat turn this belongs to. */
   stop?: () => void;
@@ -116,6 +116,7 @@ export function useQueryDockActions<S extends QueryDockSnapshot = QueryDockSnaps
         control,
         stage: 'unchanged',
         changed: false,
+        statement: control?.snapshot().query,
         stop,
       };
       turnRef.current = turn;
@@ -300,9 +301,9 @@ export function useQueryDockActions<S extends QueryDockSnapshot = QueryDockSnaps
     undoRef.current = undefined;
     setCanUndo(false);
     const turn = turnRef.current;
-    if (!turn || turn.finished || turn.changed || turn.stage === 'unchanged' || turn.controller.signal.aborted) return;
+    if (!turn || turn.finished || turn.changed || turn.controller.signal.aborted) return;
     // Looking around (another view, a zoom) leaves the assistant to finish its
-    // reply; rewriting its statement takes the panel over. The panel calls this
+    // reply; rewriting the statement takes the panel over. The panel calls this
     // before it applies the edit, so read the box once it has.
     queueMicrotask(() => {
       if (turnRef.current !== turn || turn.finished || turn.controller.signal.aborted) return;

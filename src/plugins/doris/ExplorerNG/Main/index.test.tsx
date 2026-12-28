@@ -89,6 +89,7 @@ function Fixture({ sqlVizType = 'timeseries' }) {
         setStackByField={() => {}}
         setDefaultSearchField={() => {}}
         onQueryEdit={onQueryEdit}
+        snapRangeRef={{ current: {} }}
         noticeBanner={<Input aria-label='assistant draft' defaultValue='keep this conversation' />}
         workspace={workspace}
       />

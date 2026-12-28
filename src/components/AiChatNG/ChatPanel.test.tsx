@@ -333,6 +333,32 @@ describe('ChatPanel 流式刷新（jsdom 集成）', () => {
     expect(getMessageDetail.mock.calls.length).toBeGreaterThan(polledBefore);
   });
 
+  it('gives up on a reply it cannot read, and a read that comes back later changes nothing', async () => {
+    const onTurn = jest.fn();
+    render(<ChatPanel chatId='chat-1' queryPageFrom={{ url: '/alert-rules' }} onTurn={onTurn} />);
+    await waitFor(() => expect(startStream).toHaveBeenCalledWith('stream-1'));
+    jest.useFakeTimers();
+    let late!: (message: typeof inProgress) => void;
+    getMessageDetail.mockReset();
+    getMessageDetail.mockRejectedValue(new Error('gateway down'));
+    getMessageDetail.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
+    act(() => {
+      streamCallbacks.onClose?.();
+    });
+    for (let read = 0; read < 12; read += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+        await Promise.resolve();
+      });
+    }
+    const done = () => onTurn.mock.calls.filter(([turn]) => turn.phase === 'done');
+    expect(done()).toHaveLength(1);
+    expect(done()[0][0]).toMatchObject({ reason: 'error', message: { err_msg: 'gateway down' } });
+    const calls = onTurn.mock.calls.length;
+    await act(async () => late(inProgress));
+    expect(onTurn).toHaveBeenCalledTimes(calls);
+  });
+
   it('把高频 chunk 合并为最多每 50ms 一次的 React state 刷新，并在结束时立即 flush', async () => {
     render(<ChatPanel chatId='chat-1' queryPageFrom={{ url: '/alert-rules' }} />);
 

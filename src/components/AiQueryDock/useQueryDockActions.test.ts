@@ -397,3 +397,18 @@ it('tells the model how the query was run', async () => {
     expect(await scope.executePageAction(request)).toMatchObject({ result: { empty: false, unit: 'series', query_type: 'instant' } });
   });
 });
+it.each([
+  ['stops', 'my own query', 1],
+  ['goes on', undefined, 0],
+])('%s when, before the assistant wrote anything, the box holds %s', async (_label, typed, stops) => {
+  const { result, snapshot } = setup();
+  const stop = jest.fn();
+  act(() => {
+    result.current.prepareTurn(stop);
+  });
+  await act(async () => {
+    result.current.invalidateUndo();
+    if (typed) snapshot.query = typed;
+  });
+  expect(stop).toHaveBeenCalledTimes(stops);
+});
