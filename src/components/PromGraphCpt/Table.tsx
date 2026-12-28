@@ -226,9 +226,7 @@ export default function Table(props: IProps) {
       const queryStart = Date.now();
       // Keep the displayed instant and query parameters aligned without pinning subsequent queries.
       const nowSeconds = Math.floor(queryStart / 1000);
-      const queryTime =
-        timestamp ??
-        (relativeRange?.end && relativeRange.end !== 'now' ? Math.min(timeRangeUnix(relativeRange).end, nowSeconds) : nowSeconds);
+      const queryTime = timestamp ?? (relativeRange?.end && relativeRange.end !== 'now' ? Math.min(timeRangeUnix(relativeRange).end, nowSeconds) : nowSeconds);
       setEvaluationTime(queryTime);
       setLoading(true);
       getPromData(
@@ -247,6 +245,8 @@ export default function Table(props: IProps) {
           const { resultType } = res;
           let { result } = res;
           const empty = !result || result.length === 0;
+          // What the query returned, before the display limit; a scalar is one [time, value] pair.
+          const count = resultType === 'scalar' || resultType === 'string' ? 1 : result?.length ?? 0;
           // 保存全量原始数据用于 CSV 导出
           rawResultRef.current = result;
           let tooLong = false;
@@ -283,7 +283,7 @@ export default function Table(props: IProps) {
               resultSeries: result.length,
             });
           settled = true;
-          queryRequest?.complete({ empty, count: result.length });
+          queryRequest?.complete({ empty, count });
         })
         .catch((err) => {
           if (controller.signal.aborted) return;

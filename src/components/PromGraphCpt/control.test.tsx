@@ -461,3 +461,31 @@ it('shows a window the assistant asked for on the graph, and undo returns to the
   act(() => controlRef.current.restore(before));
   expect(controlRef.current.snapshot()).toEqual(before);
 });
+
+it.each(['table', 'graph'] as const)('reports how much the query returned, not how much the %s shows', async (view) => {
+  const controlRef: any = { current: null };
+  render(<PromGraph datasourceValue={1} promQL='up' defaultType={view} controlRef={controlRef} />);
+  await act(async () => requests[0].resolve(response('old')));
+  act(() => controlRef.current.fill('many'));
+  let run: Promise<any>;
+  act(() => {
+    run = controlRef.current.run();
+  });
+  const [one] = response('up').result;
+  const result = Array.from({ length: 1537 }, (_item, index) => ({ ...one, metric: { __name__: `up_${index}` } }));
+  await act(async () => requests[requests.length - 1].resolve({ ...response('up'), result }));
+  await expect(run!).resolves.toEqual({ empty: false, count: 1537 });
+});
+
+it('counts a scalar as one result', async () => {
+  const controlRef: any = { current: null };
+  render(<PromGraph datasourceValue={1} promQL='up' defaultType='table' controlRef={controlRef} />);
+  await act(async () => requests[0].resolve(response('old')));
+  act(() => controlRef.current.fill('scalar(up)'));
+  let run: Promise<any>;
+  act(() => {
+    run = controlRef.current.run();
+  });
+  await act(async () => requests[requests.length - 1].resolve({ resultType: 'scalar', result: [1, '2'] }));
+  await expect(run!).resolves.toEqual({ empty: false, count: 1 });
+});

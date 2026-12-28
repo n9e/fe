@@ -50,6 +50,8 @@ export interface FormQueryControlOptions {
   view?: { get: () => string; set: (view: string) => void };
   /** Send the panel's query the way its button does. Synchronous: the fetch must go out in this block. */
   commit: (values: Record<string, unknown>) => void;
+  /** Whatever else narrowed the run besides the statement and the window, for the model to read next to the count. */
+  describeRun?: () => Record<string, unknown>;
   /** After a restore: run the statement again, no validation, or with `false` drop the run on screen because the statement is a draft. */
   refresh: (run: boolean) => void;
   queryInput: () => Element | null;
@@ -152,7 +154,7 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
           throw new Error('The page rejected the query form');
         });
       },
-      describeRun: () => ({ unit: 'rows', time_range: read(latest.current.paths().range) }),
+      describeRun: () => ({ unit: 'rows', time_range: read(latest.current.paths().range), ...latest.current.describeRun?.() }),
       restore: (snapshot) => {
         pending.abort();
         lastFilledRef.current = snapshot.query;

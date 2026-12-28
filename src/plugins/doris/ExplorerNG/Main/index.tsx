@@ -316,6 +316,7 @@ export default function index(props: Props) {
           setStackByField={setStackByField}
           defaultSearchField={defaultSearchField}
           queryRequest={queryRequest}
+          onQueryEdit={onQueryEdit}
         />
       )}
       {syntax === 'sql' && (

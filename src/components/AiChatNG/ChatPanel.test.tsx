@@ -254,6 +254,8 @@ describe('ChatPanel 页面动作', () => {
     expect(onTurn.mock.calls.filter(([turn]) => turn.phase === 'done')).toHaveLength(1);
     expect(scope.finish).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalled();
+    // The question can be asked again without typing it.
+    expect(screen.getByText('retry')).toBeInTheDocument();
   });
 
   it('cancels a page result that is accepted after the user stopped', async () => {

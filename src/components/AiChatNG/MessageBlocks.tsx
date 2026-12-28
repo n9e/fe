@@ -216,6 +216,8 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
     lastItem?.content_type === EAiChatContentType.PageAction ? pageActionStates?.[(lastItem.param as IAiChatPageActionRequest | undefined)?.call_id ?? ''] : undefined;
   const endsInDeclinedAction = typeof lastState === 'object' && lastState.status === 'declined';
 
+  // Failing half way does not take back what was already said and done; the error goes under it.
+  let errorCard: React.ReactNode = null;
   if (message.err_code && message.err_code !== 0 && !stopped) {
     if (message.err_code === 409) {
       return (
@@ -235,7 +237,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
         </div>
       );
     }
-    return (
+    errorCard = (
       <div className='rounded-lg border border-error/20 bg-error/10 px-4 py-3'>
         <div className='text-sm font-medium text-title'>{message.err_title || t('message.request_failed')}</div>
         <div className='mt-1 text-sm text-main'>{message.err_msg || t('message.retry_later')}</div>
@@ -246,6 +248,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
         )}
       </div>
     );
+    if (!message.response?.length) return errorCard;
   }
 
   if (!message.response?.length) {
@@ -269,7 +272,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
                 key={`${response.content_type}-${index}`}
                 title={t('message.thinking')}
                 content={response.content}
-                isFinish={response.is_finish || stopped}
+                isFinish={response.is_finish || stopped || !!errorCard}
                 isStreaming={isStreaming}
               />
             );
@@ -300,7 +303,13 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
           case EAiChatContentType.Dashboard:
             return <DashboardContentBlock key={`${response.content_type}-${index}`} responseContent={response.content} />;
           case EAiChatContentType.ToolGroup:
-            return <ToolGroupBlock key={`${response.content_type}-${index}`} group={response.param as IAiChatToolCallGroup | undefined} isFinish={response.is_finish || stopped} />;
+            return (
+              <ToolGroupBlock
+                key={`${response.content_type}-${index}`}
+                group={response.param as IAiChatToolCallGroup | undefined}
+                isFinish={response.is_finish || stopped || !!errorCard}
+              />
+            );
           case EAiChatContentType.InputRequest:
             return (
               <InputRequestBlock
@@ -330,6 +339,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
 
       {/* An action card cut short already says it was stopped. */}
       {stopped && !endsInDeclinedAction && <StoppedNote />}
+      {errorCard}
 
       {!!message.recommend_action?.length && (
         <div className='flex flex-wrap gap-2'>

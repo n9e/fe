@@ -66,6 +66,8 @@ export default function Graph(props: Props) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
       const end = moment(parsedRange.end).unix();
+      // Clearing the flag after the panel moved on would cancel the run that replaced this one.
+      let superseded = false;
       setLoading(true);
       getDsQuery({
         cate: DatasourceCateEnum.mysql,
@@ -83,6 +85,7 @@ export default function Graph(props: Props) {
         ],
       })
         .then((res) => {
+          if (superseded) return;
           const series = _.map(res, (item) => {
             return {
               id: _.uniqueId('series_'),
@@ -96,15 +99,21 @@ export default function Graph(props: Props) {
           setLocalQueryHistory(`${CACHE_KEY}-${datasourceValue}`, query);
         })
         .catch((err) => {
+          if (superseded) return;
           const msg = _.get(err, 'message');
           setErrorContent(`Error executing query: ${msg}`);
           setData([]);
         })
         .finally(() => {
+          if (superseded) return;
           setRefreshFlag();
           setLoading(false);
         });
+      return () => {
+        superseded = true;
+      };
     }
+    setLoading(false);
   }, [JSON.stringify(range), JSON.stringify(keys), query, refreshFlag]);
 
   return (

@@ -113,6 +113,13 @@ describe('ResponseBlocks（jsdom 集成）', () => {
     expect(screen.getByText('prod').closest('button')?.disabled).toBe(true);
   });
 
+  it('keeps what was already said when the reply fails half way', () => {
+    const failed = { ...message([{ content_type: EAiChatContentType.Markdown, content: 'checked the metric', is_finish: true }], true), err_code: 500, err_msg: 'model timed out' };
+    render(<ResponseBlocks {...responseBlocksProps} message={failed} />);
+    expect(screen.getByText('checked the metric')).toBeTruthy();
+    expect(screen.getByText('model timed out')).toBeTruthy();
+  });
+
   it('offers to ask again under a failed reply', () => {
     const onRetry = jest.fn();
     const failed = { ...message([], true), err_code: 500, err_msg: 'model timed out' };

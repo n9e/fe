@@ -267,7 +267,8 @@ export default function Graph(props: IProps) {
           setQueryResult({ series, time: { start: moment.unix(start), end: moment.unix(end) } });
           setErrorContent(tooLong ? `Warning：Fetched ${result.length} metrics, only displaying first ${RESULT_LIMIT}` : '');
           settled = true;
-          queryRequest?.complete({ empty: series.length === 0, count: series.length });
+          // What the query returned, not how much of it is drawn.
+          queryRequest?.complete({ empty: result.length === 0, count: result.length });
         })
         .catch((err) => {
           if (controller.signal.aborted) return;

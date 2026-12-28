@@ -761,8 +761,12 @@ function ChatPanelContent(props: IAiChatProps) {
         if (!isCurrent()) return;
         pending.endScope('finish');
         setSubmitting(false);
-        onTurnRef.current?.({ phase: 'done', message: previous, actionOutcome: pending.actionOutcome, reason: 'error' });
-        handleError(error instanceof Error ? error : new Error('send page result failed'));
+        const failure = error instanceof Error ? error : new Error('send page result failed');
+        // Marked on the step itself, so the way to try again sits under it.
+        const lost = { ...previous, err_code: -1, err_msg: failure.message };
+        mergeMessage(lost);
+        onTurnRef.current?.({ phase: 'done', message: lost, actionOutcome: pending.actionOutcome, reason: 'error' });
+        handleError(failure);
       }
     },
     [followMessage, handleError, mergeMessage, t],

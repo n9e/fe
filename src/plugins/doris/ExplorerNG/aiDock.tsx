@@ -7,6 +7,7 @@ import { useAiQueryDock } from '@/components/AiQueryDock/useAiQueryDock';
 import type { AiQueryDockAdapter } from '@/components/AiQueryDock/useAiQueryDock';
 import { useFormQueryControl } from '@/components/AiQueryDock/useFormQueryControl';
 import { NAME_SPACE } from '@/pages/logExplorer/constants';
+import { getEnabledFilters } from './utils/filters';
 import { Field } from './types';
 
 // How this panel's statement is named to the assistant, one action per
@@ -68,6 +69,11 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, refre
   const queryBoxRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<() => void>();
+  // The filter bar applies on top of the search expression, and nothing in the expression shows it.
+  const activeFilters = () => {
+    const filters = inSQL() ? undefined : getEnabledFilters(form.getFieldValue(['query', 'query_builder_filter']));
+    return filters?.length ? filters : undefined;
+  };
   const inSQL = () => form.getFieldValue(['query', 'syntax']) === 'sql';
   // SQL mode delivers a statement, search mode a filter plus the table it runs
   // against; the sidebar's choice stays unless the action names another.
@@ -106,6 +112,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, refre
       }
       return undefined;
     },
+    describeRun: () => _.pickBy({ also_filtered_by: activeFilters() }),
     validate: () => form.validateFields(),
     refreshFlag,
     commit,
@@ -129,6 +136,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, refre
             database: query.database,
             table: query.table,
             time_field: query.time_field,
+            filters: activeFilters() ? JSON.stringify(activeFilters()) : undefined,
             defaultSearchField: inSQL() ? undefined : query.defaultSearchField,
             fields: indexData
               .slice(0, 100)

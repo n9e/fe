@@ -281,10 +281,12 @@ it('shows the actual question, reopening a conversation that folded over data', 
   expect(screen.getByTestId('list').hidden).toBe(false);
 });
 it.each(['success', 'empty'] as const)('lets a question outrank the %s result that led to it', (phase) => {
-  render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={{ phase, stage: 'queried', count: 3 }} />);
+  render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={{ phase, stage: 'queried', count: 3, followUp: 'group by env' }} />);
   act(() => panelProps!.onTurn!(turn({ response: [{ content_type: 'input_request', content: '', param: { question: 'Group by host or service?' } }] })));
   expect(screen.getByRole('status')).toHaveTextContent('dock.asked');
   expect(screen.getByRole('status')).toHaveAttribute('title', expect.stringContaining('Group by host or service'));
+  // Tab must not answer the question with the previous step's suggestion.
+  expect(panelProps!.suggestion).toBeUndefined();
 });
 it('runs a progress line under the status only while working with the conversation folded', () => {
   const { container } = render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} />);

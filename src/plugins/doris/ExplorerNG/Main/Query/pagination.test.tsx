@@ -31,6 +31,7 @@ jest.mock('@/pages/logExplorer/components/LogsViewer/components/HistogramDownloa
 jest.mock('@/pages/logExplorer/components/LogsViewer', () => (props: any) => (
   <div data-testid='viewer' onScrollCapture={props.onScrollCapture}>
     {props.optionsExtraRender}
+    <button onClick={() => props.onLogRequestParamsChange({ from: 10, to: 20 })}>pick a bar</button>
     {props.rowPrefixRender?.({ ___raw___: { ts: '2026-10-31 00:30:00', __log_stream_id__: 'file-1', __log_seq__: '1' } })}
     {props.logViewerExtraRender?.({ ___raw___: { ts: '2026-10-31 00:30:00', __log_stream_id__: 'file-1', __log_seq__: '1' } })}
   </div>
@@ -47,6 +48,7 @@ jest.mock(
   }),
   { virtual: true },
 );
+const onQueryEdit = jest.fn();
 function Harness() {
   const [form] = Form.useForm();
   return (
@@ -77,6 +79,7 @@ function Harness() {
         handleValueFilter={() => {}}
         setExecuteLoading={() => {}}
         executeQuery={() => {}}
+        onQueryEdit={onQueryEdit}
         setStackByField={() => {}}
       />
     </Form>
@@ -152,4 +155,11 @@ it.each([true, false, undefined])('forwards context parameters and order support
       query: [{ database: 'logs', table: 'app', time_field: 'ts', stream_id: 'file-1', seq: '1', time: '2026-10-31 00:30:00', back_lines: 30, forward_lines: 30 }],
     });
   }
+});
+it('counts picking a histogram bar as the user taking the panel over', async () => {
+  (getDorisLogsQuery as jest.Mock).mockResolvedValue({ list: [{ ts: '2026-10-31 00:30:00', message: 'test' }], total: 1 });
+  const view = render(<Harness />);
+  fireEvent.click(await view.findByText('pick a bar'));
+  expect(onQueryEdit).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect((getDorisLogsQuery as jest.Mock).mock.calls.length).toBeGreaterThan(1));
 });

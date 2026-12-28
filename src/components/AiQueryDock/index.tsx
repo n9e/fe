@@ -325,7 +325,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
         queryPageFrom={pageFrom}
         promptList={promptList}
         placeholder={placeholder}
-        suggestion={suggested}
+        suggestion={asked ? undefined : suggested}
         onChatChange={(chat) => setChatId(chat?.chat_id)}
         onTurn={handleTurn}
         inputPrefix={
