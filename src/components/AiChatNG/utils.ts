@@ -270,3 +270,15 @@ export function parseStreamEntry(entry: string): { finished: boolean; chunk?: IA
   if (raw == null || typeof raw !== 'object') return { finished: false };
   return { finished: false, chunk: normalizeStreamChunk(raw) };
 }
+
+/**
+ * What a running message is doing, in one phrase with no trailing dots.
+ *
+ * A message that only carries a page result opens with the model reading that
+ * result; saying "understanding" again would look like the turn started over.
+ */
+export function runningStep(message: IAiChatMessage, t: (key: string) => string): string {
+  const started = message.response?.some((item) => item.content_type === EAiChatContentType.ToolGroup || !!item.content?.trim());
+  if (message.query.page_result && !started) return t('dock.reviewing');
+  return (message.cur_step || t('message.generating')).replace(/[.…。\s]+$/, '');
+}

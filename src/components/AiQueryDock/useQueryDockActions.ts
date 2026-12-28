@@ -118,7 +118,7 @@ export function useQueryDockActions<S extends QueryDockSnapshot = QueryDockSnaps
       executePageAction: async (request): Promise<ActionResponse> => {
         const decline = (phase: 'changed' | 'stopped'): ActionResponse => {
           report(turn, { phase, stage: turn.stage });
-          return { ok: false, status: 'declined', action: request.name, message: t(`dock.${phase}`) };
+          return { ok: false, status: 'declined', action: request.name, message: t(phase === 'changed' && turn.stage !== 'unchanged' ? 'dock.changed_touched' : `dock.${phase}`) };
         };
         // Check before consulting the shared registry: another panel may own it now.
         if (turn.controller.signal.aborted || turnRef.current !== turn) return decline('stopped');

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ChatPanel, EAiChatContentType, IAiChatMessage, IAiChatTurn } from '@/components/AiChatNG';
 import { NAME_SPACE } from '@/components/AiChatNG/constants';
-import { cn } from '@/components/AiChatNG/utils';
+import { cn, runningStep } from '@/components/AiChatNG/utils';
 import { buildAiChatShareUrl, copyAiChatShareUrl } from '@/components/AiChatNG/share';
 
 /**
@@ -124,25 +124,49 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     onNewConversation?.();
   };
 
+  // Set while the conversation is folded because data arrived, not because the user folded it.
+  const autoFoldedRef = useRef(false);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  // The assistant answered while the conversation was folded: say so on the bar.
+  const [unreadReply, setUnreadReply] = useState(false);
+  useEffect(() => {
+    if (expanded) setUnreadReply(false);
+  }, [expanded]);
+
   // When the query the assistant ran came back with data, the data is the
-  // answer: fold the conversation so it is visible, even if the user opened
-  // or read the conversation meanwhile. An empty or failed query stays open,
-  // because what the assistant suggests next is the useful part.
+  // answer: fold the conversation the moment it lands, while the assistant is
+  // still writing about it. From there the conversation is the user's to open
+  // and close. An empty or failed query brings it back, because what the
+  // assistant suggests next is the useful part; so does a question.
   const handleTurn = useCallback((next: IAiChatTurn) => {
     setTurn(next);
     setSendError(undefined);
+    const reopen = () => {
+      if (!autoFoldedRef.current) return;
+      autoFoldedRef.current = false;
+      setExpanded(true);
+    };
     if (next.phase === 'running') {
       setStartedAt((previous) => previous ?? Date.now());
+      if (!next.actionOutcome) return;
+      if (next.actionOutcome.ok && !(next.actionOutcome.result as { empty?: boolean } | undefined)?.empty) {
+        autoFoldedRef.current = true;
+        setExpanded(false);
+      } else reopen();
       return;
     }
     setStartedAt(undefined);
-    const outcome = next.actionOutcome;
-    if (outcome?.ok && !(outcome.result as { empty?: boolean } | undefined)?.empty) setExpanded(false);
+    if (lastResponseType(next.message) === EAiChatContentType.InputRequest) reopen();
+    setUnreadReply(!expandedRef.current && !next.reason && !!next.message.response?.some((item) => item.content_type === EAiChatContentType.Markdown && item.content.trim()));
   }, []);
 
   useSoleOpenDock(open, onClose);
   // Also wired to the status text: it is the biggest target on the row.
-  const toggleExpanded = () => setExpanded(!expanded);
+  const toggleExpanded = () => {
+    autoFoldedRef.current = false;
+    setExpanded(!expanded);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -173,7 +197,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
       tone = 'running';
       status = (
         <>
-          {message.cur_step?.trim() || t('dock.understanding')}…{startedAt && <Elapsed since={startedAt} />}
+          {/* Between requests the last message is finished and its result is on its way to the model. */}
+          {message.is_finish ? t('dock.reviewing') : runningStep(message, t)}…{startedAt && <Elapsed since={startedAt} />}
         </>
       );
     } else if (turn.reason === 'stopped') {
@@ -185,8 +210,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
       detail = message.err_msg || message.err_title || undefined;
     } else if (delivered(message)) {
       if (turn.actionOutcome?.ok) {
-        tone = 'ok';
         const result = turn.actionOutcome.result as { empty?: boolean } | undefined;
+        tone = result?.empty ? 'warn' : 'ok';
         status = t(result?.empty ? 'dock.empty' : 'dock.success');
       } else if (turn.actionOutcome) {
         tone = turn.actionOutcome.status === 'declined' ? 'warn' : 'error';
@@ -214,18 +239,22 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   }
   if (progress && progress.phase !== 'idle' && (acting || !running)) {
     const phase = progress.phase;
-    tone = phase === 'success' || phase === 'empty' || phase === 'undone' ? 'ok' : phase === 'failed' ? 'error' : phase === 'applying' || phase === 'querying' ? 'running' : 'warn';
-    const key = phase === 'stopped' && progress.stage ? `stopped_${progress.stage}` : phase;
+    tone = phase === 'success' || phase === 'undone' ? 'ok' : phase === 'failed' ? 'error' : phase === 'applying' || phase === 'querying' ? 'running' : 'warn';
+    const touched = progress.stage && progress.stage !== 'unchanged';
+    const key = phase === 'stopped' && progress.stage ? `stopped_${progress.stage}` : phase === 'changed' && touched ? 'changed_touched' : phase;
     // One line: what came back. The model's own account stays in the conversation.
     const headline =
       phase === 'success' && progress.count != null ? t(resultNoun === 'rows' ? 'dock.success_rows' : 'dock.success_count', { count: progress.count }) : t(`dock.${key}`);
     status = headline;
     detail = progress.message;
   }
-  if (sendError) {
-    tone = 'error';
-    status = t('dock.turn_failed');
-    detail = sendError;
+  const turnFailed = !running && turn?.reason === 'error' && progress?.phase !== 'failed';
+  if (sendError || turnFailed) {
+    // The query may well have come back before the reply about it was lost.
+    const ran = progress?.phase === 'success' || progress?.phase === 'empty';
+    tone = ran ? 'warn' : 'error';
+    status = t(ran ? 'dock.reply_failed' : 'dock.turn_failed');
+    detail = sendError || message?.err_msg || message?.err_title || undefined;
   }
 
   const asked = !running && !!message && lastResponseType(message) === 'input_request';
@@ -290,6 +319,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
             </span>
             {/* Only while the conversation is folded away: open, it shows its own progress. */}
             {tone === 'running' && !expanded && <span className='ai-query-dock-progress' aria-hidden='true' />}
+            {unreadReply && !running && <span className='ai-query-dock-view-reply shrink-0 text-primary'>{t('dock.view_reply')}</span>}
             {canUndo && (
               <Tooltip title={t('dock.undo')}>
                 <Button
@@ -298,7 +328,11 @@ export default function AiQueryDock(props: AiQueryDockProps) {
                   className={ICON_BUTTON}
                   disabled={busy || running}
                   aria-label={t('dock.undo')}
-                  onClick={onUndo}
+                  onClick={(event) => {
+                    // The row around it toggles the conversation.
+                    event.stopPropagation();
+                    onUndo?.();
+                  }}
                   icon={<Undo2 size={ICON} strokeWidth={STROKE} />}
                 />
               </Tooltip>

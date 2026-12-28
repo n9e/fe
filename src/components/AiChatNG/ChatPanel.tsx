@@ -13,7 +13,7 @@ import { cancelMessage, createChat, getMessageDetail, getMessageHistory, sendMes
 import { NAME_SPACE, PAGE_RUNTIME } from './constants';
 import { EmptyConversation, MessageItem } from './MessageBlocks';
 import {
-  AiChatPageActionOutcomes,
+  AiChatPageActionStates,
   EAiChatContentType,
   IAiChatAction,
   IAiChatHistoryItem,
@@ -146,7 +146,7 @@ function ChatPanelContent(props: IAiChatProps) {
   const activeChatRef = useRef<IAiChatHistoryItem>();
   const visibleChatIdRef = useRef<string | undefined>(chatId);
   const messageLoadRequestRef = useRef(0);
-  const [pageActionOutcomes, setPageActionOutcomes] = useState<AiChatPageActionOutcomes>({});
+  const [pageActionStates, setPageActionStates] = useState<AiChatPageActionStates>({});
   // Turns this panel sent in this session. Only these may run a page action:
   // a message loaded from history was written for a page that may no longer
   // be on screen, and a reload must not replay a write.
@@ -175,10 +175,11 @@ function ChatPanelContent(props: IAiChatProps) {
     if (!request?.call_id || !request.name || executedCallsRef.current.has(request.call_id)) return;
     executedCallsRef.current.add(request.call_id);
     if (!activeRef.current) return;
+    setPageActionStates((previous) => ({ ...previous, [request.call_id]: 'running' }));
     const outcome = pendingTurnRef.current?.scope
       ? await pendingTurnRef.current.scope.executePageAction(request)
       : await uiActionRuntime.execute({ callId: request.call_id, name: request.name, args: request.args ?? {} });
-    setPageActionOutcomes((previous) => ({ ...previous, [request.call_id]: outcome }));
+    setPageActionStates((previous) => ({ ...previous, [request.call_id]: outcome }));
     return { call_id: request.call_id, content: outcome };
   }, []);
   const continueTurnRef = useRef<(previous: IAiChatMessage, result: IAiChatPageResult) => Promise<void>>();
@@ -314,6 +315,8 @@ function ChatPanelContent(props: IAiChatProps) {
         // declined action is the user's decision — they stopped it, refused it,
         // or changed the panel under it — and the turn ends there instead.
         if (pageResult && outcome?.status !== 'declined') {
+          // The host learns of the step now, not when the model has finished writing about it.
+          onTurnRef.current?.({ phase: 'running', message: detail, actionOutcome: outcome });
           void continueTurnRef.current?.(detail, pageResult);
           return false;
         }
@@ -818,10 +821,10 @@ function ChatPanelContent(props: IAiChatProps) {
         onActionClick={sendUserMessage}
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
-        pageActionOutcomes={pageActionOutcomes}
+        pageActionStates={pageActionStates}
       />
     ));
-  }, [maybeScrollToBottom, messages, pageActionOutcomes, sendUserMessage, streamingLocator?.chat_id, streamingLocator?.seq_id]);
+  }, [maybeScrollToBottom, messages, pageActionStates, sendUserMessage, streamingLocator?.chat_id, streamingLocator?.seq_id]);
 
   const welcomeContent = typeof welcomeSlot === 'function' ? welcomeSlot((prompt) => sendUserMessage(undefined, prompt)) : welcomeSlot;
 
@@ -868,7 +871,7 @@ function ChatPanelContent(props: IAiChatProps) {
         onActionClick={sendUserMessage}
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
-        pageActionOutcomes={pageActionOutcomes}
+        pageActionStates={pageActionStates}
       />
     ) : null;
   const hasConversation = messagesLoading || messageItems.length > 0 || !!welcomeContent || !!pendingItem;

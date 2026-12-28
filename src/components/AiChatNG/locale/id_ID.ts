@@ -73,7 +73,6 @@ const id_ID = {
     "no_llm_content": "Buka halaman <a>Manajemen LLM</a> untuk menambahkan konfigurasi model",
     "stopped": "Pembuatan dihentikan",
     "request_failed": "Permintaan gagal",
-    "cancelled": "Balasan ini dibatalkan.",
     "retry_later": "Coba lagi nanti.",
     "empty_response": "Belum ada balasan",
     "thinking": "Proses berpikir",
@@ -128,13 +127,16 @@ const id_ID = {
     "title": "It needs to check something first"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "Belum diterapkan"
+    "title": "Tindakan halaman",
+    "malformed": "Tindakan ini tidak memiliki isi dan tidak dapat dijalankan",
+    "not_run": "Tidak dijalankan di halaman ini",
+    "unsupported": "Halaman ini tidak menyediakan tindakan \"{{name}}\"",
+    "done": "Selesai",
+    "failed": "Gagal",
+    "declined": "Belum diterapkan",
+    "running": "Berjalan",
+    "done_count": "Hasil: {{count}}",
+    "done_empty": "Tidak ada data"
   },
   "dock": {
     "placeholder_draft": "Tulis pesan berikutnya, kirim setelah selesai",
@@ -183,19 +185,23 @@ const id_ID = {
     "success": "Kueri selesai",
     "success_count": "{{count}} seri ditemukan",
     "success_rows": "Ditemukan {{count}} baris",
-    "empty": "Kueri selesai, tidak ada data",
+    "empty": "Data tidak ditemukan",
     "changed": "Halaman berubah, kueri belum diterapkan",
     "undone": "Perubahan dibatalkan",
     "undo": "Batalkan perubahan ini",
     "stopped_unchanged": "Dihentikan, belum ada perubahan",
-    "stopped_filled": "Dihentikan; kueri diisi, belum dijalankan",
-    "stopped_queried": "Berhenti menunggu; kueri telah dikirim",
+    "stopped_filled": "Dihentikan sebelum dijalankan",
+    "stopped_queried": "Dihentikan; kueri terkirim",
     "turn_failed": "Balasan gagal",
     "timeout": "Waktu kueri habis, coba lagi",
     "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
     "placeholder_first_sql": "Jelaskan kueri yang Anda inginkan, mis. \"baris per menit selama satu jam terakhir\"",
     "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_answer": "Answer it…",
+    "reviewing": "Memeriksa hasil",
+    "view_reply": "Lihat jawaban",
+    "changed_touched": "Kueri Anda ubah; asisten berhenti",
+    "reply_failed": "Kueri selesai; jawaban gagal"
   },
   "empty": {
     "greeting_prefix": "Halo, saya"

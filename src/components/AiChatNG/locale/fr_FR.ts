@@ -73,7 +73,6 @@ const fr_FR = {
     "no_llm_content": "Ajoutez une configuration LLM depuis la page <a>Gestion des LLM</a>",
     "stopped": "Génération interrompue",
     "request_failed": "La requête a échoué",
-    "cancelled": "Cette réponse a été annulée.",
     "retry_later": "Réessayez plus tard.",
     "empty_response": "Aucune réponse",
     "thinking": "Raisonnement",
@@ -128,13 +127,16 @@ const fr_FR = {
     "title": "It needs to check something first"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "Non appliqué"
+    "title": "Action sur la page",
+    "malformed": "Cette action est vide et ne peut pas être exécutée",
+    "not_run": "Non exécutée sur cette page",
+    "unsupported": "La page actuelle ne propose pas l’action « {{name}} »",
+    "done": "Exécutée",
+    "failed": "Échec",
+    "declined": "Non appliqué",
+    "running": "En cours",
+    "done_count": "Résultats : {{count}}",
+    "done_empty": "Aucune donnée"
   },
   "dock": {
     "placeholder_draft": "Rédigez le prochain message, puis envoyez-le une fois terminé",
@@ -183,19 +185,23 @@ const fr_FR = {
     "success": "Requête terminée",
     "success_count": "{{count}} séries trouvées",
     "success_rows": "{{count}} lignes trouvées",
-    "empty": "Requête terminée, aucune donnée",
+    "empty": "Aucune donnée trouvée",
     "changed": "La page a changé, requête non appliquée",
     "undone": "Modification annulée",
     "undo": "Annuler cette modification",
     "stopped_unchanged": "Arrêté, aucune modification",
-    "stopped_filled": "Arrêté ; requête saisie, non exécutée",
-    "stopped_queried": "Attente arrêtée ; requête envoyée",
+    "stopped_filled": "Arrêté avant exécution",
+    "stopped_queried": "Arrêté, requête envoyée",
     "turn_failed": "Échec de la réponse",
     "timeout": "La requête a expiré. Veuillez réessayer",
     "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
     "placeholder_first_sql": "Décrivez la requête voulue, p. ex. « lignes par minute sur la dernière heure »",
     "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_answer": "Answer it…",
+    "reviewing": "Lecture des résultats",
+    "view_reply": "Lire la réponse",
+    "changed_touched": "Requête modifiée, assistant arrêté",
+    "reply_failed": "Requête exécutée, réponse échouée"
   },
   "empty": {
     "greeting_prefix": "Bonjour, je suis"

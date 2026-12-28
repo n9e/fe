@@ -204,7 +204,7 @@ export interface IAiChatTurn {
   message: IAiChatMessage;
   /** Why a done turn ended, when not by finishing on its own. */
   reason?: 'stopped' | 'error';
-  /** The last page action this turn ran. */
+  /** The last page action this turn ran. On a running turn it is set once, as that action settles. */
   actionOutcome?: ActionResponse;
 }
 
@@ -225,8 +225,11 @@ export interface IAiQueryProgress {
   count?: number;
 }
 
-/** Outcome of the page actions this panel ran, keyed by call id. */
-export type AiChatPageActionOutcomes = Record<string, ActionResponse>;
+/** A page action this panel ran: under way, or how it went. */
+export type AiChatPageActionState = 'running' | ActionResponse;
+
+/** The page actions this panel ran, keyed by call id. */
+export type AiChatPageActionStates = Record<string, AiChatPageActionState>;
 
 export interface IAiChatProps {
   className?: string;
