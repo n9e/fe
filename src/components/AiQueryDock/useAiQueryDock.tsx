@@ -55,6 +55,7 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
   const { t } = useTranslation(NAME_SPACE);
   const canAccess = useCanAccessFlashAiChat();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const latest = useRef({ adapter, options });
   latest.current = { adapter, options };
   const actions = useQueryDockActions({
@@ -100,7 +101,7 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
 
   return {
     open: open && canAccess,
-    trigger: canAccess ? <AiQueryDockTrigger open={open} onClick={toggle} /> : null,
+    trigger: canAccess ? <AiQueryDockTrigger ref={triggerRef} open={open} onClick={toggle} /> : null,
     dock: canAccess ? (
       <AiQueryDock
         open={open}
@@ -116,6 +117,9 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
         onClose={() => {
           cancel();
           setOpen(false);
+          // Closed from inside: hand the keyboard back to what opened it. Another
+          // panel's dock taking over has already put the focus where it belongs.
+          if (document.activeElement?.closest("[data-ai-surface='query-dock']")) triggerRef.current?.focus();
         }}
       />
     ) : null,

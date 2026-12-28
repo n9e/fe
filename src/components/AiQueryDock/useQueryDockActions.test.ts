@@ -318,3 +318,20 @@ it('passes the settings the action declares along with the statement', async () 
   });
   expect(box.fill).toHaveBeenCalledWith('level:error', undefined, { table: 'access_log' });
 });
+
+it('leaves the new conversation blank while the query of the old one is still settling', async () => {
+  const { result, box, scope } = setup();
+  const running = deferred<{ empty: boolean }>();
+  box.run.mockReturnValue(running.promise);
+  let outcome!: Promise<unknown>;
+  await act(async () => {
+    outcome = scope.executePageAction(request);
+    await Promise.resolve();
+  });
+  act(() => result.current.reset());
+  await act(async () => {
+    running.resolve({ empty: false });
+    await outcome;
+  });
+  expect(result.current.progress).toEqual({ phase: 'idle' });
+});

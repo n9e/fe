@@ -22,7 +22,11 @@ jest.mock('./index', () => ({
   __esModule: true,
   default: (props: AiQueryDockProps) => {
     dockProps = props;
-    return <div data-testid='ai-dock' data-open={String(props.open)} />;
+    return (
+      <div data-testid='ai-dock' data-open={String(props.open)} data-ai-surface='query-dock'>
+        <input aria-label='ask' />
+      </div>
+    );
   },
 }));
 let mockCanAccess = true;
@@ -124,4 +128,18 @@ it('unmounts an open dock, cancels work and does not reopen after access returns
   mockCanAccess = true;
   rerender(<Host />);
   expect(screen.getByTestId('ai-dock')).toHaveAttribute('data-open', 'false');
+});
+
+it('hands the keyboard back to its trigger when closed from inside, not when another dock takes over', () => {
+  render(<Host />);
+  const trigger = screen.getByRole('button', { name: 'dock.open' });
+  fireEvent.click(trigger);
+  screen.getByLabelText('ask').focus();
+  act(() => dockProps!.onClose());
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.click(trigger);
+  trigger.blur();
+  act(() => dockProps!.onClose());
+  expect(document.activeElement).toBe(document.body);
 });

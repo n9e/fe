@@ -272,6 +272,8 @@ export function useQueryDockActions<S extends QueryDockSnapshot = QueryDockSnaps
   // already wrote stays in the box, and undo stays with it.
   const reset = useCallback(() => {
     cancel();
+    // Whatever of the old turn is still settling has no status line to write to.
+    turnRef.current = undefined;
     setProgress({ phase: 'idle' });
   }, [cancel]);
   return { prepareTurn, progress, canUndo, undo, cancel, invalidateUndo, reset };
