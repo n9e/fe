@@ -1,4 +1,12 @@
 const en_US = {
+  refresh: {
+    clustering: 'Auto-refresh is unavailable in log clustering',
+    valueRequired: 'Select a value field to enable auto-refresh',
+    initial: 'Run a query first',
+    fixed: 'Fixed time ranges require a manual query',
+    pauseMore: 'Pause refresh and load more',
+    draft: 'The query has changed. Run it to resume auto-refresh.',
+  },
   query_workspace: {
     default_rows: 'Default: {{count}} rows',
     default_groups: 'Default: {{count}} groups',

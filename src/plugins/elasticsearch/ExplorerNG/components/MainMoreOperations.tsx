@@ -42,12 +42,8 @@ export default function MainMoreOperations() {
   ];
 
   return (
-    <Dropdown
-      overlay={
-        <Menu items={menuItems} />
-      }
-    >
-      <Button className='mb-4' icon={<MoreOutlined />} />
+    <Dropdown overlay={<Menu items={menuItems} />}>
+      <Button icon={<MoreOutlined />} />
     </Dropdown>
   );
 }

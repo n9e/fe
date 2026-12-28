@@ -1,14 +1,15 @@
 import moment from 'moment';
-import React, { useState, useContext, useRef } from 'react';
+import React, { useState, useContext, useEffect, useRef } from 'react';
 import { Form, Row, Col, Button, Segmented } from 'antd';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { CommonStateContext } from '@/App';
 import { SIZE } from '@/utils/constant';
 import TimeRangePicker from '@/components/TimeRangePicker';
+import LogRefresh from '@/pages/logExplorer/components/LogRefresh';
 import DocumentDrawer from '@/components/DocumentDrawer';
 import { useShowUsageDocs } from '@/components/UsageDocs';
-import { NAME_SPACE as logExplorerNS, QUERY_INPUT_MIN_WIDTH } from '@/pages/logExplorer/constants';
+import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 
 import { DORIS_SQL_MODE_DOC_URL, NAME_SPACE } from '../../constants';
 import QueryWorkspace from '@/pages/logExplorer/components/QueryWorkspace';
@@ -54,7 +55,7 @@ interface Props {
 export default function index(props: Props) {
   const { t, i18n } = useTranslation(NAME_SPACE);
   const showUsageDocs = useShowUsageDocs();
-  const { logsDefaultRange, darkMode } = useContext(CommonStateContext);
+  const { logsDefaultRange, darkMode, showLogExplorerAutoRefresh } = useContext(CommonStateContext);
 
   const {
     tabKey,
@@ -104,13 +105,38 @@ export default function index(props: Props) {
     to: undefined,
   });
 
+  // 切换模式时，原结果组件已卸载，无法再通知查询结束。
+  useEffect(() => {
+    setExecuteLoading(false);
+  }, [syntax]);
+
+  const sqlPreview = syntax === 'query' && (
+    <SQLFormatButton
+      rangeRef={rangeRef}
+      defaultSearchField={defaultSearchField}
+      onClick={(values) => {
+        workspace.enterManual();
+        snapRangeRef.current = {
+          from: undefined,
+          to: undefined,
+        };
+        form.setFieldsValue({
+          refreshFlag: undefined,
+          query: values,
+        });
+        executeQuery();
+      }}
+    />
+  );
+
   return (
     <div data-log-query-main className='flex flex-col h-full'>
       <div className='log-explorer-query-row flex-shrink-0 relative'>
-        <Row gutter={SIZE} wrap>
+        <Row className='log-refresh-header' gutter={SIZE} wrap>
           <Col flex='none'>
             <Form.Item name={['query', 'syntax']} initialValue='query' noStyle>
               <Segmented
+                onChange={showLogExplorerAutoRefresh ? () => form.setFieldsValue({ refreshFlag: undefined }) : undefined}
                 options={
                   navMode === 'fields'
                     ? [
@@ -128,43 +154,13 @@ export default function index(props: Props) {
               />
             </Form.Item>
           </Col>
-          <Col flex='1 1 0' style={{ minWidth: syntax === 'query' ? QUERY_INPUT_MIN_WIDTH : 0 }}>
-            <Form.Item name={['query', 'query']} hidden noStyle>
-              <div />
-            </Form.Item>
-            {syntax === 'query' && (
-              <QueryQueryInput
-                snapRangeRef={snapRangeRef}
-                executeQuery={executeQuery}
-                defaultSearchField={defaultSearchField}
-                setDefaultSearchField={setDefaultSearchField}
-                queryExtra={queryExtra}
-                noticeBanner={noticeBanner}
-                queryBoxRef={queryBoxRef}
-                onQueryEdit={onQueryEdit}
-              />
-            )}
-          </Col>
-          {syntax === 'query' && (
-            <Col flex='none'>
-              <SQLFormatButton
-                rangeRef={rangeRef}
-                defaultSearchField={defaultSearchField}
-                onClick={(values) => {
-                  workspace.enterManual();
-                  snapRangeRef.current = {
-                    from: undefined,
-                    to: undefined,
-                  };
-                  form.setFieldsValue({
-                    refreshFlag: undefined,
-                    query: values,
-                  });
-                  executeQuery();
-                }}
-              />
-            </Col>
-          )}
+          <Col flex='auto' />
+          <LogRefresh
+            before={sqlPreview}
+            loading={executeLoading || workspace.generating}
+            snapRangeRef={snapRangeRef}
+            builderDirty={syntax === 'sql' && workspace.assistEnabled && workspace.dirty}
+          />
           <Col flex='none'>
             <Form.Item name={['query', 'range']} initialValue={logsDefaultRange} noStyle>
               <TimeRangePicker
@@ -220,7 +216,27 @@ export default function index(props: Props) {
               />
             </Form.Item>
           </Col>
-          {syntax === 'query' && (
+          <Col flex='none'>
+            <MainMoreOperations />
+          </Col>
+        </Row>
+        <Form.Item name={['query', 'query']} hidden noStyle>
+          <div />
+        </Form.Item>
+        {syntax === 'query' && (
+          <Row gutter={SIZE} wrap={false}>
+            <Col flex='1 1 0' className='min-w-0'>
+              <QueryQueryInput
+                snapRangeRef={snapRangeRef}
+                executeQuery={executeQuery}
+                defaultSearchField={defaultSearchField}
+                setDefaultSearchField={setDefaultSearchField}
+                queryExtra={queryExtra}
+                noticeBanner={noticeBanner}
+                queryBoxRef={queryBoxRef}
+                onQueryEdit={onQueryEdit}
+              />
+            </Col>
             <Col flex='none'>
               <Button
                 ref={queryButtonRef}
@@ -234,11 +250,8 @@ export default function index(props: Props) {
                 {t(`${logExplorerNS}:execute`)}
               </Button>
             </Col>
-          )}
-          <Col flex='none'>
-            <MainMoreOperations />
-          </Col>
-        </Row>
+          </Row>
+        )}
         <div style={{ display: syntax === 'sql' ? undefined : 'none' }}>
           <QueryWorkspace
             assistEnabled={workspace.assistEnabled}
