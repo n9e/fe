@@ -8,6 +8,7 @@ import { AlignedData, Options } from 'uplot';
 import { useSize } from 'ahooks';
 
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
+import { useLogRefreshQuery } from '@/pages/logExplorer/components/LogRefresh';
 import { CommonStateContext } from '@/App';
 import UPlotChart, { tooltipPlugin, paddingSide, axisBuilder, seriesBuider, cursorBuider, scalesBuilder } from '@/components/UPlotChart';
 import { parseRange } from '@/components/TimeRangePicker';
@@ -158,7 +159,7 @@ export default function TimeseriesCpt(props: Props) {
   const { t } = useTranslation(NAME_SPACE);
   const { sqlVizType, width, setExecuteLoading, timeseriesKeys } = props;
   const form = Form.useFormInstance();
-  const refreshFlag = Form.useWatch('refreshFlag');
+  const { refreshFlag } = useLogRefreshQuery();
 
   const eleRef = useRef<HTMLDivElement>(null);
   const eleSize = useSize(eleRef);
@@ -175,7 +176,9 @@ export default function TimeseriesCpt(props: Props) {
 
   useEffect(() => {
     if (refreshFlag) {
-      form.validateFields().then((values) => {
+      const validation = form.validateFields().catch(() => undefined);
+      validation.then((values) => {
+        if (!values) return;
         const query = values.query;
         const range = parseRange(query.range);
         const from = moment(range.start).valueOf();

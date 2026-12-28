@@ -6,6 +6,7 @@ import { useRequest, useGetState } from 'ahooks';
 import { useTranslation, Trans } from 'react-i18next';
 
 import { IS_PLUS, DatasourceCateEnum } from '@/utils/constant';
+import { useLogRefreshQuery, useLogLoadMore } from '@/pages/logExplorer/components/LogRefresh';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 import flatten from '@/pages/logExplorer/components/LogsViewer/utils/flatten';
@@ -44,7 +45,7 @@ export default function Table(props: IProps) {
   const { sqlVizType, tableSelector, setExecuteLoading, executeQuery } = props;
 
   const form = Form.useFormInstance();
-  const refreshFlag = Form.useWatch('refreshFlag');
+  const { refreshFlag, onPageChange } = useLogRefreshQuery();
   const datasourceValue = Form.useWatch(['datasourceValue']);
   const queryValues = Form.useWatch(['query']);
 
@@ -183,6 +184,33 @@ export default function Table(props: IProps) {
     total: data?.total,
   };
 
+  const loadMoreProps = useLogLoadMore(
+    pageLoadMode === 'infiniteScroll' && !!data && logs.data.length < data.list.length && logs.hash,
+    loading,
+    () => getIsAtBottom(tableSelector.antd, tableSelector.rgd),
+    () => {
+      if (!data) return;
+      const currentServiceParams = getServiceParams();
+      setServiceParams((prev) => ({
+        ...prev,
+        current: currentServiceParams.current + 1,
+      }));
+      const appendLogs = _.slice(data.list, currentServiceParams.current * currentServiceParams.pageSize, (currentServiceParams.current + 1) * currentServiceParams.pageSize);
+      setLogs({
+        data: _.concat(
+          logs.data,
+          _.map(appendLogs, (item) => {
+            return {
+              ...item,
+              __n9e_id_n9e__: _.uniqueId('log_id_'),
+            };
+          }),
+        ),
+        hash: _.uniqueId('logs_'),
+      });
+    },
+  );
+
   return (
     <>
       {refreshFlag ? (
@@ -217,12 +245,14 @@ export default function Table(props: IProps) {
                   )}
                   {pageLoadMode === 'pagination' ? (
                     <Pagination
+                      disabled={loading}
                       showQuickJumper
                       size='small'
                       total={data?.total}
                       current={serviceParams.current}
                       pageSize={serviceParams.pageSize}
                       onChange={(current, pageSize) => {
+                        onPageChange();
                         setServiceParams((prev) => ({
                           ...prev,
                           current,
@@ -259,36 +289,7 @@ export default function Table(props: IProps) {
               }
               onOptionsChange={updateOptions}
               showDateField={false}
-              onScrollCapture={() => {
-                if (loading || pageLoadMode !== 'infiniteScroll') return;
-                const isAtBottom = getIsAtBottom(tableSelector.antd, tableSelector.rgd);
-                if (isAtBottom) {
-                  const currentServiceParams = getServiceParams();
-                  if (pageLoadMode === 'infiniteScroll' && data && logs.data.length < data.total) {
-                    setServiceParams((prev) => ({
-                      ...prev,
-                      current: currentServiceParams.current + 1,
-                    }));
-                    const appendLogs = _.slice(
-                      data.list,
-                      currentServiceParams.current * currentServiceParams.pageSize,
-                      (currentServiceParams.current + 1) * currentServiceParams.pageSize,
-                    );
-                    setLogs({
-                      data: _.concat(
-                        logs.data,
-                        _.map(appendLogs, (item) => {
-                          return {
-                            ...item,
-                            __n9e_id_n9e__: _.uniqueId('log_id_'),
-                          };
-                        }),
-                      ),
-                      hash: _.uniqueId('logs_'),
-                    });
-                  }
-                }
-              }}
+              {...loadMoreProps}
               tableColumnsWidthCacheKey={`${NG_SQL_LOGS_TABLE_COLUMNS_WIDTH_CACHE_KEY}${JSON.stringify({
                 datasourceValue,
               })}`}

@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { CommonStateContext } from '@/App';
 import { SIZE, DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import TimeRangePicker from '@/components/TimeRangePicker';
-import { NAME_SPACE as logExplorerNS, QUERY_INPUT_MIN_WIDTH } from '@/pages/logExplorer/constants';
+import LogRefresh from '@/pages/logExplorer/components/LogRefresh';
+import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 import QueryWorkspace from '@/pages/logExplorer/components/QueryWorkspace';
 import getErrorMessage from '@/pages/logExplorer/components/QueryWorkspace/getErrorMessage';
 
@@ -75,7 +76,7 @@ interface Props {
 /** Host elasticsearch query controls in the shared collapsible and pinned layout. */
 export default function index(props: Props) {
   const { t } = useTranslation(NAME_SPACE);
-  const { logsDefaultRange, darkMode } = useContext(CommonStateContext);
+  const { logsDefaultRange, darkMode, showLogExplorerAutoRefresh } = useContext(CommonStateContext);
 
   const {
     tabKey,
@@ -163,7 +164,7 @@ export default function index(props: Props) {
   return (
     <div data-log-query-main className='flex flex-col h-full'>
       <div className='log-explorer-query-row flex-shrink-0 relative'>
-        <Row gutter={SIZE} wrap>
+        <Row className='log-refresh-header' gutter={SIZE} wrap>
           <Col flex='none'>
             <Segmented
               value={segmentedValue}
@@ -175,6 +176,7 @@ export default function index(props: Props) {
                         <Menu
                           onClick={({ key }) => {
                             form.setFieldsValue({
+                              ...(showLogExplorerAutoRefresh && { refreshFlag: undefined }),
                               query: { syntax: key, query: '' },
                             });
                           }}
@@ -199,20 +201,21 @@ export default function index(props: Props) {
               onChange={(val) => {
                 if (val === 'sql') {
                   form.setFieldsValue({
+                    ...(showLogExplorerAutoRefresh && { refreshFlag: undefined }),
                     query: { syntax: 'sql', query: '' },
                   });
                 }
                 if (val === 'query' && isSQLMode) {
                   form.setFieldsValue({
+                    ...(showLogExplorerAutoRefresh && { refreshFlag: undefined }),
                     query: { syntax: 'kuery', query: '' },
                   });
                 }
               }}
             />
           </Col>
-          <Col flex='1 1 0' style={{ minWidth: QUERY_INPUT_MIN_WIDTH }}>
-            {!isSQLMode && <QueryQueryInput snapRangeRef={snapRangeRef} executeQuery={executeQuery} />}
-          </Col>
+          <Col flex='auto' />
+          <LogRefresh loading={executeLoading || workspace.generating} snapRangeRef={snapRangeRef} builderDirty={syntax === 'sql' && workspace.assistEnabled && workspace.dirty} />
           <Col flex='none'>
             <Form.Item name={['query', 'range']} initialValue={logsDefaultRange} noStyle>
               <TimeRangePicker
@@ -230,7 +233,15 @@ export default function index(props: Props) {
               />
             </Form.Item>
           </Col>
-          {!isSQLMode && (
+          <Col flex='none'>
+            <MainMoreOperations />
+          </Col>
+        </Row>
+        {!isSQLMode && (
+          <Row gutter={SIZE} wrap={false}>
+            <Col flex='1 1 0' className='min-w-0'>
+              <QueryQueryInput snapRangeRef={snapRangeRef} executeQuery={executeQuery} />
+            </Col>
             <Col flex='none'>
               <Button
                 type='primary'
@@ -246,11 +257,8 @@ export default function index(props: Props) {
                 {t(`${logExplorerNS}:execute`)}
               </Button>
             </Col>
-          )}
-          <Col flex='none'>
-            <MainMoreOperations />
-          </Col>
-        </Row>
+          </Row>
+        )}
         {isSQLMode && (
           <div>
             <QueryWorkspace

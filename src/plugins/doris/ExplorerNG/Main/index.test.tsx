@@ -35,7 +35,14 @@ jest.mock('../components/QueryBuilder', () => ({
     );
   },
 }));
-jest.mock('./Query', () => ({ __esModule: true, default: () => null }));
+jest.mock('./Query', () => ({
+  __esModule: true,
+  default: ({ setExecuteLoading }) => (
+    <button type='button' onClick={() => setExecuteLoading(true)}>
+      start loading
+    </button>
+  ),
+}));
 jest.mock('@/pages/logExplorer/utils/useKeepMountedAfterFirstMeasure', () => ({ __esModule: true, default: () => true }));
 jest.mock('./SQL/Table', () => ({
   __esModule: true,
@@ -99,6 +106,16 @@ function Fixture({ sqlVizType = 'timeseries' }) {
 beforeEach(() => {
   jest.clearAllMocks();
   (buildSql as jest.Mock).mockResolvedValue({ sql: 'SELECT generated', mode: 'table', value_key: [], label_key: [] });
+});
+
+it('allows SQL execution after leaving a query that is still loading', () => {
+  render(<Fixture sqlVizType='table' />);
+  fireEvent.click(screen.getByText('query.syntax.query'));
+  fireEvent.click(screen.getByText('start loading'));
+  expect(screen.getByText(/:execute$/).closest('button')).toHaveClass('ant-btn-loading');
+  fireEvent.click(screen.getByText('query.syntax.sql'));
+  fireEvent.click(screen.getByText('execute'));
+  expect(executeQuery).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the manual SQL and assistant conversation while switching to the inline builder and back', () => {
@@ -192,8 +209,20 @@ it.each([
   expect(explorerForm.getFieldValue(['query', 'keys'])).toEqual(expected);
 });
 
-it('selects the first available keys only on an explicit switch and keeps existing choices', () => {
+it.each([
+  {
+    scenario: 'keeps a manually selected value field that the new SQL still returns',
+    sql: 'SELECT SUM(bytes) AS total, AVG(duration) AS avg_duration, service FROM logs GROUP BY service',
+    expectedValue: 'avg_duration',
+  },
+  {
+    scenario: 'replaces a manually selected value field that the new SQL no longer returns',
+    sql: 'SELECT SUM(bytes) AS total, service FROM logs GROUP BY service',
+    expectedValue: 'total',
+  },
+])('$scenario when explicitly switching to timeseries', ({ sql, expectedValue }) => {
   render(<Fixture sqlVizType='table' />);
+  act(() => explorerForm.setFieldsValue({ datasourceCate: 'doris' }));
   const editor = screen.getByLabelText('SQL');
   mockBuilderRender.mockClear();
   fireEvent.change(editor, { target: { value: 'SELECT COUNT(*) AS cnt, AVG(duration) AS avg_duration, host, service FROM logs GROUP BY host, service' } });
@@ -204,11 +233,11 @@ it('selects the first available keys only on an explicit switch and keeps existi
   expect(explorerForm.getFieldValue(['query', 'keys'])).toEqual({ valueKey: ['cnt'], labelKey: ['host'] });
 
   act(() => explorerForm.setFieldsValue({ query: { keys: { valueKey: ['avg_duration'], labelKey: [] } } }));
-  fireEvent.change(editor, { target: { value: 'SELECT SUM(bytes) AS total, service FROM logs GROUP BY service' } });
-  expect(explorerForm.getFieldValue(['query', 'keys', 'labelKey'])).toEqual([]);
+  fireEvent.change(editor, { target: { value: sql } });
+  expect(explorerForm.getFieldValue(['query', 'keys'])).toEqual({ valueKey: ['avg_duration'], labelKey: [] });
   act(() => explorerForm.setFieldsValue({ query: { sqlVizType: 'table' } }));
   fireEvent.click(screen.getByText('show timeseries'));
-  expect(explorerForm.getFieldValue(['query', 'keys'])).toEqual({ valueKey: ['avg_duration'], labelKey: ['service'] });
+  expect(explorerForm.getFieldValue(['query', 'keys'])).toEqual({ valueKey: [expectedValue], labelKey: ['service'] });
   expect(executeQuery).not.toHaveBeenCalled();
   expect(buildSql).not.toHaveBeenCalled();
 });

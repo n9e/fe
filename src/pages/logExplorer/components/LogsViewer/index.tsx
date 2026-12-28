@@ -13,6 +13,7 @@ import { IRawTimeRange } from '@/components/TimeRangePicker/types';
 import { NAME_SPACE } from '../../constants';
 import { Field } from '../../components/FieldsList/types';
 import FullscreenButton from '../../components/FullscreenButton';
+import { FullscreenRefreshSlot } from '../LogRefresh';
 import HistogramChart from './components/HistogramChart';
 import { StackHelp } from '../Guidance';
 import HistogramActionButton from './components/HistogramActionButton';
@@ -73,6 +74,7 @@ export interface Props {
   histogramAddonBeforeRender?: React.ReactNode;
   renderHistogramAddonAfterRender?: (toggleNode: React.ReactNode) => React.ReactNode;
   optionsExtraRender?: React.ReactNode;
+  resultsFooter?: React.ReactNode;
   /** 日志结果工具栏中的扩展操作，紧跟全屏按钮展示。 */
   resultActions?: React.ReactNode;
   /** 固定操作列扩展。detail 是现有的查看详情按钮。 */
@@ -441,6 +443,7 @@ export default function LogsViewer(props: Props) {
               />
               <FullscreenButton />
               {logMode !== 'clustering' && resultActions}
+              <FullscreenRefreshSlot />
               <Spin spinning={loading} size='small' />
             </Space>
             {logMode === 'clustering' && isClusteringEnabled ? (
@@ -542,6 +545,7 @@ export default function LogsViewer(props: Props) {
                   indexData={props.indexData || []}
                 />
               )}
+              {logMode !== 'clustering' && props.resultsFooter}
             </div>
           </div>
           {/* Mount after results so its ref exists before the listener's layout effect. */}

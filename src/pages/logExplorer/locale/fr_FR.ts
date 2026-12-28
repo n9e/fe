@@ -1,4 +1,12 @@
 const fr_FR = {
+  refresh: {
+    clustering: 'Le regroupement des journaux ne prend pas en charge l’actualisation automatique',
+    valueRequired: 'Sélectionnez un champ de valeur pour activer l’actualisation automatique',
+    initial: 'Lancez une requête',
+    fixed: 'Les périodes fixes exigent une requête manuelle',
+    pauseMore: 'Suspendre et charger la suite',
+    draft: 'La requête a changé. Exécutez-la pour reprendre l’actualisation automatique.',
+  },
   query_workspace: {
     default_rows: '{{count}} lignes par défaut',
     default_groups: '{{count}} groupes par défaut',

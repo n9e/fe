@@ -1,4 +1,12 @@
 const pt_BR = {
+  refresh: {
+    clustering: 'A atualização automática não está disponível no agrupamento de logs',
+    valueRequired: 'Selecione um campo de valor para ativar a atualização automática',
+    initial: 'Execute uma consulta primeiro',
+    fixed: 'Intervalos fixos exigem consulta manual',
+    pauseMore: 'Pausar e carregar mais',
+    draft: 'A consulta foi alterada. Execute-a para retomar a atualização automática.',
+  },
   query_workspace: {
     default_rows: 'Padrão: {{count}} linhas',
     default_groups: 'Padrão: {{count}} grupos',
