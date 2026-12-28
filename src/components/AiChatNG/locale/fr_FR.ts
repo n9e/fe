@@ -52,8 +52,8 @@ const fr_FR = {
   "input": {
     "placeholder": "Saisissez votre question ; Entrée pour envoyer, Maj + Entrée pour aller à la ligne",
     "share_readonly_placeholder": "Mode partage en lecture seule",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Envoyer",
+    "stop": "Arrêter"
   },
   "query": {
     "title": "Requête",
@@ -124,13 +124,12 @@ const fr_FR = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
+    "title": "Une précision est nécessaire"
   },
   "page_action": {
     "title": "Action sur la page",
     "malformed": "Cette action est vide et ne peut pas être exécutée",
     "not_run": "Non exécutée sur cette page",
-    "unsupported": "La page actuelle ne propose pas l’action « {{name}} »",
     "done": "Exécutée",
     "failed": "Échec",
     "declined": "Non appliqué",
@@ -170,16 +169,16 @@ const fr_FR = {
     "prompt_search_service_query": "Trouve les logs récents d'un service",
     "prompt_search_timeout": "Logs mentionnant timeout",
     "prompt_search_timeout_query": "Trouve les logs qui mentionnent timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Demander une requête à l’IA",
+    "close": "Fermer",
+    "expand": "Afficher",
+    "collapse": "Masquer",
+    "idle": "Aucune activité",
     "understanding": "Génération de la requête",
-    "stopped": "Stopped",
+    "stopped": "Arrêté",
     "failed": "Échec de la requête",
     "asked": "Informations complémentaires nécessaires",
-    "replied": "Replied",
+    "replied": "Réponse reçue",
     "applying": "Saisie de la requête",
     "querying": "Exécution de la requête",
     "success": "Requête terminée",
@@ -194,10 +193,10 @@ const fr_FR = {
     "stopped_queried": "Arrêté, requête envoyée",
     "turn_failed": "Échec de la réponse",
     "timeout": "La requête a expiré. Veuillez réessayer",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "Décrivez la requête, ex. « utilisation CPU par hôte »",
     "placeholder_first_sql": "Décrivez la requête voulue, p. ex. « lignes par minute sur la dernière heure »",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…",
+    "placeholder_follow_up": "Continuer à ajuster…",
+    "placeholder_answer": "Répondez…",
     "reviewing": "Lecture des résultats",
     "view_reply": "Lire la réponse",
     "changed_touched": "Requête modifiée, assistant arrêté",

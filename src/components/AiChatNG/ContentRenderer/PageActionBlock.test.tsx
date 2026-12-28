@@ -8,10 +8,6 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-jest.mock('../uiActionRuntime', () => ({
-  uiActionRuntime: { has: () => true },
-}));
-
 describe('PageActionBlock', () => {
   it('does not repeat the runtime English failure prefix after the localized status', () => {
     render(

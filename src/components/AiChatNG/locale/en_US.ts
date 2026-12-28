@@ -131,7 +131,6 @@ const en_US = {
     title: 'Page action',
     malformed: 'This page action has no content and cannot run',
     not_run: 'Not run on this page',
-    unsupported: 'The current page does not provide the action "{{name}}"',
     done: 'Done',
     failed: 'Failed',
     declined: 'Not applied',

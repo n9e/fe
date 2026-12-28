@@ -52,8 +52,8 @@ const id_ID = {
   "input": {
     "placeholder": "Ketik pertanyaan Anda. Enter untuk mengirim, Shift + Enter untuk baris baru",
     "share_readonly_placeholder": "Mode berbagi hanya-baca",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Kirim",
+    "stop": "Hentikan"
   },
   "query": {
     "title": "Kueri",
@@ -124,13 +124,12 @@ const id_ID = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
+    "title": "Perlu konfirmasi"
   },
   "page_action": {
     "title": "Tindakan halaman",
     "malformed": "Tindakan ini tidak memiliki isi dan tidak dapat dijalankan",
     "not_run": "Tidak dijalankan di halaman ini",
-    "unsupported": "Halaman ini tidak menyediakan tindakan \"{{name}}\"",
     "done": "Selesai",
     "failed": "Gagal",
     "declined": "Belum diterapkan",
@@ -170,16 +169,16 @@ const id_ID = {
     "prompt_search_service_query": "Cari log terbaru dari satu layanan",
     "prompt_search_timeout": "Log yang menyebut timeout",
     "prompt_search_timeout_query": "Cari log yang menyebut timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Minta kueri ke AI",
+    "close": "Tutup",
+    "expand": "Tampilkan",
+    "collapse": "Sembunyikan",
+    "idle": "Belum ada",
     "understanding": "Membuat kueri",
-    "stopped": "Stopped",
+    "stopped": "Dihentikan",
     "failed": "Kueri gagal",
     "asked": "Perlu informasi tambahan",
-    "replied": "Replied",
+    "replied": "Sudah dijawab",
     "applying": "Mengisi kueri",
     "querying": "Menjalankan kueri",
     "success": "Kueri selesai",
@@ -194,10 +193,10 @@ const id_ID = {
     "stopped_queried": "Dihentikan; kueri terkirim",
     "turn_failed": "Balasan gagal",
     "timeout": "Waktu kueri habis, coba lagi",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "Jelaskan kueri, mis. \"penggunaan CPU per host\"",
     "placeholder_first_sql": "Jelaskan kueri yang Anda inginkan, mis. \"baris per menit selama satu jam terakhir\"",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…",
+    "placeholder_follow_up": "Lanjut sesuaikan…",
+    "placeholder_answer": "Jawab…",
     "reviewing": "Memeriksa hasil",
     "view_reply": "Lihat jawaban",
     "changed_touched": "Kueri Anda ubah; asisten berhenti",

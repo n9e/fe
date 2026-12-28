@@ -28,7 +28,7 @@ import {
   IAiChatTurnScope,
 } from './types';
 import { uiActionRuntime } from './uiActionRuntime';
-import { applyStreamChunk, buildStreamingMessage, cn, findStreamResponse, upsertMessage, useAutoScroll } from './utils';
+import { applyStreamChunk, buildStreamingMessage, cn, findStreamResponse, upsertMessage, useAutoScroll, reportedPageActions } from './utils';
 import { useAiChatStream } from './useStream';
 import { useAiChatContext } from './context';
 import { normalizeError } from '@/utils/appError';
@@ -405,6 +405,22 @@ function ChatPanelContent(props: IAiChatProps) {
     startPollingRef.current = startPolling;
   }, [startPolling]);
 
+  // Follows a message the server has accepted. Failing to read it once does not
+  // undo it, so polling takes over from there and reports what keeps failing.
+  const followMessage = useCallback(
+    async (locator: IAiChatMessageLocator) => {
+      let running = true;
+      try {
+        running = await syncMessageDetail(locator, { startStream: true });
+      } catch (error) {
+        // Read, but its ending could not be handled: there is nothing left to poll for.
+        if (finishingTurnsRef.current.has(`${locator.chat_id}:${locator.seq_id}`)) throw error;
+      }
+      if (running) startPolling(locator);
+    },
+    [startPolling, syncMessageDetail],
+  );
+
   const loadMessages = useCallback(
     async (targetChatId: string) => {
       const requestId = ++messageLoadRequestRef.current;
@@ -659,9 +675,7 @@ function ChatPanelContent(props: IAiChatProps) {
           seq_id: result.seq_id,
         };
 
-        if (await syncMessageDetail(locator, { startStream: true })) {
-          startPolling(locator);
-        }
+        await followMessage(locator);
       } catch (error) {
         if (generation !== turnGenerationRef.current || !activeRef.current) {
           endScope('cancel');
@@ -688,9 +702,8 @@ function ChatPanelContent(props: IAiChatProps) {
       prepareTurn,
       scrollToBottom,
       shareReadonly,
-      startPolling,
+      followMessage,
       submitting,
-      syncMessageDetail,
       t,
     ],
   );
@@ -712,11 +725,9 @@ function ChatPanelContent(props: IAiChatProps) {
         page_runtime: PAGE_RUNTIME,
         page_result: pageResult,
       };
-      let accepted: IAiChatMessageLocator | undefined;
       try {
         const result = await sendMessage({ chat_id: previous.chat_id, query });
         const locator = { chat_id: result.chat_id, seq_id: result.seq_id };
-        accepted = locator;
         if (!isCurrent()) {
           void cancelMessage(locator).catch(handleError);
           return;
@@ -726,20 +737,16 @@ function ChatPanelContent(props: IAiChatProps) {
         const message: IAiChatMessage = { ...locator, query, response: [], cur_step: t('message.generating'), is_finish: false, recommend_action: [], err_code: 0 };
         mergeMessage(message);
         onTurnRef.current?.({ phase: 'running', message });
-        if (await syncMessageDetail(locator, { startStream: true })) {
-          startPolling(locator);
-        }
+        await followMessage(locator);
       } catch (error) {
         if (!isCurrent()) return;
-        // The turn is given up here; a message the server already took must not run on unwatched.
-        if (accepted) void cancelMessage(accepted).catch(() => {});
         pending.endScope('finish');
         setSubmitting(false);
         onTurnRef.current?.({ phase: 'done', message: previous, actionOutcome: pending.actionOutcome, reason: 'error' });
         handleError(error instanceof Error ? error : new Error('send page result failed'));
       }
     },
-    [handleError, mergeMessage, startPolling, syncMessageDetail, t],
+    [followMessage, handleError, mergeMessage, t],
   );
   continueTurnRef.current = continueTurn;
 
@@ -812,6 +819,7 @@ function ChatPanelContent(props: IAiChatProps) {
   }, [active]);
 
   const messageItems = useMemo(() => {
+    const states = { ...reportedPageActions(messages), ...pageActionStates };
     return messages.map((messageItem) => (
       <MessageItem
         variant={variant}
@@ -821,7 +829,7 @@ function ChatPanelContent(props: IAiChatProps) {
         onActionClick={sendUserMessage}
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
-        pageActionStates={pageActionStates}
+        pageActionStates={states}
       />
     ));
   }, [maybeScrollToBottom, messages, pageActionStates, sendUserMessage, streamingLocator?.chat_id, streamingLocator?.seq_id]);

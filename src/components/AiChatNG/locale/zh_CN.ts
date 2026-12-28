@@ -131,7 +131,6 @@ const zh_CN = {
     title: '页面操作',
     malformed: '这条页面操作缺少内容，无法执行',
     not_run: '未在本页执行',
-    unsupported: '当前页面没有提供「{{name}}」这个操作',
     done: '已执行',
     failed: '执行失败',
     declined: '未应用',

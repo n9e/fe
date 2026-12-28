@@ -131,7 +131,6 @@ const zh_HK = {
     title: '頁面操作',
     malformed: '這條頁面操作缺少內容，無法執行',
     not_run: '未在本頁執行',
-    unsupported: '當前頁面沒有提供「{{name}}」這個操作',
     done: '已執行',
     failed: '執行失敗',
     declined: '未套用',

@@ -1,5 +1,5 @@
-import { applyStreamChunk, parseStreamEntry } from './utils';
-import { IAiChatStreamChunk, IAiChatStreamSegment } from './types';
+import { applyStreamChunk, parseStreamEntry, reportedPageActions, runningStep } from './utils';
+import { IAiChatMessage, IAiChatStreamChunk, IAiChatStreamSegment } from './types';
 
 function seg(kind: 'thinking' | 'text', content: string, done: boolean): IAiChatStreamSegment {
   return { kind, content, done };
@@ -130,5 +130,34 @@ describe('parseStreamEntry', () => {
   it('skips empty and null payloads instead of failing the turn', () => {
     expect(parseStreamEntry('data:')).toEqual({ finished: false });
     expect(parseStreamEntry('data: null')).toEqual({ finished: false });
+  });
+});
+
+describe('running step and reported actions', () => {
+  const t = (key: string) => key;
+  const message = (over: Partial<IAiChatMessage>): IAiChatMessage => ({
+    chat_id: 'c',
+    seq_id: 1,
+    query: { content: 'q', page_from: { url: '/x' } },
+    is_finish: false,
+    response: [],
+    ...over,
+  });
+  const outcome = { ok: true, status: 'ok' as const, action: 'set_metric_query', result: { empty: true, count: 0 } };
+  const continuation = { content: '', page_from: { url: '/x' }, page_result: { call_id: 'k1', content: outcome } };
+
+  it('names the step without its trailing dots, and never shows its own placeholder', () => {
+    expect(runningStep(message({ cur_step: 'Searching...…' }), t)).toBe('Searching');
+    expect(runningStep(message({ cur_step: 'message.generating' }), t)).toBe('dock.understanding');
+  });
+
+  it('says it is reviewing until the reply to a page result starts', () => {
+    expect(runningStep(message({ query: continuation, cur_step: 'Understanding' }), t)).toBe('dock.reviewing');
+    expect(runningStep(message({ query: continuation, cur_step: 'Searching', response: [{ content_type: 'tool_group', content: '' }] }), t)).toBe('Searching');
+  });
+
+  it('reads how an action went from the message that reported it', () => {
+    expect(reportedPageActions([message({}), message({ seq_id: 2, query: continuation })])).toEqual({ k1: outcome });
+    expect(reportedPageActions([message({ query: { ...continuation, page_result: { call_id: 'k2', content: { page: null, actions: [] } } } })])).toEqual({});
   });
 });

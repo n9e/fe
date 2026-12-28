@@ -376,3 +376,33 @@ it('keeps icon-only sharing behind the more menu without collapsing', async () =
   expect(screen.getByTestId('list').hidden).toBe(false);
   await waitFor(() => expect(jest.requireMock('@/utils').copy2ClipBoard).toHaveBeenCalledWith(expect.stringContaining('ai_chat_share_id=share-chat&ai_chat_readonly=1'), true));
 });
+
+it('reports a follow-up as under way from the moment it is sent, not as the previous reply', () => {
+  renderDock();
+  act(() => panelProps!.onTurn!(turn({ response: [reply] })));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.replied');
+  act(() => {
+    panelProps!.prepareTurn?.();
+    panelProps!.onBusyChange!(true);
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('dock.understanding');
+});
+
+it('lets the user keep reading when a later step of the same turn also returns data', () => {
+  renderDock();
+  const step = { phase: 'running' as const, actionOutcome: { ok: true, status: 'ok' as const, action: 'set_metric_query', result: { empty: false } } };
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step)));
+  fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step)));
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it('keeps the query result apart from a reply that was lost, and an undo after it', () => {
+  const dock = (progress: React.ComponentProps<typeof AiQueryDock>['progress']) => (
+    <AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={progress} />
+  );
+  const { rerender } = render(dock({ phase: 'success', count: 5 }));
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, { reason: 'error' })));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.reply_failed');
+  rerender(dock({ phase: 'undone' }));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.undone');
+});

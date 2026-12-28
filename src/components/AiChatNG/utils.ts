@@ -2,7 +2,7 @@ import { clsx, type ClassValue } from 'clsx';
 import moment from 'moment';
 import { twMerge } from 'tailwind-merge';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EAiChatContentType, IAiChatMessage, IAiChatMessageResponse, IAiChatStreamChunk, IAiChatStreamSegment } from './types';
+import { AiChatPageActionStates, EAiChatContentType, IAiChatMessage, IAiChatMessageResponse, IAiChatStreamChunk, IAiChatStreamSegment } from './types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -280,5 +280,20 @@ export function parseStreamEntry(entry: string): { finished: boolean; chunk?: IA
 export function runningStep(message: IAiChatMessage, t: (key: string) => string): string {
   const started = message.response?.some((item) => item.content_type === EAiChatContentType.ToolGroup || !!item.content?.trim());
   if (message.query.page_result && !started) return t('dock.reviewing');
-  return (message.cur_step || t('message.generating')).replace(/[.…。\s]+$/, '');
+  // Until the server names a step, the message carries this client's own placeholder.
+  const step = message.cur_step === t('message.generating') ? '' : message.cur_step?.replace(/[.…。\s]+$/, '');
+  return step || t('dock.understanding');
+}
+
+/**
+ * How the page actions in a conversation went, read back from the messages
+ * that reported them. This is all a reloaded or shared conversation has.
+ */
+export function reportedPageActions(messages: IAiChatMessage[]): AiChatPageActionStates {
+  const states: AiChatPageActionStates = {};
+  messages.forEach(({ query }) => {
+    const result = query.page_result;
+    if (result && result.content && 'status' in result.content) states[result.call_id] = result.content;
+  });
+  return states;
 }

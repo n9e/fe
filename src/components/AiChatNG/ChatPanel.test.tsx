@@ -219,10 +219,30 @@ describe('ChatPanel 页面动作', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('ends the turn once and cancels the accepted page result when following it fails', async () => {
+  it('picks the turn back up when reading the reply to a page result fails once', async () => {
     const services = serveTurn(pageActionDone.response);
     services.cancelMessage.mockReset().mockResolvedValue(undefined);
-    getMessageDetail.mockImplementation((locator: { seq_id: number }) => (locator.seq_id === 2 ? Promise.resolve(pageActionDone) : Promise.reject(new Error('offline'))));
+    let reads = 0;
+    getMessageDetail.mockImplementation((locator: { seq_id: number }) => {
+      if (locator.seq_id === 2) return Promise.resolve(pageActionDone);
+      return reads++ ? Promise.resolve(answered) : Promise.reject(new Error('offline'));
+    });
+    const onTurn = jest.fn();
+    const scope = { executePageAction: jest.fn().mockResolvedValue({ ok: true, status: 'completed' }), finish: jest.fn(), cancel: jest.fn() };
+    render(<ChatPanel prepareTurn={() => scope} queryPageFrom={{ url: '/metric/explorer' }} onTurn={onTurn} />);
+    ask('每台主机的 CPU');
+
+    await waitFor(() => expect(onTurn).toHaveBeenCalledWith(expect.objectContaining({ phase: 'done', reason: undefined })), { timeout: 4000 });
+    expect(onTurn.mock.calls.filter(([turn]) => turn.phase === 'done')).toHaveLength(1);
+    expect(scope.finish).toHaveBeenCalledTimes(1);
+    expect(services.cancelMessage).not.toHaveBeenCalled();
+  });
+
+  it('ends the turn once when the page result cannot be sent', async () => {
+    const services = serveTurn(pageActionDone.response);
+    services.sendMessage.mockImplementation(({ query }: { query: { page_result?: unknown } }) =>
+      query.page_result ? Promise.reject(new Error('offline')) : Promise.resolve({ chat_id: 'chat-1', seq_id: 2 }),
+    );
     const onTurn = jest.fn();
     const onError = jest.fn();
     const scope = { executePageAction: jest.fn().mockResolvedValue({ ok: true, status: 'completed' }), finish: jest.fn(), cancel: jest.fn() };
@@ -232,7 +252,6 @@ describe('ChatPanel 页面动作', () => {
     await waitFor(() => expect(onTurn).toHaveBeenCalledWith(expect.objectContaining({ phase: 'done', reason: 'error' })));
     expect(onTurn.mock.calls.filter(([turn]) => turn.phase === 'done')).toHaveLength(1);
     expect(scope.finish).toHaveBeenCalledTimes(1);
-    expect(services.cancelMessage).toHaveBeenCalledWith({ chat_id: 'chat-1', seq_id: 3 });
     expect(onError).toHaveBeenCalled();
   });
 

@@ -5,7 +5,6 @@ import type { ActionResponse } from '@flashcatcloud/ai-kit/actions';
 
 import { NAME_SPACE } from '../constants';
 import { AiChatPageActionState, IAiChatPageActionRequest } from '../types';
-import { uiActionRuntime } from '../uiActionRuntime';
 import ContentCard from './ContentCard';
 
 /** Arguments that steer the assistant's own interface; the user already sees their effect. */
@@ -16,7 +15,7 @@ const INTERNAL_ARGS = ['follow_up'];
  *
  * The card only reports. Running happens in the panel, once, on the turn that
  * produced the request; a card rendered from history shows what the request
- * was and, if this panel ran it, how it went — it never offers to run it
+ * was and how it went, if that was reported — it never offers to run it
  * again, because the page it was written for may not be the page on screen.
  */
 export default function PageActionBlock({ request, state }: { request?: IAiChatPageActionRequest; state?: AiChatPageActionState }) {
@@ -36,7 +35,7 @@ export default function PageActionBlock({ request, state }: { request?: IAiChatP
       <div className='ai-chat-page-action-name font-mono text-xs text-hint'>{request.name}</div>
       <Args args={request.args} />
       <div className='mt-2 text-sm'>
-        <State name={request.name} state={state} />
+        <State state={state} />
       </div>
     </ContentCard>
   );
@@ -65,7 +64,7 @@ function Args({ args }: { args?: Record<string, unknown> }) {
   );
 }
 
-function State({ name, state }: { name: string; state?: AiChatPageActionState }) {
+function State({ state }: { state?: AiChatPageActionState }) {
   const { t } = useTranslation(NAME_SPACE);
   if (state === 'running') {
     return (
@@ -75,9 +74,7 @@ function State({ name, state }: { name: string; state?: AiChatPageActionState })
       </span>
     );
   }
-  if (state) return <Outcome outcome={state} />;
-  // Read at render: the registry belongs to whichever page is mounted now.
-  return uiActionRuntime.has(name) ? <span className='text-hint'>{t('page_action.not_run')}</span> : <span className='text-error'>{t('page_action.unsupported', { name })}</span>;
+  return state ? <Outcome outcome={state} /> : <span className='text-hint'>{t('page_action.not_run')}</span>;
 }
 
 function Outcome({ outcome }: { outcome: ActionResponse }) {

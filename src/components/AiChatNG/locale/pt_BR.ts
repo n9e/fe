@@ -52,8 +52,8 @@ const pt_BR = {
   "input": {
     "placeholder": "Digite sua pergunta. Enter envia, Shift + Enter quebra a linha",
     "share_readonly_placeholder": "Modo de compartilhamento somente leitura",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Enviar",
+    "stop": "Parar"
   },
   "query": {
     "title": "Consulta",
@@ -124,13 +124,12 @@ const pt_BR = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
+    "title": "Precisa confirmar algo"
   },
   "page_action": {
     "title": "Ação na página",
     "malformed": "Esta ação não tem conteúdo e não pode ser executada",
     "not_run": "Não executada nesta página",
-    "unsupported": "A página atual não oferece a ação \"{{name}}\"",
     "done": "Executada",
     "failed": "Falhou",
     "declined": "Não aplicado",
@@ -170,16 +169,16 @@ const pt_BR = {
     "prompt_search_service_query": "Encontre os logs recentes de um serviço",
     "prompt_search_timeout": "Logs que mencionam timeout",
     "prompt_search_timeout_query": "Encontre os logs que mencionam timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Pedir uma consulta à IA",
+    "close": "Fechar",
+    "expand": "Mostrar",
+    "collapse": "Ocultar",
+    "idle": "Sem atividade",
     "understanding": "Gerando a consulta",
-    "stopped": "Stopped",
+    "stopped": "Parado",
     "failed": "Falha na consulta",
     "asked": "Mais informações necessárias",
-    "replied": "Replied",
+    "replied": "Respondido",
     "applying": "Preenchendo a consulta",
     "querying": "Executando a consulta",
     "success": "Consulta concluída",
@@ -194,10 +193,10 @@ const pt_BR = {
     "stopped_queried": "Parado; consulta enviada",
     "turn_failed": "Falha na resposta",
     "timeout": "A consulta excedeu o tempo limite. Tente novamente",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "Descreva a consulta, ex.: \"uso de CPU por host\"",
     "placeholder_first_sql": "Descreva a consulta que você quer, ex.: \"linhas por minuto na última hora\"",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…",
+    "placeholder_follow_up": "Continue ajustando…",
+    "placeholder_answer": "Responda…",
     "reviewing": "Analisando resultados",
     "view_reply": "Ver resposta",
     "changed_touched": "Você editou a consulta; o assistente parou",

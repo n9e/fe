@@ -108,6 +108,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   const [expanded, setExpanded] = useState(true);
   const [sendError, setSendError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // A question is on its way and has no message yet: `turn` still holds the one before it.
+  const [starting, setStarting] = useState(false);
   const handleError = useCallback((error: Error) => setSendError(error.message), []);
   const [startedAt, setStartedAt] = useState<number>();
   // Each conversation is its own ChatPanel: remounting is the one way to
@@ -120,12 +122,17 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     setTurn(undefined);
     setSendError(undefined);
     setStartedAt(undefined);
+    setStarting(false);
+    autoFoldedRef.current = false;
+    foldedThisTurnRef.current = false;
     setExpanded(true);
     onNewConversation?.();
   };
 
   // Set while the conversation is folded because data arrived, not because the user folded it.
   const autoFoldedRef = useRef(false);
+  // Data folds the conversation once a turn: whoever opens it again after that is reading.
+  const foldedThisTurnRef = useRef(false);
   const expandedRef = useRef(expanded);
   expandedRef.current = expanded;
   // The assistant answered while the conversation was folded: say so on the bar.
@@ -140,23 +147,28 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   // and close. An empty or failed query brings it back, because what the
   // assistant suggests next is the useful part; so does a question.
   const handleTurn = useCallback((next: IAiChatTurn) => {
+    setStarting(false);
     setTurn(next);
     setSendError(undefined);
     const reopen = () => {
       if (!autoFoldedRef.current) return;
       autoFoldedRef.current = false;
+      foldedThisTurnRef.current = false;
       setExpanded(true);
     };
     if (next.phase === 'running') {
       setStartedAt((previous) => previous ?? Date.now());
       if (!next.actionOutcome) return;
       if (next.actionOutcome.ok && !(next.actionOutcome.result as { empty?: boolean } | undefined)?.empty) {
+        if (foldedThisTurnRef.current) return;
+        foldedThisTurnRef.current = true;
         autoFoldedRef.current = true;
         setExpanded(false);
       } else reopen();
       return;
     }
     setStartedAt(undefined);
+    foldedThisTurnRef.current = false;
     if (lastResponseType(next.message) === EAiChatContentType.InputRequest) reopen();
     setUnreadReply(!expandedRef.current && !next.reason && !!next.message.response?.some((item) => item.content_type === EAiChatContentType.Markdown && item.content.trim()));
   }, []);
@@ -232,8 +244,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     }
   }
 
-  if (!turn && busy) {
-    // First send: the chat is still being created, nothing to report yet but work.
+  if (starting && busy) {
     tone = 'running';
     status = <>{t('dock.understanding')}…</>;
   }
@@ -248,8 +259,10 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     status = headline;
     detail = progress.message;
   }
-  const turnFailed = !running && turn?.reason === 'error' && progress?.phase !== 'failed';
-  if (sendError || turnFailed) {
+  const turnFailed = !running && !(starting && busy) && turn?.reason === 'error';
+  // What the page did since — an undo, an edit, its own failure — is the newer news.
+  const superseded = progress && !['idle', 'success', 'empty'].includes(progress.phase);
+  if ((sendError || turnFailed) && !superseded) {
     // The query may well have come back before the reply about it was lost.
     const ran = progress?.phase === 'success' || progress?.phase === 'empty';
     tone = ran ? 'warn' : 'error';
@@ -290,6 +303,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
         onBusyChange={setBusy}
         prepareTurn={() => {
           setSendError(undefined);
+          setUnreadReply(false);
+          setStarting(true);
           return prepareTurn?.();
         }}
         onError={handleError}
