@@ -130,7 +130,14 @@ function getNotifyConfigPopoverFields(config: NotifyConfig, templatesById: Recor
   return fields;
 }
 
+interface RuleDecorations {
+  /** Optional context for callers that annotate rules without changing their names or values. */
+  onRulesLoaded?: (rules: RuleItemData[]) => void;
+  renderRuleExtra?: (rule: RuleItemData) => React.ReactNode;
+}
+
 interface NotificationRuleItemProps {
+  extra?: React.ReactNode;
   rule: RuleItemData;
   templatesById: Record<string, { name: string }>;
   channelNamesById: Record<number, string>;
@@ -176,6 +183,7 @@ function NotifyConfigDetails({ rule, templatesById, channelNamesById }: Pick<Not
 
 function NotificationRuleItem({
   rule,
+  extra,
   templatesById,
   channelNamesById,
   showCheckbox,
@@ -213,6 +221,7 @@ function NotificationRuleItem({
           <span className='font-bold leading-[1.4] max-w-[500px] truncate'>{rule.name}</span>
           {rule.enable === false && <span className='px-1 py-0 rounded text-[10px] bg-error/10 text-error shrink-0'>{t('common:disabled')}</span>}
           {configs.length > 1 && <span className='px-1 py-0 rounded text-[10px] bg-primary/10 text-primary shrink-0'>{t('rule_select.total', { total: configs.length })}</span>}
+          {extra}
         </div>
         {summaryConfigs.length > 0 && (
           <Popover
@@ -287,7 +296,7 @@ function NotificationRuleItem({
   );
 }
 
-interface ContentProps {
+interface ContentProps extends RuleDecorations {
   value?: number[];
   onChange?: (value: number[]) => void;
   label?: React.ReactNode;
@@ -303,6 +312,10 @@ function Content(props: ContentProps) {
   const { t } = useTranslation(NS);
   const { value, onChange, label, labelExtra, required, notificationRules, loading, refresh, isAuthorized } = props;
   const selectedIds = value ?? [];
+  const { onRulesLoaded, renderRuleExtra } = props;
+  React.useEffect(() => {
+    if (!loading) onRulesLoaded?.(notificationRules);
+  }, [notificationRules, loading, onRulesLoaded]);
 
   const { data: notificationChannels = [] } = useRequest<ChannelItem[], []>(getNotificationChannels, {
     cacheKey: SIMPLIFIED_ITEMS_CACHE_KEY,
@@ -443,6 +456,7 @@ function Content(props: ContentProps) {
             <NotificationRuleItem
               key={rule.id}
               rule={rule}
+              extra={renderRuleExtra?.(rule)}
               templatesById={templatesById}
               channelNamesById={channelNamesById}
               showCheckbox
@@ -523,6 +537,7 @@ function Content(props: ContentProps) {
             <NotificationRuleItem
               key={rule.id}
               rule={rule}
+              extra={renderRuleExtra?.(rule)}
               templatesById={templatesById}
               channelNamesById={channelNamesById}
               showViewButton='always'
@@ -619,7 +634,7 @@ function Content(props: ContentProps) {
   );
 }
 
-interface Props {
+interface Props extends RuleDecorations {
   name?: string | (string | number)[];
   label?: React.ReactNode;
   /** Optional content aligned to the right of the label and actions. */
@@ -644,6 +659,8 @@ export default function RuleDropdownSelect(props: Props) {
       <Content
         label={label}
         labelExtra={labelExtra}
+        renderRuleExtra={props.renderRuleExtra}
+        onRulesLoaded={props.onRulesLoaded}
         required={required}
         notificationRules={notificationRules ?? fetchedNotificationRules.notificationRules}
         loading={shouldFetchNotificationRules ? fetchedNotificationRules.loading : loading}
