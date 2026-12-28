@@ -290,6 +290,7 @@ export default function index(props: Props) {
               tabKey={tabKey}
               indexData={indexData}
               datasourceValue={datasourceValue}
+              isOpenSearch={isOpenSearch}
               organizeFields={organizeFields}
               setOrganizeFields={(value) => {
                 const datasourceValue = form.getFieldValue('datasourceValue');

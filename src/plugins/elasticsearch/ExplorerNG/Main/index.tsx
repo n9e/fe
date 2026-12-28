@@ -31,6 +31,7 @@ interface Props {
   indexData: Field[];
 
   datasourceValue: number;
+  isOpenSearch?: boolean;
 
   organizeFields: string[];
   setOrganizeFields: (value: string[]) => void;
@@ -80,6 +81,7 @@ export default function index(props: Props) {
     tabKey,
     indexData,
     datasourceValue,
+    isOpenSearch,
     organizeFields,
     setOrganizeFields,
     executeQuery,
@@ -112,7 +114,7 @@ export default function index(props: Props) {
   }, [isSQLMode]);
 
   useEffect(() => {
-    if (IS_PLUS && datasourceValue) {
+    if (IS_PLUS && !isOpenSearch && datasourceValue) {
       getESClusterInfo({ cate: DatasourceCateEnum.elasticsearch, datasource_id: datasourceValue })
         .then((info) => {
           setSupportsSQL(info?.is_sql_supported ?? false);
@@ -122,7 +124,7 @@ export default function index(props: Props) {
           setSupportsSQL(false);
         });
     }
-  }, [datasourceValue]);
+  }, [datasourceValue, isOpenSearch]);
 
   const queryValues = Form.useWatch('query', form);
 
@@ -192,7 +194,7 @@ export default function index(props: Props) {
                   ),
                   value: 'query',
                 },
-                ...(supportsSQL ? [{ label: 'SQL', value: 'sql' }] : []),
+                ...(!isOpenSearch && supportsSQL ? [{ label: 'SQL', value: 'sql' }] : []),
               ]}
               onChange={(val) => {
                 if (val === 'sql') {
