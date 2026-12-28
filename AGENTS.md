@@ -16,17 +16,6 @@
 - The required regression set is `base`, `prometheus-v1`, `prometheus-v2`, `es-index`, `es-index-pattern`, and `host`; keep these cases runnable and passing when changing alert-rule forms or shared E2E behavior. Other datasource configs should be maintained and run when practical, but are best-effort because their test datasource instances or data may be unstable, and are not mandatory gates.
 - After changing the coverage, verify test collection and run the required configs with `E2E_CONFIGS=base,prometheus-v1,prometheus-v2,es-index,es-index-pattern,host npm run e2e-test`. Run additional affected datasource configs when their test data is stable.
 
-## Log explorer UX work
-
-- All optimizations and fixes for the current `/log/explorer` UX task must be made on `feat/log-explorer-ux`. Check the branch before editing; do not perform this task on `main`, `pre`, or another branch.
-- Shared background and regression requirements: [docs/log-explorer-ux.md](docs/log-explorer-ux.md). Change source files in `fe`, then sync to the generated `fe-merge-dev` workspace.
-- Sync with `../dev-frontend.sh sync-srm`; do not directly rsync the Doris Query or LogsViewer files over generated output. Enterprise integration injects AI toolbar/row actions into those files, and a raw source copy removes those entry points. Verify both AI entries after syncing. For the current download-button dependency, copy `components/LogDownload/DownloadModal/index.tsx` from `../.worktrees/n9e-plus-fe-log-explorer-ux` into the ignored local `fe/src/plus/` integration cache before syncing, and into generated `src/plus/` if already running. Otherwise the background watcher copies the older cached component back over the new API. The canonical change remains in the plus feature worktree; never commit this ignored cache.
-
-- Sync all changed plus adapter paths from the feature worktree into the ignored `src/plus` cache before `sync-srm`, not only the download component.
-- `sync-srm` intentionally excludes integrated base files such as `src/utils/request.tsx`. Changes to those files require a full integration refresh before acceptance; a successful incremental sync alone does not prove that new exports reached the generated workspace. After a full sync copies the primary plus checkout, restore this task's changed plus adapter/component files from its canonical feature worktree into the ignored cache and run `sync-srm` again. Never patch generated files directly.
-
-- Before pushing changes to FieldsList, field statistics/stacking providers, or filter editors, run `node --max-old-space-size=8192 scripts/check-log-explorer-types/index.js --with-plus` against the integrated source (or pass its workspace directory). Refresh the ignored plus cache from the canonical feature worktree first. This uses production TypeScript options, includes TSX tests and ambient declarations, and checks component/callback contracts; transpile-only Jest or `transpileModule` does not provide this assurance. The production config excludes `*.test.ts` but still compiles `*.test.tsx`; do not work around test fixture errors by disabling their checks.
-
 <!-- FE-STANDARDS:START -->
 
 ## 前端产品规范
