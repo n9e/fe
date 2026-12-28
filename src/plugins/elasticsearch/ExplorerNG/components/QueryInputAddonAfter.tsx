@@ -7,6 +7,7 @@ import { useRequest } from 'ahooks';
 
 import ConditionHistoricalRecords from '@/components/HistoricalRecords/ConditionHistoricalRecords';
 import { getESIndexPatterns } from '@/pages/log/IndexPatterns/services';
+import { DatasourceCateEnum } from '@/utils/constant';
 
 import { NAME_SPACE, QUERY_CACHE_KEY, QUERY_CACHE_PICK_KEYS } from '../../constants';
 
@@ -23,8 +24,9 @@ export default function QueryInputAddonAfter(props: Props) {
 
   const form = Form.useFormInstance();
   const datasourceValue = Form.useWatch('datasourceValue');
+  const datasourceCate = Form.useWatch('datasourceCate');
   const { data: indexPatterns = [] } = useRequest(() => getESIndexPatterns(datasourceValue), {
-    ready: !!datasourceValue,
+    ready: !!datasourceValue && datasourceCate === DatasourceCateEnum.elasticsearch,
     refreshDeps: [datasourceValue],
   });
 
