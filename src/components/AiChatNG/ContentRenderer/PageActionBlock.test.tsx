@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import PageActionBlock from './PageActionBlock';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string, options?: { message?: string }) => (options?.message ? `${key}|${options.message}` : key) }),
 }));
 
 describe('PageActionBlock', () => {
@@ -22,7 +22,7 @@ describe('PageActionBlock', () => {
       />,
     );
 
-    expect(screen.getByText('page_action.failed：AI 生成的 Pattern 未通过预览：候选 Pattern 无法匹配完整日志样例')).toBeTruthy();
+    expect(screen.getByText('page_action.failed_reason|AI 生成的 Pattern 未通过预览：候选 Pattern 无法匹配完整日志样例')).toBeTruthy();
     expect(screen.queryByText(/The action failed/)).toBeNull();
   });
 

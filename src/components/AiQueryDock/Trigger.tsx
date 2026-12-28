@@ -14,8 +14,9 @@ interface AiQueryDockTriggerProps {
 export const AiQueryDockTrigger = React.forwardRef<HTMLButtonElement, AiQueryDockTriggerProps>(function AiQueryDockTrigger({ open, onClick }, ref) {
   const { t } = useTranslation(NAME_SPACE);
   const label = t(open ? 'dock.close' : 'dock.open');
+  // No tip while open: it would pop up over the toolbar right after the click that opened the dock.
   return (
-    <Tooltip title={label}>
+    <Tooltip title={open ? '' : label}>
       <button
         ref={ref}
         type='button'

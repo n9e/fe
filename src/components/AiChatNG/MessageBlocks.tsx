@@ -15,7 +15,7 @@ import {
   IAiChatPageActionRequest,
   IAiChatToolCallGroup,
 } from './types';
-import { cn, runningStep } from './utils';
+import { cn } from './utils';
 import QueryContentBlock from './ContentRenderer/QueryContentBlock';
 import FormSelectContentBlock from './ContentRenderer/FormSelectContentBlock';
 import AlertRuleContentBlock from './ContentRenderer/AlertRuleContentBlock';
@@ -81,6 +81,10 @@ interface IAiChatResponseBlocksProps {
    * and tells it from the answer by the tinted bubble alone; smaller copy.
    */
   variant?: 'full' | 'slim';
+  /** Nothing has been said after this message: what it offers still applies. */
+  isLatest?: boolean;
+  /** Asks the same question again, on a failed message that can be retried. */
+  onRetry?: () => void;
 }
 
 interface IThinkingBlockProps {
@@ -110,14 +114,14 @@ function ThinkingBlockComponent({ title, content, isFinish, isStreaming }: IThin
   return (
     <Collapse
       ghost
-      className='w-full rounded-lg border border-fc-200 bg-fc-50'
+      className='ai-chat-thinking w-full rounded-lg border border-fc-200 bg-fc-50'
       activeKey={activeKey}
       onChange={(keys) => {
         userInteractedRef.current = true;
         setActiveKey(Array.isArray(keys) ? (keys[0] as string) : undefined);
       }}
     >
-      <Collapse.Panel header={<span className='text-sm font-medium text-main'>{displayTitle}</span>} key='thinking'>
+      <Collapse.Panel header={<span className='ai-chat-thinking-title text-sm font-medium text-main'>{displayTitle}</span>} key='thinking'>
         <div className='max-h-60 overflow-y-auto'>
           <StreamingMarkdown content={content || ''} isStreaming={isStreaming && !isFinish} />
         </div>
@@ -235,6 +239,11 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
       <div className='rounded-lg border border-error/20 bg-error/10 px-4 py-3'>
         <div className='text-sm font-medium text-title'>{message.err_title || t('message.request_failed')}</div>
         <div className='mt-1 text-sm text-main'>{message.err_msg || t('message.retry_later')}</div>
+        {props.onRetry && (
+          <Button size='small' className='mt-2' onClick={props.onRetry}>
+            {t('message.retry')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -298,7 +307,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
                 key={`${response.content_type}-${index}`}
                 request={response.param as IAiChatInputRequest | undefined}
                 fallbackQuestion={response.content}
-                answered={index < (message.response?.length ?? 0) - 1}
+                answered={!props.isLatest || index < (message.response?.length ?? 0) - 1}
                 onAnswer={(text) => onOKForFormSelectContent({}, text)}
               />
             );
@@ -385,7 +394,17 @@ function shouldShowRunningStatusAtMessageBottom(isFinish?: boolean, responseList
   return bottomStatusContentTypes.includes(lastResponse.content_type as EAiChatContentType);
 }
 
-function MessageItemComponent({ message, isStreaming, onActionClick, onOKForFormSelectContent, maybeScrollToBottom, pageActionStates, variant }: IAiChatResponseBlocksProps) {
+function MessageItemComponent({
+  message,
+  isStreaming,
+  onActionClick,
+  onOKForFormSelectContent,
+  maybeScrollToBottom,
+  pageActionStates,
+  variant,
+  isLatest,
+  onRetry,
+}: IAiChatResponseBlocksProps) {
   const { t } = useTranslation(NAME_SPACE);
   const slim = variant === 'slim';
   const showInitialRunningStatus = shouldShowInitialRunningStatus(message.is_finish, message.response);
@@ -413,6 +432,8 @@ function MessageItemComponent({ message, isStreaming, onActionClick, onOKForForm
       <div className={cn('space-y-3', slim && 'min-w-0 flex-1', isStreaming ? 'animate-in fade-in-50 duration-300' : '')}>
         <ResponseBlocks
           variant={variant}
+          isLatest={isLatest}
+          onRetry={onRetry}
           message={message}
           isStreaming={isStreaming}
           pageActionStates={pageActionStates}
@@ -422,10 +443,8 @@ function MessageItemComponent({ message, isStreaming, onActionClick, onOKForForm
         />
         {!message.is_finish && (
           <div className='inline-flex items-center w-fit text-main text-sm'>
-            {slim ? (
-              // An open thinking block already says so in its title.
-              !showBottomRunningStatus && <span className='mr-1.5'>{runningStep(message, t)}</span>
-            ) : (
+            {/* The dock's bar names the step; saying it again right under would be noise. */}
+            {!slim && (
               <>
                 {!!showInitialRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.generating')}</span>}
                 {!!showBottomRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.processing')}</span>}

@@ -78,6 +78,7 @@ const zh_CN = {
     empty_response: '暂无回复内容',
     thinking: '思考过程',
     unsupported_type: '暂不支持的内容类型：{{type}}',
+    retry: '重试',
   },
   form_select: {
     title: '请先补充以下信息后继续：',
@@ -138,6 +139,7 @@ const zh_CN = {
     done_count: '返回 {{count}} 条结果',
     done_empty: '没有查到数据',
     time_range: '时间范围',
+    failed_reason: '执行失败：{{message}}',
   },
   dock: {
     placeholder_draft: '可先写下一条，完成后发送',
@@ -205,7 +207,7 @@ const zh_CN = {
     timeout: '查询超时，请重试',
     placeholder_first: '描述你要的查询，比如「每台主机的 CPU 使用率」',
     placeholder_first_sql: '描述你要的查询，比如「最近一小时每分钟的记录数」',
-    placeholder_follow_up: '继续调整…',
+    placeholder_follow_up: '继续调整或追问…',
     placeholder_answer: '输入你的回复…',
     reviewing: '正在查看结果',
     view_reply: '看说明',

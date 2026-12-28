@@ -79,7 +79,8 @@ describe('AiQueryDock', () => {
     deliver({ response: [{ content_type: 'tool_group', content: '', param: { items: [{ content: 'a' }, { content: 'b' }] } }, pageAction] });
     expect(screen.getByTestId('list').hidden).toBe(true);
     expect(screen.getByText('dock.success')).toBeTruthy();
-    expect(screen.getByPlaceholderText('dock.placeholder_follow_up')).toBeTruthy();
+    // Nothing on record as written to the page: there is nothing to refine yet.
+    expect(screen.getByPlaceholderText('dock.placeholder_first')).toBeTruthy();
   });
 
   it("offers the model's follow-up hint as the next placeholder, and only after a delivery", () => {

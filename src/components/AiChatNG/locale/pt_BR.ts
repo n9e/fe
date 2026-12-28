@@ -76,7 +76,8 @@ const pt_BR = {
     "retry_later": "Tente novamente mais tarde.",
     "empty_response": "Nenhuma resposta disponível",
     "thinking": "Raciocínio",
-    "unsupported_type": "Tipo de conteúdo não suportado: {{type}}"
+    "unsupported_type": "Tipo de conteúdo não suportado: {{type}}",
+    "retry": "Tentar novamente"
   },
   "form_select": {
     "title": "Informe os dados abaixo para continuar:",
@@ -136,7 +137,8 @@ const pt_BR = {
     "running": "Em execução",
     "done_count": "Resultados: {{count}}",
     "done_empty": "Sem dados",
-    "time_range": "Período"
+    "time_range": "Período",
+    "failed_reason": "Falhou: {{message}}"
   },
   "dock": {
     "placeholder_draft": "Escreva a próxima mensagem e envie ao concluir",
@@ -193,7 +195,7 @@ const pt_BR = {
     "stopped_filled": "Parado antes de executar",
     "stopped_queried": "Parado; consulta enviada",
     "turn_failed": "Falha na resposta",
-    "timeout": "A consulta excedeu o tempo limite. Tente novamente",
+    "timeout": "Tempo esgotado, tente novamente",
     "placeholder_first": "Descreva a consulta, ex.: \"uso de CPU por host\"",
     "placeholder_first_sql": "Descreva a consulta que você quer, ex.: \"linhas por minuto na última hora\"",
     "placeholder_follow_up": "Continue ajustando…",

@@ -7,6 +7,8 @@ interface IContentCardProps {
   children: React.ReactNode;
   /** body 容器的 className，各卡片内边距不同，默认 px-4 py-4 */
   bodyClassName?: string;
+  /** Names the kind of card, for surface-scoped overrides. */
+  className?: string;
 }
 
 /**
@@ -18,10 +20,10 @@ interface IContentCardProps {
  * do not stack on the floating sheet). Do not strip the shadow here.
  */
 export default function ContentCard(props: IContentCardProps) {
-  const { icon, title, children, bodyClassName = 'px-4 py-4' } = props;
+  const { icon, title, children, bodyClassName = 'px-4 py-4', className = '' } = props;
 
   return (
-    <div className='ai-chat-content-card rounded-xl border border-fc-200 bg-fc-100 shadow-mf'>
+    <div className={`ai-chat-content-card rounded-xl border border-fc-200 bg-fc-100 shadow-mf ${className}`}>
       <div className='flex items-center gap-2 border-b border-fc-200 px-4 py-3'>
         <span className='inline-flex text-primary' style={{ fontSize: 16 }}>
           {icon}

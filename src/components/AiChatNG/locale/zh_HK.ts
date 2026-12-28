@@ -78,6 +78,7 @@ const zh_HK = {
     empty_response: '暫無回覆內容',
     thinking: '思考過程',
     unsupported_type: '暫不支持的內容類型：{{type}}',
+    retry: '重試',
   },
   form_select: {
     title: '請先補充以下資訊後繼續：',
@@ -138,6 +139,7 @@ const zh_HK = {
     done_count: '返回 {{count}} 條結果',
     done_empty: '沒有查到資料',
     time_range: '時間範圍',
+    failed_reason: '執行失敗：{{message}}',
   },
   dock: {
     placeholder_draft: '可先寫下一條，完成後傳送',
@@ -197,7 +199,7 @@ const zh_HK = {
     timeout: '查詢逾時，請重試',
     placeholder_first: '描述你要的查詢，比如「每台主機的 CPU 使用率」',
     placeholder_first_sql: '描述你要的查詢，比如「最近一小時每分鐘的記錄數」',
-    placeholder_follow_up: '繼續調整…',
+    placeholder_follow_up: '繼續調整或追問…',
     placeholder_answer: '輸入你的回覆…',
     reviewing: '正在查看結果',
     view_reply: '看說明',

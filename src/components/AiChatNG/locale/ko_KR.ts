@@ -76,7 +76,8 @@ const ko_KR = {
     "retry_later": "잠시 후 다시 시도하세요.",
     "empty_response": "답변 내용이 없습니다",
     "thinking": "사고 과정",
-    "unsupported_type": "지원하지 않는 콘텐츠 유형입니다: {{type}}"
+    "unsupported_type": "지원하지 않는 콘텐츠 유형입니다: {{type}}",
+    "retry": "다시 시도"
   },
   "form_select": {
     "title": "계속하기 전에 다음 정보를 입력하세요:",
@@ -136,7 +137,8 @@ const ko_KR = {
     "running": "실행 중",
     "done_count": "결과 {{count}}건",
     "done_empty": "데이터 없음",
-    "time_range": "시간 범위"
+    "time_range": "시간 범위",
+    "failed_reason": "실행 실패: {{message}}"
   },
   "dock": {
     "placeholder_draft": "다음 메시지를 작성하고 완료 후 전송하세요",

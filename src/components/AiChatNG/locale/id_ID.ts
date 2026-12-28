@@ -76,7 +76,8 @@ const id_ID = {
     "retry_later": "Coba lagi nanti.",
     "empty_response": "Belum ada balasan",
     "thinking": "Proses berpikir",
-    "unsupported_type": "Jenis konten belum didukung: {{type}}"
+    "unsupported_type": "Jenis konten belum didukung: {{type}}",
+    "retry": "Coba lagi"
   },
   "form_select": {
     "title": "Lengkapi data berikut untuk melanjutkan:",
@@ -136,7 +137,8 @@ const id_ID = {
     "running": "Berjalan",
     "done_count": "Hasil: {{count}}",
     "done_empty": "Tidak ada data",
-    "time_range": "Rentang waktu"
+    "time_range": "Rentang waktu",
+    "failed_reason": "Gagal: {{message}}"
   },
   "dock": {
     "placeholder_draft": "Tulis pesan berikutnya, kirim setelah selesai",

@@ -78,6 +78,7 @@ const en_US = {
     empty_response: 'No reply content',
     thinking: 'Thinking',
     unsupported_type: 'Unsupported content type: {{type}}',
+    retry: 'Retry',
   },
   form_select: {
     title: 'Please fill in the following information to continue:',
@@ -138,9 +139,10 @@ const en_US = {
     done_count: 'Results: {{count}}',
     done_empty: 'No data',
     time_range: 'Time range',
+    failed_reason: 'Failed: {{message}}',
   },
   dock: {
-    placeholder_draft: 'Draft the next message; send when this finishes',
+    placeholder_draft: 'Draft the next message…',
     wait_to_send: 'Still running. Your draft is saved; send it when this finishes.',
     close_and_stop: 'Close and stop',
     new_conversation: 'New conversation',
@@ -205,7 +207,7 @@ const en_US = {
     timeout: 'Query timed out, please retry',
     placeholder_first: 'Describe the query you want, e.g. "CPU usage per host"',
     placeholder_first_sql: 'Describe the query you want, e.g. "rows per minute over the last hour"',
-    placeholder_follow_up: 'Keep going…',
+    placeholder_follow_up: 'Refine it or ask a follow-up…',
     placeholder_answer: 'Type your reply…',
     reviewing: 'Reviewing results',
     view_reply: 'Read reply',

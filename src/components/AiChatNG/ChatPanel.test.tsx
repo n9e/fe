@@ -59,9 +59,10 @@ jest.mock('./utils', () => {
 
 jest.mock('./MessageBlocks', () => ({
   EmptyConversation: () => <div>empty</div>,
-  MessageItem: ({ message, isStreaming }: { message: IAiChatMessage; isStreaming: boolean }) => (
+  MessageItem: ({ message, isStreaming, onRetry }: { message: IAiChatMessage; isStreaming: boolean; onRetry?: () => void }) => (
     <output data-testid='message' data-streaming={String(isStreaming)}>
       {message.response?.map((response) => response.content).join('')}
+      {onRetry && message.err_code ? <button onClick={onRetry}>retry</button> : null}
     </output>
   ),
 }));
@@ -441,6 +442,19 @@ describe('ChatPanel turn cancellation and completion', () => {
     expect(execute).not.toHaveBeenCalled();
     expect(services.cancelMessage).toHaveBeenCalledWith({ chat_id: 'chat-1', seq_id: 2 });
     expect(scope.cancel).toHaveBeenCalledTimes(1);
+  });
+  it('asks the same question again after a failed reply', async () => {
+    const services = jest.requireMock('./services');
+    getMessageDetail.mockImplementation((locator: { chat_id: string; seq_id: number }) =>
+      Promise.resolve({ ...inProgress, ...locator, is_finish: true, err_code: 500, response: [], query: { content: '<@skill> show cpu', page_from: { url: '/metric/explorer' } } }),
+    );
+    render(<ChatPanel active queryPageFrom={{ url: '/metric/explorer' }} />);
+    send();
+    const retry = await screen.findByText('retry');
+    const sent = services.sendMessage.mock.calls.length;
+    fireEvent.click(retry);
+    await waitFor(() => expect(services.sendMessage.mock.calls.length).toBe(sent + 1));
+    expect(services.sendMessage.mock.calls[sent][0].query.content).toBe('show cpu');
   });
   it('finishes the turn scope exactly once when chat creation fails', async () => {
     const services = jest.requireMock('./services');

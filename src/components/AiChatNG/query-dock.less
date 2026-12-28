@@ -111,6 +111,34 @@
     display: none;
   }
 
+  /* Every step in the dock is the same action: what it ran and how it went is
+     enough, a title bar per step only stacks cards. */
+  .ai-chat-page-action > div:first-child {
+    display: none !important;
+  }
+
+  /* Thinking is an aside between steps, on the same footing as a tool row.
+     The utility classes it overrides here are generated as important. */
+  .ai-chat-thinking {
+    border: 0 !important;
+    background: transparent !important;
+
+    > .ant-collapse-item > .ant-collapse-header {
+      padding: 1px 0;
+    }
+
+    > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+      margin-left: 5px;
+      padding: 4px 0 4px 12px;
+      border-left: 2px solid var(--fc-border-color);
+    }
+  }
+
+  .ai-chat-thinking-title {
+    font-weight: 400 !important;
+    color: var(--fc-text-4) !important;
+  }
+
   /* Suggestion row: full width, one per line, the highlighted one tinted. */
   .ai-query-dock-prompt {
     display: block;
@@ -221,13 +249,18 @@
       flex-shrink: 0;
     }
 
-    /* The span antd puts round a disabled button: no text line of its own, or the icon sits high. */
+    /* antd wraps a disabled button in a span and moves the button's classes
+       onto it, so the button itself has to be told to centre its icon. */
     > .ant-tooltip-disabled-compatible-wrapper {
       flex-shrink: 0;
-      line-height: 0;
 
       > button {
-        vertical-align: top;
+        display: flex;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
       }
     }
   }
@@ -260,8 +293,10 @@
 
     .ai-query-dock-status {
       flex: 1 0 100%;
-      max-width: 100%;
-      padding: 4px 0;
+      max-width: none;
+      /* The rule meets the bar's sides, like the divider does on a wide bar. */
+      margin: 0 -8px;
+      padding: 4px 8px;
       border-bottom: 1px solid var(--fc-border-color);
     }
 
@@ -286,6 +321,10 @@
       border-left: 0;
       margin-top: 0;
       margin-bottom: 0;
+
+      textarea.ant-input {
+        padding-left: 0 !important;
+      }
     }
   }
 }

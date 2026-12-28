@@ -280,7 +280,9 @@ export default function AiQueryDock(props: AiQueryDockProps) {
   const closeLabel = t(busy || running ? 'dock.close_and_stop' : 'dock.close');
   // After a delivery the model's own suggestion replaces the generic prompt.
   const suggested = progress && (progress.phase === 'success' || progress.phase === 'empty') ? progress.followUp : undefined;
-  const placeholder = !turn ? firstPlaceholder || t('dock.placeholder_first') : asked ? t('dock.placeholder_answer') : suggested || t('dock.placeholder_follow_up');
+  // "Keep refining" needs something the assistant wrote; an answer or a failure left nothing to refine.
+  const wrote = !!progress && !['idle', 'undone'].includes(progress.phase) && progress.stage !== 'unchanged';
+  const placeholder = asked ? t('dock.placeholder_answer') : turn && wrote ? suggested || t('dock.placeholder_follow_up') : firstPlaceholder || t('dock.placeholder_first');
 
   return (
     <div

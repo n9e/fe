@@ -95,9 +95,10 @@ describe('ResponseBlocks（jsdom 集成）', () => {
         { id: '2', label: 'staging' },
       ],
     };
-    render(
+    const { rerender } = render(
       <ResponseBlocks
         {...responseBlocksProps}
+        isLatest
         onOKForFormSelectContent={onOK}
         message={message([{ content_type: EAiChatContentType.InputRequest, content: '', is_finish: true, param: request }], true)}
       />,
@@ -105,6 +106,21 @@ describe('ResponseBlocks（jsdom 集成）', () => {
     expect(screen.getByText('要看哪个数据源？')).toBeTruthy();
     screen.getByText('prod').click();
     expect(onOK).toHaveBeenCalledWith({}, 'prod');
+    // Once the conversation moved on, an old option must not send a stale answer.
+    rerender(
+      <ResponseBlocks {...responseBlocksProps} message={message([{ content_type: EAiChatContentType.InputRequest, content: '', is_finish: true, param: request }], true)} />,
+    );
+    expect(screen.getByText('prod').closest('button')?.disabled).toBe(true);
+  });
+
+  it('offers to ask again under a failed reply', () => {
+    const onRetry = jest.fn();
+    const failed = { ...message([], true), err_code: 500, err_msg: 'model timed out' };
+    const { rerender } = render(<ResponseBlocks {...responseBlocksProps} message={failed} onRetry={onRetry} />);
+    screen.getByText('message.retry').click();
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(<ResponseBlocks {...responseBlocksProps} message={failed} />);
+    expect(screen.queryByText('message.retry')).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import _ from 'lodash';
 import { Button, Input, Spin, Tooltip } from 'antd';
 import type { TextAreaRef } from 'antd/lib/input/TextArea';
 import { LoadingOutlined, PauseCircleOutlined } from '@ant-design/icons';
@@ -859,6 +860,12 @@ function ChatPanelContent(props: IAiChatProps) {
 
   const messageItems = useMemo(() => {
     const states = { ...reportedPageActions(messages), ...pageActionStates };
+    const last = messages[messages.length - 1];
+    // A turn can span several messages; the question is in the one the user sent.
+    const question = _.findLast(messages, (item) => !!item.query.content?.trim())
+      ?.query.content.replace(/<@[^>]+>/g, '')
+      .trim();
+    const retry = question && !submitting && !shareReadonly && last?.is_finish ? () => void sendUserMessage(undefined, question) : undefined;
     return messages.map((messageItem) => (
       <MessageItem
         variant={variant}
@@ -869,9 +876,11 @@ function ChatPanelContent(props: IAiChatProps) {
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
         pageActionStates={states}
+        isLatest={messageItem === last}
+        onRetry={messageItem === last ? retry : undefined}
       />
     ));
-  }, [maybeScrollToBottom, messages, pageActionStates, sendUserMessage, streamingLocator?.chat_id, streamingLocator?.seq_id]);
+  }, [maybeScrollToBottom, messages, pageActionStates, sendUserMessage, shareReadonly, streamingLocator?.chat_id, streamingLocator?.seq_id, submitting]);
 
   const welcomeContent = typeof welcomeSlot === 'function' ? welcomeSlot((prompt) => sendUserMessage(undefined, prompt)) : welcomeSlot;
 

@@ -31,7 +31,7 @@ export default function PageActionBlock({ request, state }: { request?: IAiChatP
   }
 
   return (
-    <ContentCard icon={<ThunderboltOutlined />} title={t('page_action.title')} bodyClassName='p-3'>
+    <ContentCard icon={<ThunderboltOutlined />} title={t('page_action.title')} bodyClassName='p-3' className='ai-chat-page-action'>
       {/* The description was written for the model; the user reads the arguments. */}
       <div className='ai-chat-page-action-name font-mono text-xs text-hint'>{request.name}</div>
       <Args args={request.args} />
@@ -106,8 +106,7 @@ function Outcome({ outcome }: { outcome: ActionResponse }) {
   return (
     <span className='text-error'>
       <CloseCircleFilled className='mr-1' />
-      {t('page_action.failed')}
-      {message ? `：${message}` : ''}
+      {message ? t('page_action.failed_reason', { message }) : t('page_action.failed')}
     </span>
   );
 }

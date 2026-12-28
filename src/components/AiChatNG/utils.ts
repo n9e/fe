@@ -278,11 +278,12 @@ export function parseStreamEntry(entry: string): { finished: boolean; chunk?: IA
  * result; saying "understanding" again would look like the turn started over.
  */
 export function runningStep(message: IAiChatMessage, t: (key: string) => string): string {
+  const idle = t(message.query.page_result ? 'dock.reviewing' : 'dock.understanding');
   const started = message.response?.some((item) => item.content_type === EAiChatContentType.ToolGroup || !!item.content?.trim());
-  if (message.query.page_result && !started) return t('dock.reviewing');
+  if (message.query.page_result && !started) return idle;
   // Until the server names a step, the message carries this client's own placeholder.
   const step = message.cur_step === t('message.generating') ? '' : message.cur_step?.replace(/[.…。\s]+$/, '');
-  return step || t('dock.understanding');
+  return step || idle;
 }
 
 /**

@@ -76,7 +76,8 @@ const fr_FR = {
     "retry_later": "Réessayez plus tard.",
     "empty_response": "Aucune réponse",
     "thinking": "Raisonnement",
-    "unsupported_type": "Type de contenu non pris en charge : {{type}}"
+    "unsupported_type": "Type de contenu non pris en charge : {{type}}",
+    "retry": "Réessayer"
   },
   "form_select": {
     "title": "Complétez les informations suivantes pour continuer :",
@@ -136,7 +137,8 @@ const fr_FR = {
     "running": "En cours",
     "done_count": "Résultats : {{count}}",
     "done_empty": "Aucune donnée",
-    "time_range": "Période"
+    "time_range": "Période",
+    "failed_reason": "Échec : {{message}}"
   },
   "dock": {
     "placeholder_draft": "Rédigez le prochain message, puis envoyez-le une fois terminé",
@@ -178,7 +180,7 @@ const fr_FR = {
     "understanding": "Génération de la requête",
     "stopped": "Arrêté",
     "failed": "Échec de la requête",
-    "asked": "Informations complémentaires nécessaires",
+    "asked": "En attente de réponse",
     "replied": "Réponse reçue",
     "applying": "Saisie de la requête",
     "querying": "Exécution de la requête",
@@ -201,7 +203,7 @@ const fr_FR = {
     "reviewing": "Lecture des résultats",
     "view_reply": "Lire la réponse",
     "changed_touched": "Page modifiée, assistant arrêté",
-    "reply_failed": "Requête exécutée, réponse échouée"
+    "reply_failed": "Requête exécutée, réponse indisponible"
   },
   "empty": {
     "greeting_prefix": "Bonjour, je suis"

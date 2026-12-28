@@ -76,7 +76,8 @@ const es_ES = {
     "retry_later": "Inténtalo de nuevo más tarde.",
     "empty_response": "No hay respuesta disponible",
     "thinking": "Razonamiento",
-    "unsupported_type": "Tipo de contenido no admitido: {{type}}"
+    "unsupported_type": "Tipo de contenido no admitido: {{type}}",
+    "retry": "Reintentar"
   },
   "form_select": {
     "title": "Completa los datos siguientes para continuar:",
@@ -136,7 +137,8 @@ const es_ES = {
     "running": "En ejecución",
     "done_count": "Resultados: {{count}}",
     "done_empty": "Sin datos",
-    "time_range": "Intervalo"
+    "time_range": "Intervalo",
+    "failed_reason": "Error: {{message}}"
   },
   "dock": {
     "placeholder_draft": "Escribe el siguiente mensaje y envíalo al terminar",
@@ -186,21 +188,21 @@ const es_ES = {
     "success_count": "{{count}} series encontradas",
     "success_rows": "Se encontraron {{count}} filas",
     "empty": "No se encontraron datos",
-    "changed": "La página ha cambiado, consulta sin aplicar",
+    "changed": "Página modificada, sin aplicar",
     "undone": "Cambio deshecho",
     "undo": "Deshacer este cambio",
     "stopped_unchanged": "Detenido, sin cambios",
     "stopped_filled": "Detenido sin ejecutar",
     "stopped_queried": "Detenido; consulta enviada",
     "turn_failed": "Error en la respuesta",
-    "timeout": "La consulta ha agotado el tiempo de espera. Inténtalo de nuevo",
+    "timeout": "Tiempo agotado, reintenta",
     "placeholder_first": "Describe la consulta, p. ej. «uso de CPU por host»",
     "placeholder_first_sql": "Describe la consulta que quieres, p. ej. «filas por minuto en la última hora»",
     "placeholder_follow_up": "Sigue ajustando…",
     "placeholder_answer": "Responde…",
     "reviewing": "Revisando resultados",
     "view_reply": "Ver respuesta",
-    "changed_touched": "Cambiaste la página; el asistente se detuvo",
+    "changed_touched": "Página modificada; asistente detenido",
     "reply_failed": "Consulta lista; falló la respuesta"
   },
   "empty": {
