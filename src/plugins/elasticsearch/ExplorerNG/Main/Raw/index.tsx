@@ -7,6 +7,7 @@ import { useRequest } from 'ahooks';
 import purify from 'dompurify';
 
 import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
+import { useLogRefreshQuery, useLogLoadMore } from '@/pages/logExplorer/components/LogRefresh';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
@@ -118,13 +119,13 @@ export default function index(props: Props) {
   } = props;
 
   const form = Form.useFormInstance();
-  const refreshFlag = Form.useWatch('refreshFlag');
+  const [options, setOptions] = useState(getOptionsFromLocalstorage(LOGS_OPTIONS_CACHE_KEY));
+  const { refreshFlag, onPageChange, submission, consumeKeepScroll } = useLogRefreshQuery(IS_PLUS && options.logMode === 'clustering');
   const datasourceValue = Form.useWatch('datasourceValue');
   const queryValues = Form.useWatch('query');
 
   const requestId = useMemo(() => _.uniqueId('requestId_'), []);
 
-  const [options, setOptions] = useState(getOptionsFromLocalstorage(LOGS_OPTIONS_CACHE_KEY));
   const pageLoadMode = options.pageLoadMode || 'pagination';
   const appendRef = useRef<boolean>(false);
 
@@ -154,6 +155,7 @@ export default function index(props: Props) {
   const queryFieldsRef = useRef<{ key: string; fields: Promise<Field[]> }>();
   const streamFieldRef = useRef(LOG_STREAM_ID_FIELD);
   const service = async () => {
+    const keepScroll = consumeKeepScroll();
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
     if (refreshFlag && datasourceValue && queryValues.range) {
       const range = parseRange(queryValues.range);
@@ -169,7 +171,7 @@ export default function index(props: Props) {
       }
       rangeRef.current = timeParams;
 
-      const fieldsKey = JSON.stringify([refreshFlag, datasourceValue, queryValues.index, queryValues.allow_hide_system_indices, queryValues.cross_cluster_enabled]);
+      const fieldsKey = JSON.stringify([submission, datasourceValue, queryValues.index, queryValues.allow_hide_system_indices, queryValues.cross_cluster_enabled]);
       let queryFields: Field[];
       try {
         // Pin metadata before page one so automatic queries and later pages use the same sort.
@@ -259,7 +261,7 @@ export default function index(props: Props) {
               highlights: mergedHighlights,
             };
           }
-          if (pageLoadMode === 'infiniteScroll') {
+          if (!keepScroll && pageLoadMode === 'infiniteScroll') {
             scrollToTop(tableSelector.antd, tableSelector.rgd);
           }
           appendRef.current = false;
@@ -475,6 +477,17 @@ export default function index(props: Props) {
     [datasourceValue, organizeFields, queryValues?.date_field, queryValues?.index],
   );
 
+  const loadMoreProps = useLogLoadMore(
+    pageLoadMode === 'infiniteScroll' && !!data && data.list.length < total && data.hash,
+    loading,
+    () => getIsAtBottom(tableSelector.antd, tableSelector.rgd),
+    () => {
+      appendRef.current = true;
+      fixedRangeRef.current = true;
+      setServiceParams((prev) => ({ ...prev, current: prev.current + 1 }));
+    },
+  );
+
   return (
     <>
       {(!refreshFlag || (_.isEmpty(data?.list) && _.isEmpty(histogramData?.data))) && histogramFilters}
@@ -640,6 +653,7 @@ export default function index(props: Props) {
                       current={serviceParams.current}
                       pageSize={serviceParams.pageSize}
                       onChange={(current, pageSize) => {
+                        onPageChange();
                         appendRef.current = false;
                         fixedRangeRef.current = true;
                         setServiceParams((prev) => ({
@@ -666,21 +680,7 @@ export default function index(props: Props) {
                 </Space>
               }
               onOptionsChange={updateOptions}
-              onScrollCapture={() => {
-                if (loading || pageLoadMode !== 'infiniteScroll') return;
-                const isAtBottom = getIsAtBottom(tableSelector.antd, tableSelector.rgd);
-                if (isAtBottom) {
-                  const currentServiceParams = getServiceParams();
-                  if (data && data.list.length < total) {
-                    appendRef.current = true;
-                    fixedRangeRef.current = true;
-                    setServiceParams((prev) => ({
-                      ...prev,
-                      current: currentServiceParams.current + 1,
-                    }));
-                  }
-                }
-              }}
+              {...loadMoreProps}
               onAddToQuery={handleValueFilter}
               onRangeChange={(range) => {
                 const query = form.getFieldValue('query') || {};

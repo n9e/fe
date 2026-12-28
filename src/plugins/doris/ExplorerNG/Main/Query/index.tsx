@@ -6,6 +6,7 @@ import moment from 'moment';
 import { useRequest, useGetState } from 'ahooks';
 
 import { DatasourceCateEnum, IS_ENT, IS_PLUS } from '@/utils/constant';
+import { useLogRefreshQuery, useLogLoadMore } from '@/pages/logExplorer/components/LogRefresh';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS, DEFAULT_FLATTEN_DEPTH } from '@/pages/logExplorer/constants';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
@@ -72,8 +73,9 @@ export default function index(props: Props) {
   const { t } = useTranslation(NAME_SPACE);
 
   const form = Form.useFormInstance();
-  const refreshFlag = Form.useWatch('refreshFlag');
-  const queryRequestOptions = useQuerySyntaxError(refreshFlag);
+  const [options, setOptions] = useState(getOptionsFromLocalstorage(NG_QUERY_LOGS_OPTIONS_CACHE_KEY));
+  const { refreshFlag, onPageChange, submission, consumeKeepScroll } = useLogRefreshQuery(options.logMode === 'clustering');
+  const queryRequestOptions = useQuerySyntaxError(submission);
   // Keep the request-capture boundary used by enterprise row/toolbar AI integration.
   const getDorisLogsQuery = (data: Parameters<typeof queryDorisLogs>[0]) => queryDorisLogs(data, queryRequestOptions);
   const datasourceValue = Form.useWatch('datasourceValue');
@@ -95,7 +97,6 @@ export default function index(props: Props) {
     defaultSearchField,
   } = props;
 
-  const [options, setOptions] = useState(getOptionsFromLocalstorage(NG_QUERY_LOGS_OPTIONS_CACHE_KEY));
   const pageLoadMode = options.pageLoadMode || 'pagination';
   const appendRef = useRef<boolean>(false); // 是否是滚动加载更多日志
   const [serviceParams, setServiceParams, getServiceParams] = useGetState<{
@@ -150,6 +151,7 @@ export default function index(props: Props) {
   type HighlightMap = Record<string, string[]>;
 
   const service = () => {
+    const keepScroll = consumeKeepScroll();
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
     // 优先 form(视图恢复时 form 即时最新),其次 options,最后默认值
     const flattenDepth = typeof queryValues?.flattenDepth === 'number' ? queryValues.flattenDepth : options.flattenDepth ?? DEFAULT_FLATTEN_DEPTH;
@@ -224,7 +226,7 @@ export default function index(props: Props) {
               paginationSupported: res.pagination_supported,
             };
           } else {
-            if (pageLoadMode === 'infiniteScroll') {
+            if (!keepScroll && pageLoadMode === 'infiniteScroll') {
               scrollToTop(tableSelector.antd, tableSelector.rgd);
             }
             appendRef.current = false;
@@ -242,7 +244,7 @@ export default function index(props: Props) {
         .catch((error) => {
           if (!queryRequest?.signal.aborted) {
             const message = String(error?.message ?? error);
-            // An empty window comes back as an error, "no data"; to whoever asked for the run it is a result.
+            // TODO: Match "no data" exactly so the AI dock doesn't treat "No database selected" as an empty result.
             queryRequest?.complete(/no data/i.test(message) ? { empty: true, count: 0 } : error instanceof Error ? error : new Error(message));
           }
           loadTimeRef.current = null;
@@ -377,7 +379,7 @@ export default function index(props: Props) {
       datasource_id: form.getFieldValue('datasourceValue'),
       resource: { doris_resource: { database: queryValues?.database, table: queryValues?.table } },
     },
-    refreshFlag,
+    submission,
   );
 
   useEffect(() => {
@@ -399,6 +401,17 @@ export default function index(props: Props) {
         })
       }
     />
+  );
+
+  const loadMoreProps = useLogLoadMore(
+    pageLoadMode === 'infiniteScroll' && !!data && data.list.length < data.total && data.hash,
+    loading,
+    () => getIsAtBottom(tableSelector.antd, tableSelector.rgd),
+    () => {
+      appendRef.current = true;
+      fixedRangeRef.current = true;
+      setServiceParams((prev) => ({ ...prev, current: prev.current + 1 }));
+    },
   );
 
   return (
@@ -535,6 +548,7 @@ export default function index(props: Props) {
                       current={serviceParams.current}
                       pageSize={serviceParams.pageSize}
                       onChange={(current, pageSize) => {
+                        onPageChange();
                         fixedRangeRef.current = true;
                         setServiceParams((prev) => ({
                           ...prev,
@@ -600,22 +614,7 @@ export default function index(props: Props) {
                   }));
                 }
               }}
-              onScrollCapture={() => {
-                if (loading || pageLoadMode !== 'infiniteScroll') return;
-                const isAtBottom = getIsAtBottom(tableSelector.antd, tableSelector.rgd);
-                if (isAtBottom) {
-                  // 滚动到底后加载下一页
-                  const currentServiceParams = getServiceParams();
-                  if (data && data.list.length < data.total) {
-                    appendRef.current = true;
-                    fixedRangeRef.current = true;
-                    setServiceParams((prev) => ({
-                      ...prev,
-                      current: currentServiceParams.current + 1,
-                    }));
-                  }
-                }
-              }}
+              {...loadMoreProps}
               linesColumnFormat={(val) => {
                 if (pageLoadMode === 'infiniteScroll') return val;
                 return serviceParams.pageSize * (serviceParams.current - 1) + val;

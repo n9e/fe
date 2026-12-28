@@ -1,4 +1,12 @@
 const zh_HK = {
+  refresh: {
+    clustering: '日誌聚類不支援自動重新整理',
+    valueRequired: '請先選擇值欄位以啟用自動重新整理',
+    initial: '請先執行一次查詢',
+    fixed: '固定時間範圍僅支援手動查詢',
+    pauseMore: '暫停重新整理並載入更多',
+    draft: '查詢條件已修改，執行查詢後恢復自動重新整理',
+  },
   query_workspace: {
     default_rows: '預設 {{count}} 條',
     default_groups: '預設 {{count}} 個分組',

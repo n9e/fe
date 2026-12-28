@@ -1,4 +1,12 @@
 const zh_CN = {
+  refresh: {
+    clustering: '日志聚类不支持自动刷新',
+    valueRequired: '请选择值字段后再自动刷新',
+    initial: '请先执行一次查询',
+    fixed: '固定时间范围仅支持手动查询',
+    pauseMore: '暂停刷新并加载更多',
+    draft: '查询条件已修改，执行查询后恢复自动刷新',
+  },
   query_workspace: {
     default_rows: '默认 {{count}} 条',
     default_groups: '默认 {{count}} 个分组',

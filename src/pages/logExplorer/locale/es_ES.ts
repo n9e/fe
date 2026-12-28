@@ -1,4 +1,12 @@
 const es_ES = {
+  refresh: {
+    clustering: 'La actualización automática no está disponible al agrupar registros',
+    valueRequired: 'Selecciona un campo de valor para activar la actualización automática',
+    initial: 'Ejecuta una consulta primero',
+    fixed: 'Los rangos fijos requieren una consulta manual',
+    pauseMore: 'Pausar y cargar más',
+    draft: 'La consulta ha cambiado. Ejecútala para reanudar la actualización automática.',
+  },
   query_workspace: {
     default_rows: '{{count}} filas por defecto',
     default_groups: '{{count}} grupos por defecto',
