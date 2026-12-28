@@ -18,6 +18,7 @@ const ja_JP = {
     network_devices: 'ネットワークデバイス',
     mobile_device: 'モバイルデバイス',
     kubernetes: 'Kubernetes',
+    database: 'データベース',
     dashboards: 'ダッシュボード',
     reports: '監視レポート',
     heartbeat: 'テスト',
