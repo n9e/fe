@@ -556,7 +556,7 @@ describe('ChatPanel turn cancellation and completion', () => {
     fireEvent.change(box, { target: { value: 'Group by service instead' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     const draftHint = screen.getByText('dock.wait_to_send');
-    expect(draftHint).toHaveClass('text-hint', 'opacity-70', 'ai-query-dock-draft-hint-bridge');
+    expect(draftHint).toHaveClass('text-hint', 'ai-query-dock-draft-hint-bridge');
     expect(draftHint.previousElementSibling).toHaveClass('ai-query-dock-input');
     rerender(<ChatPanel variant='slim' collapsed queryPageFrom={{ url: '/metric/explorer' }} onBusyChange={onBusyChange} />);
     expect(draftHint).not.toHaveClass('ai-query-dock-draft-hint-bridge');

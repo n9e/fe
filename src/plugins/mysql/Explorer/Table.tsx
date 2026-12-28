@@ -31,7 +31,6 @@ export default function TableCpt(props: Props) {
   const [data, setData] = useState<any[]>([]);
   const [errorContent, setErrorContent] = useState('');
   const range = Form.useWatch(['query', 'range'], form);
-  const query = Form.useWatch(['query', 'query'], form);
   const columns: any[] = _.map(columnsKeys, (item, index) => {
     return {
       title: item,
@@ -60,6 +59,8 @@ export default function TableCpt(props: Props) {
   });
 
   useEffect(() => {
+    // Read when the query is sent: typing while one is running must not send the half-typed text.
+    const query = form.getFieldValue(['query', 'query']);
     if (datasourceValue && refreshFlag && query && range) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
@@ -129,7 +130,7 @@ export default function TableCpt(props: Props) {
     }
     // Nothing to wait for: the run was dropped or has reported.
     setLoading(false);
-  }, [JSON.stringify(range), query, refreshFlag]);
+  }, [JSON.stringify(range), refreshFlag]);
 
   return (
     <div style={{ minHeight: 0 }}>

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Form } from 'antd';
 
 import { getLogsQuery } from '../services';
@@ -18,7 +18,7 @@ function Host({ flag }: { flag: string }) {
   return (
     <Form form={form} initialValues={initialValues}>
       <Form.Item name={['query', 'query']}>
-        <input />
+        <input aria-label='sql' />
       </Form.Item>
       <Form.Item name={['query', 'range']}>
         <input />
@@ -38,4 +38,15 @@ it.each(['an empty answer', 'an error'])('keeps the newer rows when an older req
   await act(async () => (kind === 'an error' ? older.reject(new Error('too slow')) : older.resolve([])));
   expect(screen.getByText('web-01')).toBeInTheDocument();
   expect(screen.queryByText(/too slow/)).toBeNull();
+});
+
+it('does not send the text being typed while a query is running', async () => {
+  let answer!: (rows: unknown) => void;
+  (getLogsQuery as jest.Mock).mockReset().mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  render(<Host flag='a' />);
+  const sent = (getLogsQuery as jest.Mock).mock.calls.length;
+  fireEvent.change(screen.getByLabelText('sql'), { target: { value: 'select 1 fr' } });
+  expect(getLogsQuery).toHaveBeenCalledTimes(sent);
+  await act(async () => answer([{ data: [{ host: 'web-01' }] }]));
+  expect(screen.getByText('web-01')).toBeInTheDocument();
 });

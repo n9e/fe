@@ -273,6 +273,7 @@ export default function index(props: IProps) {
           updateRange(nextRange);
           // The table is one instant; a window only shows on the graph.
           setTabActiveKey('graph');
+          onTypeChange?.('graph');
         }
       },
       run: ({ signal } = {}) => {
@@ -297,7 +298,10 @@ export default function index(props: IProps) {
         updateSubmitted(snapshot.submitted);
         updateRange(_.cloneDeep(snapshot.range));
         updateTimestamp(snapshot.timestamp);
-        if (snapshot.view) setTabActiveKey(snapshot.view);
+        if (snapshot.view) {
+          setTabActiveKey(snapshot.view);
+          onTypeChange?.(snapshot.view);
+        }
         setRefreshFlag(_.uniqueId('refreshFlag_'));
       },
       // The box itself, not the whole row: the ring should not swallow the buttons or the dock.

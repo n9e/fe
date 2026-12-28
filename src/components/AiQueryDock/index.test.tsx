@@ -368,7 +368,7 @@ it('uses the explorer skill for each new dock conversation', () => {
   expect(panelProps!.initialSkill).toBe('explorer-query');
 });
 
-it('keeps icon-only sharing behind the more menu without collapsing', async () => {
+it('keeps sharing, named, behind the more menu without collapsing', async () => {
   renderDock();
   expect(screen.queryByRole('button', { name: 'history.more_actions' })).toBeNull();
   act(() => panelProps!.onChatChange!({ chat_id: 'share-chat', title: '', last_update: 0 }));
@@ -377,10 +377,8 @@ it('keeps icon-only sharing behind the more menu without collapsing', async () =
   expect(screen.queryByRole('menuitem', { name: 'history.share' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'history.more_actions' }));
   const share = await screen.findByRole('menuitem', { name: 'history.share' });
-  expect(share.textContent).toBe('');
+  expect(share).toHaveTextContent('history.share');
   expect(screen.getByTestId('list').hidden).toBe(false);
-  fireEvent.mouseEnter(screen.getByLabelText('history.share'));
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('history.share');
   fireEvent.click(share);
   expect(screen.getByTestId('list').hidden).toBe(false);
   await waitFor(() => expect(jest.requireMock('@/utils').copy2ClipBoard).toHaveBeenCalledWith(expect.stringContaining('ai_chat_share_id=share-chat&ai_chat_readonly=1'), true));
@@ -414,4 +412,11 @@ it('keeps the query result apart from a reply that was lost, and an undo after i
   expect(screen.getByRole('status')).toHaveTextContent('dock.reply_failed');
   rerender(dock({ phase: 'undone' }));
   expect(screen.getByRole('status')).toHaveTextContent('dock.undone');
+});
+it('opens a folded conversation again when the reply fails, so the retry is in sight', () => {
+  renderDock();
+  deliver({}, { phase: 'running' });
+  expect(screen.getByTestId('list').hidden).toBe(true);
+  act(() => panelProps!.onTurn!(turn({ err_code: 500, err_msg: 'model timed out' }, { reason: 'error' })));
+  expect(screen.getByTestId('list').hidden).toBe(false);
 });

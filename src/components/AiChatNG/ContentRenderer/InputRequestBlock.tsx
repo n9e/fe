@@ -38,6 +38,7 @@ export default function InputRequestBlock({
               size='small'
               type={answered ? 'default' : 'primary'}
               ghost={!answered}
+              className={answered ? undefined : 'border-primary text-primary'}
               disabled={answered}
               onClick={() => onAnswer(option.label)}
             >

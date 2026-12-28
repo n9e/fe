@@ -174,7 +174,8 @@ export default function AiQueryDock(props: AiQueryDockProps) {
     }
     setStartedAt(undefined);
     foldedThisTurnRef.current = false;
-    if (lastResponseType(next.message) === EAiChatContentType.InputRequest) reopen();
+    // What the user has to act on, a question or a failure with its retry, is not left folded away.
+    if (next.reason === 'error' || lastResponseType(next.message) === EAiChatContentType.InputRequest) reopen();
     setUnreadReply(!expandedRef.current && !next.reason && !!next.message.response?.some((item) => item.content_type === EAiChatContentType.Markdown && item.content.trim()));
   }, []);
 
@@ -355,7 +356,12 @@ export default function AiQueryDock(props: AiQueryDockProps) {
             {tone === 'running' && !expanded && <span className='ai-query-dock-progress' aria-hidden='true' />}
             {unreadReply && !running && (
               // The row's own click does the opening; the button is what a keyboard can reach.
-              <button type='button' className='ai-query-dock-view-reply shrink-0 cursor-pointer border-0 bg-transparent p-0 text-primary hover:underline'>
+              <button
+                type='button'
+                // It goes away once read; keep the keyboard inside the dock.
+                onClick={() => rootRef.current?.focus()}
+                className='ai-query-dock-view-reply shrink-0 cursor-pointer border-0 bg-transparent p-0 text-primary hover:underline'
+              >
                 {t('dock.view_reply')}
               </button>
             )}
@@ -378,7 +384,7 @@ export default function AiQueryDock(props: AiQueryDockProps) {
           </div>
         }
         inputSuffix={
-          <div className='flex shrink-0 items-center gap-1'>
+          <div className='ai-query-dock-actions flex shrink-0 items-center gap-1'>
             {turn && (
               <Tooltip title={expanded ? t('dock.collapse') : t('dock.expand')}>
                 <Button
@@ -416,11 +422,10 @@ export default function AiQueryDock(props: AiQueryDockProps) {
                       {
                         key: 'share',
                         label: (
-                          <Tooltip title={t('history.share')}>
-                            <span className='flex items-center justify-center' aria-label={t('history.share')}>
-                              <Share2 size={ICON} strokeWidth={STROKE} />
-                            </span>
-                          </Tooltip>
+                          <span className='flex items-center gap-2 whitespace-nowrap'>
+                            <Share2 size={ICON} strokeWidth={STROKE} aria-hidden='true' />
+                            {t('history.share')}
+                          </span>
                         ),
                       },
                     ]}

@@ -136,7 +136,7 @@
 
   .ai-chat-thinking-title {
     font-weight: 400 !important;
-    color: var(--fc-text-4) !important;
+    color: var(--fc-text-3) !important;
   }
 
   /* Suggestion row: full width, one per line, the highlighted one tinted. */
@@ -286,45 +286,45 @@
 
 @container ai-query-dock (max-width: 640px) {
   [data-ai-surface='query-dock'] {
+    /* Two rows: the state with the dock's own buttons, then the whole width
+       for typing. The composer's children take part in the bar's wrapping. */
     .ai-query-dock-input {
       flex-wrap: wrap;
       gap: 4px;
     }
 
-    .ai-query-dock-status {
-      flex: 1 0 100%;
-      max-width: none;
-      /* The rule meets the bar's sides, like the divider does on a wide bar. */
-      margin: 0 -8px;
-      padding: 4px 8px;
-      border-bottom: 1px solid var(--fc-border-color);
+    .ai-query-dock-composer {
+      display: contents;
     }
 
-    /* Stacked: the status has its own bottom rule; the line sits on that. */
+    .ai-query-dock-composer > * {
+      order: 3;
+    }
+
+    .ai-query-dock-status {
+      flex: 1 0 calc(100% - 132px);
+      max-width: calc(100% - 132px);
+      min-height: 24px;
+    }
+
+    .ai-query-dock-composer > .ai-query-dock-actions {
+      order: 1;
+      margin-left: auto;
+    }
+
+    .ai-query-dock-composer > textarea.ant-input {
+      order: 2;
+      flex: 1 1 60% !important;
+      padding-left: 0 !important;
+    }
+
     .ai-query-dock-progress {
-      bottom: -1px;
+      left: 0;
+      bottom: -2px;
     }
 
     .ai-query-dock-status-copy {
       max-width: none;
-    }
-
-    /* The key alone says it; its label is still there for a screen reader. */
-    .ai-query-dock-suggestion-key span {
-      display: none;
-    }
-
-    .ai-query-dock-composer {
-      flex-basis: 100%;
-      gap: 4px;
-      padding-left: 0;
-      border-left: 0;
-      margin-top: 0;
-      margin-bottom: 0;
-
-      textarea.ant-input {
-        padding-left: 0 !important;
-      }
     }
   }
 }

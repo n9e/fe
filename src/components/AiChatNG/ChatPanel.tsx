@@ -38,7 +38,6 @@ import { reportPageError } from '@/utils/pageError';
 import './query-dock.less';
 
 const POLLING_INTERVAL = 3000;
-const PROMPT_LIST_ID = 'ai-query-dock-prompts';
 // About half a minute of failing reads in a row.
 const MAX_POLLING_FAILURES = 10;
 const STREAM_RENDER_INTERVAL = 50;
@@ -135,6 +134,9 @@ function ChatPanelContent(props: IAiChatProps) {
   const [pendingContent, setPendingContent] = useState<string>();
   // Which suggestion the arrow keys have moved to; Tab fills it, Enter sends it.
   const [highlight, setHighlight] = useState(0);
+  // Several docks can be mounted on one page.
+  const [promptListId] = useState(() => _.uniqueId('ai-query-dock-prompts-'));
+  const [composerFocused, setComposerFocused] = useState(false);
   useEffect(() => {
     onBusyChange?.(submitting);
     if (!submitting) setDraftHint(false);
@@ -763,7 +765,7 @@ function ChatPanelContent(props: IAiChatProps) {
         setSubmitting(false);
         const failure = error instanceof Error ? error : new Error('send page result failed');
         // Marked on the step itself, so the way to try again sits under it.
-        const lost = { ...previous, err_code: -1, err_msg: failure.message };
+        const lost = { ...previous, err_code: -1, err_msg: error instanceof Error ? error.message : undefined };
         mergeMessage(lost);
         onTurnRef.current?.({ phase: 'done', message: lost, actionOutcome: pending.actionOutcome, reason: 'error' });
         handleError(failure);
@@ -840,6 +842,8 @@ function ChatPanelContent(props: IAiChatProps) {
   abandonTurnRef.current = (locator, error) => {
     const pending = pendingTurnRef.current;
     const message = messagesRef.current.find((item) => item.chat_id === locator.chat_id && item.seq_id === locator.seq_id);
+    // It may still be generating, which would refuse the retry offered below.
+    void cancelMessage(locator).catch(() => undefined);
     pending?.endScope('finish');
     // As with stop: a read that comes back after this belongs to nobody.
     turnGenerationRef.current += 1;
@@ -866,10 +870,9 @@ function ChatPanelContent(props: IAiChatProps) {
     const states = { ...reportedPageActions(messages), ...pageActionStates };
     const last = messages[messages.length - 1];
     // A turn can span several messages; the question is in the one the user sent.
-    const question = _.findLast(messages, (item) => !!item.query.content?.trim())
-      ?.query.content.replace(/<@[^>]+>/g, '')
-      .trim();
-    const retry = question && !submitting && !shareReadonly && last?.is_finish ? () => void sendUserMessage(undefined, question) : undefined;
+    const asked = _.findLast(messages, (item) => !!item.query.content?.trim())?.query;
+    const question = asked?.content.replace(/<@[^>]+>/g, '').trim();
+    const retry = question && !submitting && !shareReadonly && last?.is_finish ? () => void sendUserMessage(asked?.action, question) : undefined;
     return messages.map((messageItem) => (
       <MessageItem
         variant={variant}
@@ -937,10 +940,11 @@ function ChatPanelContent(props: IAiChatProps) {
   const hasConversation = messagesLoading || messageItems.length > 0 || !!welcomeContent || !!pendingItem;
   const listHidden = slim && (collapsed || !hasConversation);
   // Empty slim: the suggestions float under the bar the way the conversation
-  // will, one per row. They go away as soon as the user types or sends —
+  // will, one per row. They go away when the user turns to the page behind
+  // them, and as soon as the user types or sends —
   // otherwise a cancelled first turn flashes them back under a "stopped"
   // status and looks like the send did nothing useful.
-  const suggestionsOpen = slim && !collapsed && !hasConversation && !submitting && prompts.length > 0 && !inputValue.trim();
+  const suggestionsOpen = slim && composerFocused && !collapsed && !hasConversation && !submitting && prompts.length > 0 && !inputValue.trim();
   const highlighted = prompts[Math.min(highlight, prompts.length - 1)];
   // The host's suggested next message, offered while the composer is empty and
   // idle: the placeholder carries it in primary and a Tab key beside it fills it
@@ -952,7 +956,7 @@ function ChatPanelContent(props: IAiChatProps) {
   };
   const suggestionSheet = suggestionsOpen ? (
     <div
-      id={PROMPT_LIST_ID}
+      id={promptListId}
       role='listbox'
       aria-label={t('dock.try')}
       className='ai-query-dock-sheet absolute left-0 right-0 top-full z-20 overflow-hidden rounded-b-lg rounded-t-none border'
@@ -962,7 +966,7 @@ function ChatPanelContent(props: IAiChatProps) {
         {prompts.map((prompt, index) => (
           <button
             key={prompt.value}
-            id={`${PROMPT_LIST_ID}-${index}`}
+            id={`${promptListId}-${index}`}
             type='button'
             role='option'
             aria-selected={index === highlight}
@@ -995,50 +999,53 @@ function ChatPanelContent(props: IAiChatProps) {
     </div>
   ) : null;
 
+  const conversation = (
+    <div
+      ref={chatBodyRef}
+      onPointerDown={onConversationInteract}
+      onWheel={onConversationInteract}
+      onFocusCapture={onConversationInteract}
+      className={cn(
+        'min-h-0 w-full best-looking-scroll',
+        slim
+          ? cn(
+              'ai-query-dock-sheet ai-query-dock-conversation absolute left-0 right-0 top-full z-20 max-h-[52vh] overflow-y-auto overscroll-contain rounded-b-lg rounded-t-none border p-3',
+              draftHint && !listHidden && 'ai-query-dock-conversation-with-draft-hint',
+            )
+          : 'h-full flex-1',
+        listHidden && 'hidden',
+      )}
+    >
+      <div ref={chatContentRef} className={cn('flex w-full flex-col', slim ? 'max-w-[880px]' : 'mx-auto min-h-full max-w-[900px]')}>
+        {messagesLoading ? (
+          <div className='flex flex-1 items-center justify-center'>
+            <Spin indicator={<LoadingOutlined />} />
+          </div>
+        ) : (
+          <div className={cn('flex-1 flex flex-col', slim ? 'gap-3' : 'gap-8')}>
+            {pendingItem ||
+              (messageItems.length
+                ? messageItems
+                : welcomeContent
+                ? welcomeContent
+                : !slim && (
+                    <EmptyConversation
+                      prompts={promptList?.map((prompt) => (typeof prompt === 'string' ? prompt : prompt.value))}
+                      onPromptClick={(prompt) => {
+                        setInputValue(prompt);
+                      }}
+                    />
+                  ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className={cn('flex w-full min-h-0', slim ? 'relative' : 'h-full')} {...(slim ? { 'data-ai-surface': 'query-dock' } : {})}>
       <div className='flex w-full min-w-0 flex-1 flex-col'>
-        <div
-          ref={chatBodyRef}
-          onPointerDown={onConversationInteract}
-          onWheel={onConversationInteract}
-          onFocusCapture={onConversationInteract}
-          className={cn(
-            'min-h-0 w-full best-looking-scroll',
-            slim
-              ? cn(
-                  'ai-query-dock-sheet ai-query-dock-conversation absolute left-0 right-0 top-full z-20 max-h-[52vh] overflow-y-auto overscroll-contain rounded-b-lg rounded-t-none border p-3',
-                  draftHint && !listHidden && 'ai-query-dock-conversation-with-draft-hint',
-                )
-              : 'h-full flex-1',
-            listHidden && 'hidden',
-          )}
-        >
-          <div ref={chatContentRef} className={cn('flex w-full flex-col', slim ? 'max-w-[880px]' : 'mx-auto min-h-full max-w-[900px]')}>
-            {messagesLoading ? (
-              <div className='flex flex-1 items-center justify-center'>
-                <Spin indicator={<LoadingOutlined />} />
-              </div>
-            ) : (
-              <div className={cn('flex-1 flex flex-col', slim ? 'gap-3' : 'gap-8')}>
-                {pendingItem ||
-                  (messageItems.length
-                    ? messageItems
-                    : welcomeContent
-                    ? welcomeContent
-                    : !slim && (
-                        <EmptyConversation
-                          prompts={promptList?.map((prompt) => (typeof prompt === 'string' ? prompt : prompt.value))}
-                          onPromptClick={(prompt) => {
-                            setInputValue(prompt);
-                          }}
-                        />
-                      ))}
-              </div>
-            )}
-          </div>
-        </div>
-
+        {!slim && conversation}
         <div
           className={cn(
             slim
@@ -1054,7 +1061,10 @@ function ChatPanelContent(props: IAiChatProps) {
           {slim && inputPrefix}
           <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
             <Input.TextArea
-              {...(suggestionsOpen && { 'aria-controls': PROMPT_LIST_ID, 'aria-activedescendant': `${PROMPT_LIST_ID}-${highlight}` })}
+              aria-label={slim ? t('dock.open') : undefined}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              {...(suggestionsOpen && { 'aria-autocomplete': 'list' as const, 'aria-controls': promptListId, 'aria-activedescendant': `${promptListId}-${highlight}` })}
               ref={composerRef}
               autoSize={slim ? { minRows: 1, maxRows: 4 } : { minRows: 3, maxRows: 8 }}
               bordered={false}
@@ -1138,10 +1148,12 @@ function ChatPanelContent(props: IAiChatProps) {
           </div>
         </div>
         {slim && draftHint && (
-          <div className={cn('ai-query-dock-draft-hint text-hint opacity-70', !listHidden && 'ai-query-dock-draft-hint-bridge')} role='status'>
+          <div className={cn('ai-query-dock-draft-hint text-hint', !listHidden && 'ai-query-dock-draft-hint-bridge')} role='status'>
             {t('dock.wait_to_send')}
           </div>
         )}
+        {/* Under the bar on screen, so after it for the keyboard too. */}
+        {slim && conversation}
         {suggestionSheet}
       </div>
     </div>

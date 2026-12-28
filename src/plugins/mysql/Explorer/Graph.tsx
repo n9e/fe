@@ -32,7 +32,6 @@ export default function Graph(props: Props) {
   const [errorContent, setErrorContent] = useState('');
   const range = Form.useWatch(['query', 'range'], form);
   const keys = Form.useWatch(['query', 'keys'], form);
-  const query = Form.useWatch(['query', 'query'], form);
   const [highLevelConfig, setHighLevelConfig] = useState({
     shared: true,
     sharedSortDirection: 'desc',
@@ -62,6 +61,8 @@ export default function Graph(props: Props) {
   };
 
   useEffect(() => {
+    // Read when the query is sent: typing while one is running must not send the half-typed text.
+    const query = form.getFieldValue(['query', 'query']);
     if (datasourceValue && refreshFlag && query && keys?.valueKey && range) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
@@ -114,7 +115,7 @@ export default function Graph(props: Props) {
       };
     }
     setLoading(false);
-  }, [JSON.stringify(range), JSON.stringify(keys), query, refreshFlag]);
+  }, [JSON.stringify(range), JSON.stringify(keys), refreshFlag]);
 
   return (
     <div className='explorer-graph-container'>
