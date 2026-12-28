@@ -52,6 +52,7 @@ export default function indexCpt(props: Props) {
   const form = Form.useFormInstance();
   const datasourceValue = Form.useWatch('datasourceValue');
   const queryValues = Form.useWatch('query');
+  const mode = isOpenSearch ? 'indices' : queryValues?.mode;
 
   const [indexSearch, setIndexSearch] = useState('');
   const [dateFields, setDateFields] = useState<Field[]>([]);
@@ -85,7 +86,7 @@ export default function indexCpt(props: Props) {
           onIndexDataChange(fieldData);
           // 侧栏只展示可检索字段；indices 模式会提前 return，过滤后的数组必须在这里统一算好
           const sidebarFieldData = filterLogOrderFields(fieldData);
-          if (queryValues?.mode === 'indices') {
+          if (mode === 'indices') {
             const query = form.getFieldValue('query');
             if (!query) return sidebarFieldData;
             const dateField = _.find(res.fields, { field: query.date_field })?.field;
@@ -115,7 +116,7 @@ export default function indexCpt(props: Props) {
 
   const { data: indexPatterns, run: runIndexPatterns } = useRequest(() => getESIndexPatterns(datasourceValue), {
     refreshDeps: [datasourceValue],
-    ready: !!datasourceValue && queryValues?.mode === 'index-patterns',
+    ready: !!datasourceValue && mode === 'index-patterns',
     onSuccess: (data) => {
       const queryValues = form.getFieldValue('query');
       if (queryValues.index_pattern && queryValues.index === undefined) {
@@ -191,7 +192,11 @@ export default function indexCpt(props: Props) {
     <>
       <div className='min-h-0 flex-1 h-full flex flex-col'>
         <div className='flex-shrink-0'>
-          <Form.Item name={['query', 'mode']} initialValue={esIndexMode !== 'all' ? esIndexMode : 'indices'} hidden={isOpenSearch || esIndexMode !== 'all'}>
+          <Form.Item
+            name={['query', 'mode']}
+            initialValue={isOpenSearch ? 'indices' : esIndexMode !== 'all' ? esIndexMode : 'indices'}
+            hidden={isOpenSearch || esIndexMode !== 'all'}
+          >
             <OutlinedSelect
               label={t('query.mode')}
               options={[
@@ -206,7 +211,7 @@ export default function indexCpt(props: Props) {
               ]}
             />
           </Form.Item>
-          {queryValues?.mode === 'indices' && (
+          {mode === 'indices' && (
             <>
               <Form.Item name={['query', 'allow_hide_system_indices']} initialValue={false} noStyle hidden>
                 <div />
@@ -301,7 +306,7 @@ export default function indexCpt(props: Props) {
               </Form.Item>
             </>
           )}
-          {queryValues?.mode === 'index-patterns' && (
+          {mode === 'index-patterns' && (
             <>
               <Form.Item name={['query', 'index']} hidden>
                 <div />
