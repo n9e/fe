@@ -17,7 +17,8 @@
 import React from 'react';
 
 import PageError from '@/components/PageError';
+import type { AppError } from '@/utils/appError';
 
-export default function Page403() {
-  return <PageError status={403} />;
+export default function Page403({ error }: { error?: AppError }) {
+  return <PageError status={403} error={error} />;
 }
