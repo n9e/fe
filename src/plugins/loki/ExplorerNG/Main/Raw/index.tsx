@@ -9,6 +9,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
+import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
 import getFieldsFromTableData from '@/pages/logExplorer/components/LogsViewer/utils/getFieldsFromTableData';
@@ -139,6 +140,7 @@ export default function Raw(props: Props) {
     setOptionsToLocalstorage(LOGS_OPTIONS_CACHE_KEY, mergedOptions);
   };
 
+  const analysis = useLogAnalysis('loki', datasourceValue, refreshFlag);
   const service = () => {
     const latestQueryValues = form.getFieldValue('query');
     if (refreshFlag && datasourceValue && latestQueryValues?.range && _.trim(latestQueryValues?.query)) {
@@ -153,7 +155,7 @@ export default function Raw(props: Props) {
       rangeRef.current = timeParams;
       const limit = normalizeLimit(latestQueryValues.limit);
       const queryStart = Date.now();
-      return logsQuery({
+      const request = {
         cate: DatasourceCateEnum.loki,
         datasource_id: datasourceValue,
         query: [
@@ -166,10 +168,13 @@ export default function Raw(props: Props) {
             ref: 'A',
           },
         ],
-      })
+      };
+      const bind = analysis.capture(request.query[0]);
+      return logsQuery(request)
         .then((res) => {
           loadTimeRef.current = Date.now() - queryStart;
           const list = _.map(res.list || [], transformLogRow);
+          bind?.(list);
           const visibleList = _.map(list, pickVisibleFields);
           return {
             list,
@@ -286,10 +291,13 @@ export default function Raw(props: Props) {
     refreshFlag,
   );
 
+  const ai = analysis.viewerProps({ logs: pageLogs, loading, clientOffset: (serviceParams.current - 1) * serviceParams.pageSize });
+
   return refreshFlag ? (
     <>
       {!_.isEmpty(data?.list) || !_.isEmpty(histogramData?.data) ? (
         <LogsViewer
+          {...ai}
           fieldConfig={currentFieldConfig}
           indexData={indexData}
           id_key='___id___'
@@ -321,7 +329,12 @@ export default function Raw(props: Props) {
           filterFields={(fieldKeys) => filteredFields(fieldKeys, organizeFields)}
           logViewerFilterFields={(log) => filteredFields(_.keys(log), organizeFields)}
           logViewerRenderCustomTagsArea={renderBuiltinFields}
-          logViewerExtraRender={(log) => <ContextViewer log={log as LokiLogRow & Record<string, any>} datasourceValue={datasourceValue} lineFilters={lineHighlightFilters} />}
+          logViewerExtraRender={(log) => (
+            <Space>
+              {ai.logViewerExtraRender?.(log)}
+              <ContextViewer log={log as LokiLogRow & Record<string, any>} datasourceValue={datasourceValue} lineFilters={lineHighlightFilters} />
+            </Space>
+          )}
           customLogFieldRender={renderLogViewerFieldValueWithoutFilters}
           hideTypeIcon
           renderHistogramAddonAfterRender={(toggleNode) => {

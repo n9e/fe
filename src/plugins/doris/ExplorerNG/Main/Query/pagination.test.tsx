@@ -31,6 +31,8 @@ jest.mock('@/pages/logExplorer/components/LogsViewer/components/HistogramDownloa
 jest.mock('@/pages/logExplorer/components/LogsViewer', () => (props: any) => (
   <div data-testid='viewer' onScrollCapture={props.onScrollCapture}>
     {props.optionsExtraRender}
+    {props.resultActions}
+    {props.rowActionsRender?.(props.logs[0], 0, <span data-testid='detail'>detail</span>)}
     {props.rowPrefixRender?.({ ___raw___: { ts: '2026-10-31 00:30:00', __log_stream_id__: 'file-1', __log_seq__: '1' } })}
     {props.logViewerExtraRender?.({ ___raw___: { ts: '2026-10-31 00:30:00', __log_stream_id__: 'file-1', __log_seq__: '1' } })}
   </div>
@@ -39,11 +41,9 @@ jest.mock('./QueryBuilderFilters', () => () => null);
 jest.mock('./useQuerySyntaxError', () => () => ({}));
 jest.mock('../../utils/tableElementMethods', () => ({ scrollToTop: () => {}, getIsAtBottom: () => true }));
 jest.mock(
-  'plus:/parcels/DorisLogAnalysis',
+  'plus:/parcels/LogAnalysis',
   () => ({
-    bindDorisLogAnalysisRows: () => {},
-    captureDorisLogAnalysisRequest: () => {},
-    useDorisLogAnalysisViewerProps: jest.fn(() => ({})),
+    useLogAnalysis: jest.fn(() => ({ capture: jest.fn(), viewerProps: jest.fn(() => ({})) })),
   }),
   { virtual: true },
 );
@@ -114,28 +114,41 @@ it.each([false, true])('preserves infinite scrolling and selects the cursor only
 });
 
 it.each([false, true])('renders context callbacks with AI extensions present: %s', async (withAI) => {
-  const { useDorisLogAnalysisViewerProps } = require('plus:/parcels/DorisLogAnalysis');
-  const rowPrefixRender = jest.fn((row) => <span data-testid='ai-row'>{row.___raw___.__log_stream_id__}</span>);
+  const { useLogAnalysis } = require('plus:/parcels/LogAnalysis');
+  const rowActionsRender = jest.fn((row, index, detail) => (
+    <>
+      {detail}
+      <span data-testid='ai-row'>{row.___raw___.__log_stream_id__}</span>
+    </>
+  ));
   const logViewerExtraRender = jest.fn((row) => <span data-testid='ai-detail'>{row.___raw___.__log_seq__}</span>);
-  useDorisLogAnalysisViewerProps.mockReturnValue(withAI ? { rowPrefixRender, logViewerExtraRender } : {});
-  (getDorisLogsQuery as jest.Mock).mockResolvedValue({ list: [{ ts: '2026-10-31 00:30:00', message: 'test' }], total: 1, pagination_supported: true });
+  const bind = jest.fn();
+  const capture = jest.fn(() => bind);
+  useLogAnalysis.mockReturnValue({ capture, viewerProps: () => (withAI ? { rowActionsRender, logViewerExtraRender, resultActions: <span data-testid='ai-toolbar' /> } : {}) });
+  (getDorisLogsQuery as jest.Mock).mockResolvedValue({ list: [{ ts: '2026-10-31 00:30:00', message: 'test', __log_stream_id__: 'file-1' }], total: 1, pagination_supported: true });
   const view = render(<Harness />);
   expect(await view.findByTestId('context-icon')).toHaveTextContent('file-1');
   expect(view.getByTestId('context-button')).toHaveTextContent('file-1');
   if (withAI) {
     expect(view.getByTestId('ai-row')).toHaveTextContent('file-1');
     expect(view.getByTestId('ai-detail')).toHaveTextContent('1');
-    expect(rowPrefixRender).toHaveBeenCalled();
+    expect(useLogAnalysis).toHaveBeenCalledWith('doris', 1, 'initial');
+    expect(capture).toHaveBeenCalledWith((getDorisLogsQuery as jest.Mock).mock.calls[0][0].query[0]);
+    expect(rowActionsRender).toHaveBeenCalled();
+    expect(rowActionsRender.mock.calls[0][0]).toBe(bind.mock.calls[0][0][0]);
+    expect(view.getByTestId('ai-toolbar')).toBeTruthy();
+    expect(view.getByTestId('detail')).toBeTruthy();
     expect(logViewerExtraRender).toHaveBeenCalled();
   } else {
+    expect(view.queryByTestId('ai-toolbar')).toBeNull();
     expect(view.queryByTestId('ai-row')).toBeNull();
     expect(view.queryByTestId('ai-detail')).toBeNull();
   }
 });
 
 it.each([true, false, undefined])('forwards context parameters and order support %s', async (supported) => {
-  const { useDorisLogAnalysisViewerProps } = require('plus:/parcels/DorisLogAnalysis');
-  useDorisLogAnalysisViewerProps.mockReturnValue({});
+  const { useLogAnalysis } = require('plus:/parcels/LogAnalysis');
+  useLogAnalysis.mockReturnValue({ capture: () => undefined, viewerProps: () => ({}) });
   (getDorisLogsQuery as jest.Mock).mockResolvedValue({ list: [{ ts: '2026-10-31 00:30:00', message: 'test' }], total: 1, pagination_supported: supported });
   const view = render(<Harness />);
   const icon = await view.findByTestId('context-icon');
