@@ -50,6 +50,23 @@
   }
 }
 
+// Phones: the title takes its own row and the tool buttons can wrap.
+@media (max-width: 767px) {
+  .dashboard-detail-header {
+    &-left,
+    &-right {
+      width: 100%;
+      min-width: 0;
+      height: auto;
+      margin-left: 0;
+    }
+
+    .back_icon {
+      margin-right: 8px;
+    }
+  }
+}
+
 // lucide 图标是原生 svg，不具备 antd Icon 的基线偏移；图标按钮采用 flex 居中，
 // 以便模板详情扩展操作与仪表盘头部的其他按钮保持垂直对齐。
 .builtin-dashboard-detail-header-action.ant-btn {

@@ -16,7 +16,7 @@ interface Props {
   toggleTitle: string;
 }
 
-const getLogoSrc = (collapsed: boolean, sideMenuBgMode: string, defaultLogos: DefaultLogos, siteInfo?: any) => {
+export const getLogoSrc = (collapsed: boolean, sideMenuBgMode: string, defaultLogos: DefaultLogos, siteInfo?: any) => {
   if (!collapsed) {
     if (sideMenuBgMode === 'light') {
       return siteInfo?.light_menu_big_logo_url || defaultLogos.light_menu_big_logo_url || '/image/logo-light-l.png';

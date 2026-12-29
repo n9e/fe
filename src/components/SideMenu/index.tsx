@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useContext } 
 import { useHistory, useLocation } from 'react-router-dom';
 import { Dropdown, Menu } from 'antd';
 import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { Settings, Sun } from 'lucide-react';
+import { Menu as MenuIcon, Settings, Sun } from 'lucide-react';
 import _ from 'lodash';
 import querystring from 'query-string';
 import { useTranslation } from 'react-i18next';
@@ -16,13 +16,15 @@ import LanguageIcon from '@/components/pageLayout/icons/LanguageIcon';
 import { Logout } from '@/services/login';
 import { beforeLogout } from '@/utils/authSession';
 import { AccessTokenKey, IS_ENT, IS_PLUS } from '@/utils/constant';
+import LayoutHeaderAiBtn from '@/components/AiChat/AiBtn/LayoutHeaderAiBtn';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 import { getEmbeddedProducts } from '@/pages/embeddedProduct/services';
 import { eventBus, EVENT_KEYS } from '@/pages/embeddedProduct/eventBus';
 import { DETAIL_PATH as embeddedProductDetailPath } from '@/pages/embeddedProduct/constants';
 import { V8_BETA_14_TS } from '@/utils/constant';
 
 import { cn, getCurrentMenuList } from './utils';
-import SideMenuHeader from './Header';
+import SideMenuHeader, { getLogoSrc } from './Header';
 import MenuList from './MenuList';
 // @ts-ignore
 import QuickStart from 'plus:/components/quickStart';
@@ -154,7 +156,11 @@ const SideMenu = (props: SideMenuProps) => {
   const location = useLocation();
   const query = querystring.parse(location.search);
   const [selectedKeys, setSelectedKeys] = useState<string[]>();
-  const [collapsed, setCollapsed] = useState<boolean>(Number(localStorage.getItem('menuCollapsed')) === 1);
+  const isNarrow = useIsNarrowScreen();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState<boolean>(Number(localStorage.getItem('menuCollapsed')) === 1);
+  // On a phone the menu is an overlay that is either closed or fully expanded.
+  const collapsed = !isNarrow && desktopCollapsed;
   const [menuWidthPx, setMenuWidthPx] = useState<number>(readInitialSideMenuWidth);
   const [isResizingMenu, setIsResizingMenu] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -328,6 +334,10 @@ const SideMenu = (props: SideMenuProps) => {
     setMenuWidthPx(getDefaultSideMenuWidthByLang(i18n.language));
   }, [i18n.language]);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location]);
+
   const onResizeHandleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       if (collapsed) return;
@@ -373,8 +383,12 @@ const SideMenu = (props: SideMenuProps) => {
   }, [i18nList]);
 
   const toggleCollapsed = () => {
+    if (isNarrow) {
+      setMobileMenuOpen(false);
+      return;
+    }
     const nextCollapsed = !collapsed;
-    setCollapsed(nextCollapsed);
+    setDesktopCollapsed(nextCollapsed);
     localStorage.setItem('menuCollapsed', nextCollapsed ? '1' : '0');
   };
   const profileDisplay = getSidebarProfileDisplay(profile);
@@ -477,7 +491,37 @@ const SideMenu = (props: SideMenuProps) => {
         display: hideSideMenu ? 'none' : 'flex',
       }}
     >
-      <div className={cn('relative flex h-screen shrink-0', collapsed ? 'w-[56px]' : '')}>
+      {isNarrow && (
+        <div
+          className='flex h-12 w-full shrink-0 items-center gap-2 border-0 border-b border-solid px-2'
+          style={{ background: sideMenuBgColor, borderColor: 'var(--fc-border-color)' }}
+        >
+          <button
+            type='button'
+            aria-label={t('expand')}
+            aria-expanded={mobileMenuOpen}
+            className={cn('flex h-10 w-10 cursor-pointer items-center justify-center border-0 bg-transparent p-0', isCustomBg ? 'text-[#fff]' : 'text-title')}
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <MenuIcon size={20} strokeWidth={1.8} />
+          </button>
+          <img src={getLogoSrc(false, effectiveSideMenuBgMode, defaultLogos, commonState.siteInfo)} height={24} className='max-w-[120px] object-contain' />
+          {IS_ENT && (
+            <div className='ml-auto'>
+              <LayoutHeaderAiBtn />
+            </div>
+          )}
+        </div>
+      )}
+      {isNarrow && mobileMenuOpen && <div className='fixed inset-0 z-[998] bg-[rgba(0,0,0,0.45)]' onClick={() => setMobileMenuOpen(false)} />}
+      <div
+        className={cn(
+          'flex shrink-0',
+          isNarrow ? 'fixed inset-y-0 left-0 z-[999] transition-transform duration-200' : 'relative h-screen',
+          isNarrow && !mobileMenuOpen && 'invisible -translate-x-full',
+          collapsed && 'w-[56px]',
+        )}
+      >
         <aside
           className={cn(
             'relative z-20 flex h-full shrink-0 select-none flex-col justify-between border-0 border-r border-solid bg-sidebar',
@@ -493,7 +537,7 @@ const SideMenu = (props: SideMenuProps) => {
             borderColor: isCustomBg ? 'var(--fc-border-color)' : 'var(--fc-sidemenu-border)',
           }}
         >
-          {!collapsed && (
+          {!collapsed && !isNarrow && (
             <div
               role='separator'
               aria-orientation='vertical'
@@ -533,10 +577,10 @@ const SideMenu = (props: SideMenuProps) => {
           >
             <Dropdown
               overlay={profileMenu}
-              trigger={['hover']}
+              trigger={isNarrow ? ['click'] : ['hover']}
               mouseLeaveDelay={0.35}
               placement='topLeft'
-              align={profileMenuAlign}
+              align={isNarrow ? undefined : profileMenuAlign}
               visible={profileMenuOpen}
               onVisibleChange={handleProfileMenuVisibleChange}
               destroyPopupOnHide

@@ -35,6 +35,16 @@ export function buildLayout(panels: IPanel[], disableResize = false) {
   });
 }
 
+/** One panel per row for phones. Render only: writing the result back to panels would overwrite the desktop layout on save. */
+export function buildSingleColumnLayout(panels: IPanel[], cols: number) {
+  let y = 0;
+  return _.map(_.sortBy(panels, ['layout.y', 'layout.x']), (item) => {
+    const layout = { ...item.layout, i: _.toString(item.layout.i), x: 0, y, w: cols, isResizable: false, isDraggable: false };
+    y += layout.h;
+    return layout;
+  });
+}
+
 export function sortPanelsByGridLayout(panels: IPanel[]) {
   return panels.sort((panelA, panelB) => {
     if (panelA.layout.y === panelB.layout.y) {

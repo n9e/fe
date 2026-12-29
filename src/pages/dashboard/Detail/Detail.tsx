@@ -34,6 +34,7 @@ import { getDashboard, updateDashboard, updateDashboardConfigs, getDashboardPure
 import { getPayloadByUUID } from '@/pages/builtInComponents/services';
 import { SetTmpChartData } from '@/services/metric';
 import { CommonStateContext, basePrefix } from '@/App';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 import MigrationModal from '@/pages/help/migrate/MigrationModal';
 import RouterPrompt from '@/components/RouterPrompt';
 import { adjustURL } from '@/pages/embeddedDashboards/utils';
@@ -193,7 +194,8 @@ function DetailContent(props: IProps) {
   // 提示是否展示必须读原始 URL 参数，不能复用 disableExit
   const fullscreenExitDisabled = isFullscreenExitDisabled(query);
   const effectiveIsPreview = isPreview || fullscreenDisplayOptions.readonly;
-  const effectiveIsAuthorized = isAuthorized && !fullscreenDisplayOptions.readonly;
+  const isNarrow = useIsNarrowScreen();
+  const effectiveIsAuthorized = isAuthorized && !fullscreenDisplayOptions.readonly && !isNarrow;
   const [dashboard, setDashboard] = useState<Dashboard>({} as Dashboard);
   const [dashboardLinks, setDashboardLinks] = useState<ILink[]>();
   const [panels, setPanels] = useState<IPanel[]>([]);
@@ -649,7 +651,7 @@ function DetailContent(props: IProps) {
                   }}
                   routerPromptRef={routerPromptRef as unknown as React.MutableRefObject<{ showPrompt: () => void }>}
                   hideGoBack={hideGoBack}
-                  hideGoList={hideGoList}
+                  hideGoList={hideGoList || isNarrow}
                   hideTitle={shouldHideIframeTitle}
                   fullscreenHeaderOnly={fullscreenDisplayOptions.isFullscreen}
                   loadDashboardList={!fullscreenDisplayOptions.isFullscreen}

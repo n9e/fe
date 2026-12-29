@@ -14,11 +14,14 @@ import usePagination from '@/components/usePagination';
 import { allCates } from '@/components/AdvancedWrap/utils';
 import { IS_PLUS } from '@/utils/constant';
 import getTextWidth from '@/utils/getTextWidth';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 
 import { ackEvents, getEvents, getEventById } from '../../services';
 import deleteAlertEventsModal from '../../utils/deleteAlertEventsModal';
+import { formatDuration } from '../../utils/formatDuration';
 import { NS, SEVERITY_COLORS, EVENTS_TABLE_PAGESIZE_CACHE_KEY } from '../../constants';
 import { FilterType } from '../../types';
+import AlertCardList from './AlertCardList';
 import EventDetailDrawer from './EventDetailDrawer';
 import EnhancedTable from '@/components/EnhancedTable';
 import Tags from '@/components/TableTags/Tags';
@@ -37,35 +40,13 @@ interface IProps {
   isFullscreen: boolean;
 }
 
-function formatDuration(ms: number) {
-  const d = moment.duration(ms);
-  const totalDays = d.asDays();
-  const totalHours = d.asHours();
-  const totalMinutes = d.asMinutes();
-
-  if (totalDays >= 1) {
-    return `${totalDays.toFixed(1)} d`;
-  } else {
-    const hours = Math.floor(totalHours);
-    const minutes = totalMinutes % 60;
-
-    let result: string[] = [];
-    if (hours > 0) {
-      result.push(`${hours} h`);
-    }
-    if (minutes > 0 || hours === 0) {
-      result.push(`${minutes.toFixed(1)} min`);
-    }
-    return result.join(' ');
-  }
-}
-
 export default function AlertTable(props: IProps) {
   const { filter, setFilter, selectedRowKeys, setSelectedRowKeys, params, setRefreshFlag, tagDisplayMode, alertEscalationEnable, isFullscreen } = props;
   const history = useHistory();
   const { t } = useTranslation(NS);
   const { datasourceList } = useContext(CommonStateContext);
   const location = useLocation();
+  const isNarrow = useIsNarrowScreen();
   const [eventDetailDrawerData, setEventDetailDrawerData] = useState<{
     visible: boolean;
     data?: any;
@@ -102,6 +83,27 @@ export default function AlertTable(props: IProps) {
     }
   }, [location.search]);
 
+  const openEventDetail = (id: number) => {
+    lastInitiatedViewIdRef.current = id;
+    getEventById(id).then((res) => {
+      setEventDetailDrawerData({
+        visible: true,
+        data: res.dat,
+      });
+      const parsed = queryString.parse(location.search);
+      parsed.viewId = String(id);
+      history.replace({
+        search: queryString.stringify(parsed, { arrayFormat: 'comma' }),
+      });
+    });
+  };
+
+  const toggleAck = (record: { id: number; status: number }) => {
+    ackEvents([record.id], record.status === 0 ? 'ack' : 'unack').then(() => {
+      setRefreshFlag(_.uniqueId('refresh_'));
+    });
+  };
+
   const columns = [
     {
       title: t('event_name'),
@@ -132,24 +134,7 @@ export default function AlertTable(props: IProps) {
                     <span>/</span>
                   </Space>
                 ) : null}
-                <a
-                  onClick={() => {
-                    lastInitiatedViewIdRef.current = record.id;
-                    getEventById(record.id).then((res) => {
-                      setEventDetailDrawerData({
-                        visible: true,
-                        data: res.dat,
-                      });
-                      const parsed = queryString.parse(location.search);
-                      parsed.viewId = String(record.id);
-                      history.replace({
-                        search: queryString.stringify(parsed, { arrayFormat: 'comma' }),
-                      });
-                    });
-                  }}
-                >
-                  {title}
-                </a>
+                <a onClick={() => openEventDetail(record.id)}>{title}</a>
               </Space>
             </div>
             {tagDisplayMode === 'all' ? (
@@ -315,98 +300,108 @@ export default function AlertTable(props: IProps) {
     if (header) observer.observe(header);
 
     return () => observer.disconnect();
-  }, [tableProps.dataSource]);
+  }, [tableProps.dataSource, isNarrow]);
 
   return (
-    <div ref={tableContainerRef} className='n9e-antd-table-height-full'>
-      <EnhancedTable
-        size='small'
-        tableLayout='auto'
-        scroll={!_.isEmpty(tableProps.dataSource) && tableHeaderHeight !== undefined ? { x: 'max-content', y: `calc(100% - ${tableHeaderHeight}px)` } : undefined}
-        rowKey={(record) => record.id}
-        columns={columns}
-        {...tableProps}
-        rowClassName={(record: { hash: string; severity: number; is_recovered: number }) => {
-          const severityClassName = SEVERITY_COLORS[record.is_recovered ? 3 : record.severity - 1] + '-left-border';
-          const shouldHighlight = isFullscreen && newFullscreenEventKeys.has(getEventIdentity(record));
-          // 复用主题 violet-3（--fc-violet-3），明暗模式各自取值，避免硬编码色值。
-          return shouldHighlight ? `${severityClassName} children:!bg-violet-300` : severityClassName;
-        }}
-        rowSelection={
-          isFullscreen
-            ? undefined
-            : {
-                selectedRowKeys: selectedRowKeys,
-                onChange(selectedRowKeys: number[]) {
-                  setSelectedRowKeys(selectedRowKeys);
-                },
-              }
-        }
-        pagination={
-          isFullscreen
-            ? false
-            : {
-                ...pagination,
-                ...tableProps.pagination,
-                pageSizeOptions: ['30', '100', '200', '500'],
-              }
-        }
-        rowActions={
-          isFullscreen
-            ? undefined
-            : (record) => ({
-                inline: _.compact([
-                  IS_PLUS && alertEscalationEnable
-                    ? {
-                        key: 'ack',
-                        icon: record.status === 0 ? 'claim' : 'unclaim',
-                        text: record.status === 0 ? t('claim') : t('unclaim'),
-                        onClick: () => {
-                          ackEvents([record.id], record.status === 0 ? 'ack' : 'unack').then(() => {
-                            setRefreshFlag(_.uniqueId('refresh_'));
-                          });
-                        },
-                      }
-                    : undefined,
-                  !_.includes(['firemap', 'northstar'], record?.rule_prod)
-                    ? {
-                        key: 'shield',
-                        icon: 'shield',
-                        text: t('shield'),
-                        onClick: () => {
-                          history.push({
-                            pathname: '/alert-mutes/add',
-                            search: queryString.stringify({
-                              busiGroup: record.group_id,
-                              prod: record.rule_prod,
-                              cate: record.cate,
-                              datasource_ids: [record.datasource_id],
-                              tags: record.tags,
-                            }),
-                          });
-                        },
-                      }
-                    : undefined,
-                  {
-                    key: 'delete',
-                    icon: 'delete',
-                    text: t('common:btn.delete'),
-                    danger: true,
-                    onClick: () =>
-                      deleteAlertEventsModal(
-                        [record.id],
-                        () => {
-                          setSelectedRowKeys(selectedRowKeys.filter((key) => key !== record.id));
-                          setRefreshFlag(_.uniqueId('refresh_'));
-                        },
-                        t,
-                      ),
+    <div ref={tableContainerRef} className={isNarrow && !isFullscreen ? 'h-full' : 'n9e-antd-table-height-full'}>
+      {isNarrow && !isFullscreen ? (
+        <AlertCardList
+          events={tableProps.dataSource}
+          loading={tableProps.loading}
+          pagination={tableProps.pagination}
+          onPageChange={(page) => tableProps.onChange({ ...tableProps.pagination, current: page })}
+          getDatasourceName={(id) => _.find(datasourceList, { id })?.name}
+          showTags={tagDisplayMode !== 'off'}
+          showAck={IS_PLUS && alertEscalationEnable}
+          onOpen={(event) => openEventDetail(event.id)}
+          onAck={toggleAck}
+        />
+      ) : (
+        <EnhancedTable
+          size='small'
+          tableLayout='auto'
+          scroll={!_.isEmpty(tableProps.dataSource) && tableHeaderHeight !== undefined ? { x: 'max-content', y: `calc(100% - ${tableHeaderHeight}px)` } : undefined}
+          rowKey={(record) => record.id}
+          columns={columns}
+          {...tableProps}
+          rowClassName={(record: { hash: string; severity: number; is_recovered: number }) => {
+            const severityClassName = SEVERITY_COLORS[record.is_recovered ? 3 : record.severity - 1] + '-left-border';
+            const shouldHighlight = isFullscreen && newFullscreenEventKeys.has(getEventIdentity(record));
+            // 复用主题 violet-3（--fc-violet-3），明暗模式各自取值，避免硬编码色值。
+            return shouldHighlight ? `${severityClassName} children:!bg-violet-300` : severityClassName;
+          }}
+          rowSelection={
+            isFullscreen
+              ? undefined
+              : {
+                  selectedRowKeys: selectedRowKeys,
+                  onChange(selectedRowKeys: number[]) {
+                    setSelectedRowKeys(selectedRowKeys);
                   },
-                ]) as any,
-              })
-        }
-        actionColumn={isFullscreen ? undefined : { title: t('common:table.operations'), width: 100 }}
-      />
+                }
+          }
+          pagination={
+            isFullscreen
+              ? false
+              : {
+                  ...pagination,
+                  ...tableProps.pagination,
+                  pageSizeOptions: ['30', '100', '200', '500'],
+                }
+          }
+          rowActions={
+            isFullscreen
+              ? undefined
+              : (record) => ({
+                  inline: _.compact([
+                    IS_PLUS && alertEscalationEnable
+                      ? {
+                          key: 'ack',
+                          icon: record.status === 0 ? 'claim' : 'unclaim',
+                          text: record.status === 0 ? t('claim') : t('unclaim'),
+                          onClick: () => toggleAck(record),
+                        }
+                      : undefined,
+                    !_.includes(['firemap', 'northstar'], record?.rule_prod)
+                      ? {
+                          key: 'shield',
+                          icon: 'shield',
+                          text: t('shield'),
+                          onClick: () => {
+                            history.push({
+                              pathname: '/alert-mutes/add',
+                              search: queryString.stringify({
+                                busiGroup: record.group_id,
+                                prod: record.rule_prod,
+                                cate: record.cate,
+                                datasource_ids: [record.datasource_id],
+                                tags: record.tags,
+                              }),
+                            });
+                          },
+                        }
+                      : undefined,
+                    {
+                      key: 'delete',
+                      icon: 'delete',
+                      text: t('common:btn.delete'),
+                      danger: true,
+                      onClick: () =>
+                        deleteAlertEventsModal(
+                          [record.id],
+                          () => {
+                            setSelectedRowKeys(selectedRowKeys.filter((key) => key !== record.id));
+                            setRefreshFlag(_.uniqueId('refresh_'));
+                          },
+                          t,
+                        ),
+                    },
+                  ]) as any,
+                })
+          }
+          actionColumn={isFullscreen ? undefined : { title: t('common:table.operations'), width: 100 }}
+        />
+      )}
       <EventDetailDrawer
         showAckBtn
         visible={eventDetailDrawerData.visible}

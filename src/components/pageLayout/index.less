@@ -183,3 +183,30 @@
     }
   }
 }
+
+// Phones: keep the title, tabs and page actions. The document links give way, and FlashAI moves to the top bar.
+@media (max-width: 767px) {
+  .page-wrapper .page-top-header {
+    .page-header-content {
+      padding: 0 8px;
+      gap: 8px;
+
+      .page-header-left-area {
+        min-width: 0;
+        overflow-x: auto;
+      }
+
+      .page-layout-page-doc-button.ant-btn,
+      .page-header-action-group .document-open-button.ant-btn,
+      .page-header-action-group .layout-header-ai-chat-btn.ant-btn,
+      .page-header-left-area > .ant-divider-vertical {
+        display: none;
+      }
+    }
+
+    & + div {
+      margin-right: 0;
+      padding: 8px;
+    }
+  }
+}

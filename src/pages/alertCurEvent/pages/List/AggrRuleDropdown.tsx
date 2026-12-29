@@ -45,7 +45,7 @@ export default function AggrRuleDropdown(props: Props) {
           <Select
             allowClear
             showSearch
-            style={{ width: 300 }}
+            style={{ width: 'min(300px, calc(100vw - 130px))' }}
             placeholder={t('aggregate_rule_mgs')}
             dropdownRender={(menu) => (
               <>

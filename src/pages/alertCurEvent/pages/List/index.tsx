@@ -1,6 +1,6 @@
 import React, { useContext, useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Input, Checkbox, Collapse, Segmented, Button, Space, Tooltip } from 'antd';
-import { AlertOutlined, FullscreenOutlined, SearchOutlined } from '@ant-design/icons';
+import { Input, Checkbox, Collapse, Drawer, Segmented, Button, Space, Tooltip } from 'antd';
+import { AlertOutlined, FilterOutlined, FullscreenOutlined, SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 import queryString from 'query-string';
@@ -18,6 +18,7 @@ import { getAlertCards } from '@/services/warning';
 import { getDefaultValue, parseRange } from '@/components/TimeRangePicker';
 import { useParamsAiAction } from '@/components/AiChat/utils/useHook';
 import { getAlertSeverityName } from '@/utils/alertSeverity';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 
 // @ts-ignore
 import { getBrainLicense } from 'plus:/components/License/services';
@@ -43,6 +44,8 @@ const AlertCurEvent: React.FC = () => {
   const { t } = useTranslation(NS);
   const { t: interactionT } = useTranslation('timePickerInteraction');
   const { feats } = useContext(CommonStateContext);
+  const isNarrow = useIsNarrowScreen();
+  const [filterDrawerVisible, setFilterDrawerVisible] = useState(false);
   const location = useLocation();
   const history = useHistory();
   const query = queryString.parse(location.search);
@@ -70,6 +73,10 @@ const AlertCurEvent: React.FC = () => {
       setDraftQuery(filter.query ?? '');
     }
   }, [filter.query]);
+  // The search box moves to another place in the tree at the breakpoint and may unmount without a blur event.
+  useEffect(() => {
+    queryFocusedRef.current = false;
+  }, [isNarrow]);
 
   const normalizeFilterForUrl = useCallback((input: FilterType) => {
     const withoutLocalOnly = _.omit(input, ['range', 'event_ids']); // range 和 event_ids 不传递到 URL 中
@@ -241,6 +248,160 @@ const AlertCurEvent: React.FC = () => {
     });
   }, [JSON.stringify(filter)]);
 
+  const hasActiveFilter = !_.isEmpty(filter.rule_prods) || !_.isEmpty(filter.severity) || !_.isEmpty(filter.datasource_ids) || !!filter.bgid || filter.my_groups === 'true';
+  // The phone and desktop layouts place the same controls differently, so each control is defined once here.
+  const groupScope = (
+    <Segmented
+      shape='round'
+      className='whitespace-nowrap min-w-[190px]'
+      onChange={(value: 'true' | 'false') => {
+        setFilterPatch({ my_groups: value });
+        localStorage.setItem(MY_GRPUPS_CACHE_KEY, value);
+      }}
+      value={filter.my_groups}
+      block
+      options={[
+        { label: t('my_groups'), value: 'true' },
+        { label: t('all_groups'), value: 'false' },
+      ]}
+    />
+  );
+  const businessGroupSelect = (
+    <BusinessGroupSelectWithAll
+      value={filter.bgid}
+      onChange={(val: number) => {
+        setFilterPatch({ bgid: val });
+      }}
+    />
+  );
+  const searchInput = (
+    <Input
+      allowClear
+      style={{ width: isNarrow ? '100%' : '320px' }}
+      prefix={<SearchOutlined />}
+      placeholder={t('search_placeholder')}
+      value={draftQuery}
+      onFocus={() => {
+        queryFocusedRef.current = true;
+      }}
+      onBlur={() => {
+        queryFocusedRef.current = false;
+        setDraftQuery(filter.query ?? '');
+      }}
+      onChange={(e) => {
+        const next = e.target.value;
+        setDraftQuery(next);
+        commitQueryDebounced(next);
+      }}
+    />
+  );
+  const timeRangePicker = (
+    <TimeRangePickerWithRefresh
+      emptyLabel={interactionT('allTime')}
+      allowClear
+      value={filter.range}
+      onChange={(range) => setFilterPatch({ range })}
+      onRefresh={() => setRefreshFlag(_.uniqueId('refresh_'))}
+      localKey={TIME_RANGE_CACHE_KEY}
+      dateFormat='YYYY-MM-DD HH:mm:ss'
+    />
+  );
+  const filterPanel = (
+    <div className={`flex flex-col gap-2 ${isNarrow ? '' : 'mr-2 h-full w-[190px] shrink-0 overflow-hidden n9e-antd-collapse-height-full'}`}>
+      <div className='flex-shrink-0'>
+        <Collapse
+          className='w-full'
+          bordered={false}
+          expandIconPosition='start'
+          activeKey={prodFilterExpanded ? ['prod'] : []}
+          onChange={(keys) => {
+            const expanded = (Array.isArray(keys) ? keys : [keys]).includes('prod');
+            setProdFilterExpanded(expanded);
+            writeAlertCurEventSidebarFilterExpanded('prod', expanded);
+          }}
+        >
+          <Collapse.Panel header={t('prod')} key='prod'>
+            <Checkbox.Group
+              value={filter.rule_prods}
+              onChange={(val: string[]) => {
+                setFilterPatch({ rule_prods: val });
+              }}
+            >
+              {_.map(getProdOptions(feats), (item) => (
+                <div key={item.value}>
+                  <Checkbox className='py-1' value={item.value}>
+                    {item.label}
+                    <br />
+                  </Checkbox>
+                </div>
+              ))}
+            </Checkbox.Group>
+          </Collapse.Panel>
+        </Collapse>
+      </div>
+      <div className='flex-shrink-0'>
+        <Collapse
+          className='w-full'
+          bordered={false}
+          expandIconPosition='start'
+          activeKey={severityFilterExpanded ? ['severity'] : []}
+          onChange={(keys) => {
+            const expanded = (Array.isArray(keys) ? keys : [keys]).includes('severity');
+            setSeverityFilterExpanded(expanded);
+            writeAlertCurEventSidebarFilterExpanded('severity', expanded);
+          }}
+        >
+          <Collapse.Panel header={t('severity')} key='severity'>
+            <Checkbox.Group
+              value={filter.severity}
+              onChange={(val) => {
+                setFilterPatch({ severity: _.map(val, _.toNumber) });
+              }}
+            >
+              <Checkbox className='py-1' value={1}>
+                <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle red' />
+                {getAlertSeverityName(1)}
+              </Checkbox>
+              <br />
+              <Checkbox className='py-1' value={2}>
+                <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle orange' />
+                {getAlertSeverityName(2)}
+              </Checkbox>
+              <br />
+              <Checkbox className='py-1' value={3}>
+                <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle yellow' />
+                {getAlertSeverityName(3)}
+              </Checkbox>
+              <br />
+            </Checkbox.Group>
+          </Collapse.Panel>
+        </Collapse>
+      </div>
+      <div className='flex-1 h-full min-h-0'>
+        <Collapse
+          className='w-full'
+          bordered={false}
+          expandIconPosition='start'
+          activeKey={datasourceFilterExpanded ? ['datasource'] : []}
+          onChange={(keys) => {
+            const expanded = (Array.isArray(keys) ? keys : [keys]).includes('datasource');
+            setDatasourceFilterExpanded(expanded);
+            writeAlertCurEventSidebarFilterExpanded('datasource', expanded);
+          }}
+        >
+          <Collapse.Panel header={t('datasources')} key='datasource'>
+            <DatasourceCheckbox
+              value={filter.datasource_ids}
+              onChange={(val: number[]) => {
+                setFilterPatch({ datasource_ids: val });
+              }}
+            />
+          </Collapse.Panel>
+        </Collapse>
+      </div>
+    </div>
+  );
+
   return (
     <PageLayout icon={<AlertOutlined />} title={t('title')} doc='https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/usage/alert-notify/events/cur-events/'>
       <div ref={fullscreenRef} className={`n9e ${NS} h-full`}>
@@ -267,178 +428,65 @@ const AlertCurEvent: React.FC = () => {
           </FullscreenList>
         ) : (
           <div className='fc-border h-full rounded-lg bg-fc-100'>
-            <div className='h-full p-4'>
+            <div className='h-full p-4 max-md:p-2'>
               <div className='flex flex-col h-full'>
-                <div className='mb-2 flex items-center justify-between auto-refresh-toolbar-row'>
-                  <Space>
+                {isNarrow ? (
+                  <div className='mb-2 flex flex-col gap-2'>
+                    <div className='flex gap-2'>
+                      {searchInput}
+                      <Button
+                        className='shrink-0'
+                        icon={<FilterOutlined />}
+                        type={hasActiveFilter ? 'primary' : 'default'}
+                        ghost={hasActiveFilter}
+                        onClick={() => setFilterDrawerVisible(true)}
+                      />
+                    </div>
+                    <RefreshToolbar>{timeRangePicker}</RefreshToolbar>
+                    <Drawer className={NS} placement='bottom' height='75%' closable={false} visible={filterDrawerVisible} onClose={() => setFilterDrawerVisible(false)}>
+                      <div className='flex flex-col gap-3'>
+                        {groupScope}
+                        {businessGroupSelect}
+                        {filterPanel}
+                      </div>
+                    </Drawer>
+                  </div>
+                ) : (
+                  <div className='mb-2 flex items-center justify-between auto-refresh-toolbar-row'>
                     <Space>
-                      <Segmented
-                        shape='round'
-                        className='whitespace-nowrap min-w-[190px]'
-                        onChange={(value: 'true' | 'false') => {
-                          setFilterPatch({ my_groups: value });
-                          localStorage.setItem(MY_GRPUPS_CACHE_KEY, value);
-                        }}
-                        value={filter.my_groups}
-                        block
-                        options={[
-                          { label: t('my_groups'), value: 'true' },
-                          { label: t('all_groups'), value: 'false' },
-                        ]}
-                      />
-                      <BusinessGroupSelectWithAll
-                        value={filter.bgid}
-                        onChange={(val: number) => {
-                          setFilterPatch({ bgid: val });
-                        }}
-                      />
+                      <Space>
+                        {groupScope}
+                        {businessGroupSelect}
+                      </Space>
+                      {searchInput}
                     </Space>
-                    <Input
-                      allowClear
-                      style={{ width: '320px' }}
-                      prefix={<SearchOutlined />}
-                      placeholder={t('search_placeholder')}
-                      value={draftQuery}
-                      onFocus={() => {
-                        queryFocusedRef.current = true;
-                      }}
-                      onBlur={() => {
-                        queryFocusedRef.current = false;
-                        setDraftQuery(filter.query ?? '');
-                      }}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setDraftQuery(next);
-                        commitQueryDebounced(next);
-                      }}
-                    />
-                  </Space>
-                  <RefreshToolbar>
-                    <Space>
-                      <span className='whitespace-nowrap'>{t('tag_display')}: </span>
-                      <Segmented
-                        value={tagDisplayMode}
-                        options={[
-                          { label: t('tag_display_all'), value: 'all' },
-                          { label: t('tag_display_compact'), value: 'compact' },
-                          { label: t('tag_display_off'), value: 'off' },
-                        ]}
-                        onChange={(value) => {
-                          const next = value as AlertEventTagsDisplayMode;
-                          setTagDisplayMode(next);
-                          writeAlertEventTagsDisplayMode(ALERT_CUR_EVENT_TAGS_EXPANDED_TABLE_KEY, next);
-                        }}
-                      />
-                      <TimeRangePickerWithRefresh
-                        emptyLabel={interactionT('allTime')}
-                        allowClear
-                        value={filter.range}
-                        onChange={(range) => setFilterPatch({ range })}
-                        onRefresh={() => setRefreshFlag(_.uniqueId('refresh_'))}
-                        localKey={TIME_RANGE_CACHE_KEY}
-                        dateFormat='YYYY-MM-DD HH:mm:ss'
-                      />
-                      <Tooltip title={t('dashboard:full_screen')}>
-                        <Button icon={<FullscreenOutlined />} onClick={toggleFullscreen} />
-                      </Tooltip>
-                    </Space>
-                  </RefreshToolbar>
-                </div>
+                    <RefreshToolbar>
+                      <Space>
+                        <span className='whitespace-nowrap'>{t('tag_display')}: </span>
+                        <Segmented
+                          value={tagDisplayMode}
+                          options={[
+                            { label: t('tag_display_all'), value: 'all' },
+                            { label: t('tag_display_compact'), value: 'compact' },
+                            { label: t('tag_display_off'), value: 'off' },
+                          ]}
+                          onChange={(value) => {
+                            const next = value as AlertEventTagsDisplayMode;
+                            setTagDisplayMode(next);
+                            writeAlertEventTagsDisplayMode(ALERT_CUR_EVENT_TAGS_EXPANDED_TABLE_KEY, next);
+                          }}
+                        />
+                        {timeRangePicker}
+                        <Tooltip title={t('dashboard:full_screen')}>
+                          <Button icon={<FullscreenOutlined />} onClick={toggleFullscreen} />
+                        </Tooltip>
+                      </Space>
+                    </RefreshToolbar>
+                  </div>
+                )}
                 <div className='flex flex-1 min-h-0'>
                   {/* 左侧筛选区 */}
-                  <div className='mr-2 flex h-full w-[190px] shrink-0 flex-col gap-2 overflow-hidden n9e-antd-collapse-height-full'>
-                    <div className='flex-shrink-0'>
-                      <Collapse
-                        className='w-full'
-                        bordered={false}
-                        expandIconPosition='start'
-                        activeKey={prodFilterExpanded ? ['prod'] : []}
-                        onChange={(keys) => {
-                          const expanded = (Array.isArray(keys) ? keys : [keys]).includes('prod');
-                          setProdFilterExpanded(expanded);
-                          writeAlertCurEventSidebarFilterExpanded('prod', expanded);
-                        }}
-                      >
-                        <Collapse.Panel header={t('prod')} key='prod'>
-                          <Checkbox.Group
-                            value={filter.rule_prods}
-                            onChange={(val: string[]) => {
-                              setFilterPatch({ rule_prods: val });
-                            }}
-                          >
-                            {_.map(getProdOptions(feats), (item) => (
-                              <div key={item.value}>
-                                <Checkbox className='py-1' value={item.value}>
-                                  {item.label}
-                                  <br />
-                                </Checkbox>
-                              </div>
-                            ))}
-                          </Checkbox.Group>
-                        </Collapse.Panel>
-                      </Collapse>
-                    </div>
-                    <div className='flex-shrink-0'>
-                      <Collapse
-                        className='w-full'
-                        bordered={false}
-                        expandIconPosition='start'
-                        activeKey={severityFilterExpanded ? ['severity'] : []}
-                        onChange={(keys) => {
-                          const expanded = (Array.isArray(keys) ? keys : [keys]).includes('severity');
-                          setSeverityFilterExpanded(expanded);
-                          writeAlertCurEventSidebarFilterExpanded('severity', expanded);
-                        }}
-                      >
-                        <Collapse.Panel header={t('severity')} key='severity'>
-                          <Checkbox.Group
-                            value={filter.severity}
-                            onChange={(val) => {
-                              setFilterPatch({ severity: _.map(val, _.toNumber) });
-                            }}
-                          >
-                            <Checkbox className='py-1' value={1}>
-                              <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle red' />
-                              {getAlertSeverityName(1)}
-                            </Checkbox>
-                            <br />
-                            <Checkbox className='py-1' value={2}>
-                              <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle orange' />
-                              {getAlertSeverityName(2)}
-                            </Checkbox>
-                            <br />
-                            <Checkbox className='py-1' value={3}>
-                              <div className='inline-block mr-2 w-[4px] h-[12px] rounded-lg event-card-circle yellow' />
-                              {getAlertSeverityName(3)}
-                            </Checkbox>
-                            <br />
-                          </Checkbox.Group>
-                        </Collapse.Panel>
-                      </Collapse>
-                    </div>
-                    <div className='flex-1 h-full min-h-0'>
-                      <Collapse
-                        className='w-full'
-                        bordered={false}
-                        expandIconPosition='start'
-                        activeKey={datasourceFilterExpanded ? ['datasource'] : []}
-                        onChange={(keys) => {
-                          const expanded = (Array.isArray(keys) ? keys : [keys]).includes('datasource');
-                          setDatasourceFilterExpanded(expanded);
-                          writeAlertCurEventSidebarFilterExpanded('datasource', expanded);
-                        }}
-                      >
-                        <Collapse.Panel header={t('datasources')} key='datasource'>
-                          <DatasourceCheckbox
-                            value={filter.datasource_ids}
-                            onChange={(val: number[]) => {
-                              setFilterPatch({ datasource_ids: val });
-                            }}
-                          />
-                        </Collapse.Panel>
-                      </Collapse>
-                    </div>
-                  </div>
+                  {!isNarrow && filterPanel}
                   {/* 右侧内容区 */}
                   <div className='flex min-w-0 flex-1 flex-col gap-2'>
                     <div className='cur-events'>

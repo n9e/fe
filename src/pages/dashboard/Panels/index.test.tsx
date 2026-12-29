@@ -311,3 +311,51 @@ test.each([false, true])('nested repeat overrides update the original panel and 
   expect(persisted?.overrides).toEqual(overrides);
   if (collapsed) expect(mockRowProps.get('row__row_repeat_1')!.row.collapsed).toBe(false);
 });
+
+describe('phone layout', () => {
+  const originalMatchMedia = window.matchMedia;
+  let isNarrow: boolean;
+  let notify: () => void;
+
+  beforeEach(() => {
+    isNarrow = true;
+    window.matchMedia = ((query: string) => ({
+      ...originalMatchMedia(query),
+      matches: isNarrow,
+      addEventListener: (_type: string, listener: () => void) => {
+        notify = listener;
+      },
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  const sideBySide = () => [panel('right', 0, { layout: { i: 'right', x: 12, y: 0, w: 12, h: 6 } }), panel('left', 0, { layout: { i: 'left', x: 0, y: 0, w: 12, h: 4 } })];
+
+  test('stacks panels in reading order and never writes that layout back', () => {
+    const { onConfigChange } = renderPanels(sideBySide());
+    const toRect = ({ i, x, y, w, h }: Layout) => ({ i, x, y, w, h });
+    expect(mockGridProps.layout.map(toRect)).toEqual([
+      { i: 'left', x: 0, y: 0, w: 24, h: 4 },
+      { i: 'right', x: 0, y: 4, w: 24, h: 6 },
+    ]);
+
+    act(() => mockGridProps.onLayoutChange(mockGridProps.layout));
+    act(() => mockGridProps.onLayoutChange(mockGridProps.layout));
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(mockRuntimePanels.map((item) => item.layout)).toEqual(expect.arrayContaining(sideBySide().map((item) => item.layout)));
+
+    act(() => {
+      isNarrow = false;
+      notify();
+    });
+    expect(mockGridProps.layout.find((item) => item.i === 'right')).toMatchObject({ x: 12, y: 0, w: 12, h: 6 });
+  });
+
+  test('is read-only', () => {
+    renderPanels(sideBySide());
+    expect(mockRendererProps.get('left')!.isAuthorized).toBe(false);
+  });
+});

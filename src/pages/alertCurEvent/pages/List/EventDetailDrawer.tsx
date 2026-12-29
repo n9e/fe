@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import DetailNG from '@/pages/event/DetailNG';
 import getActions from '@/pages/event/DetailNG/Actions';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 
 import { NS } from '../../constants';
 
@@ -20,11 +21,12 @@ interface Props {
 
 export default function EventDetailDrawer(props: Props) {
   const { t } = useTranslation(NS);
+  const isNarrow = useIsNarrowScreen();
   const { showDeleteBtn = true, showAckBtn, visible, onClose, data, onDeleteSuccess, onRefresh } = props;
 
   return (
     <Drawer
-      width='80%'
+      width={isNarrow ? '100%' : '80%'}
       closable={false}
       title={t('detail_title')}
       destroyOnClose

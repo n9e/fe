@@ -201,3 +201,11 @@
     margin-left: auto;
   }
 }
+
+// Phones: an absolute time range is wider than the screen, so let it wrap below the refresh control.
+@media (max-width: 767px) {
+  .auto-refresh-container {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}

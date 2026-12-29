@@ -15,6 +15,11 @@
 .App {
   display: flex;
 
+  // The side menu becomes a top bar on phones.
+  @media (max-width: 767px) {
+    flex-direction: column;
+  }
+
   .ant-menu-inline-collapsed {
     width: 50px;
   }

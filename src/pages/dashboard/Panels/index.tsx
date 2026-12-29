@@ -26,9 +26,11 @@ import { IRawTimeRange } from '@/components/TimeRangePicker';
 import { Dashboard } from '@/store/dashboardInterface';
 import { CommonStateContext } from '@/App';
 import { copy2ClipBoard } from '@/utils';
+import useIsNarrowScreen from '@/utils/useIsNarrowScreen';
 
 import {
   buildLayout,
+  buildSingleColumnLayout,
   sortPanelsByGridLayout,
   updatePanelsLayout,
   handleRowToggle,
@@ -82,7 +84,9 @@ function index(props: IProps) {
   const [variableConfigWithOptions] = useGlobalState('variablesWithOptions');
   const themeMode = darkMode ? 'dark' : 'light';
   const { editable, dashboard, annotations, range, timezone, setTimezone, panels, isPreview, setPanels, onShareClick, onConfigChange } = props;
-  const isAuthorized = _.includes(perms, '/dashboards/put') && !isPreview;
+  const isNarrow = useIsNarrowScreen();
+  // Phones render a single column that differs from the saved layout, so the dashboard is read-only there.
+  const isAuthorized = _.includes(perms, '/dashboards/put') && !isPreview && !isNarrow;
   const layoutEditable = canEditPanelLayout(editable, isAuthorized);
   const layoutInitialized = useRef(false);
   const shouldPersistNextLayoutRef = useRef(false);
@@ -178,9 +182,10 @@ function index(props: IProps) {
   return (
     <div className='dashboards-panels'>
       <ReactGridLayout
-        layout={buildLayout(panels, !layoutEditable)}
+        layout={isNarrow ? buildSingleColumnLayout(panels, reactGridLayoutDefaultProps.cols) : buildLayout(panels, !layoutEditable)}
         isDraggable={layoutEditable}
         onLayoutChange={(layout: Layout[]) => {
+          if (isNarrow) return;
           /** RGL 只在非拖拽/缩放期间回调；拖拽中间态由 onDragStop 统一提交，避免重复写入配置。 */
           if (layoutInitialized.current) {
             const newPanels = sortPanelsByGridLayout(updatePanelsLayout(panels, layout));
