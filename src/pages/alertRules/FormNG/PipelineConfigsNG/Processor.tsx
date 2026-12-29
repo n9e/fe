@@ -108,6 +108,7 @@ export default function Processor(props: Props) {
             {documentPathMap[processorType] && (
               <UsageDocs>
                 <a
+                  className='n9e-alert-rule-muted-link'
                   onClick={(event) => {
                     event.stopPropagation();
                     DocumentDrawer({

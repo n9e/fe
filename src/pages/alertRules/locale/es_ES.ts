@@ -515,7 +515,6 @@ const es_ES = {
     triggers_nodata_desc: 'Se dispara cuando los datos que antes existían dejan de encontrarse, y se recupera cuando vuelven a aparecer',
     triggers_anomaly_desc: 'Detecta anomalías a partir de una línea base histórica, sin necesidad de fijar umbrales manualmente',
     threshold_judgment: 'Evaluación del umbral',
-    collapse_core_only: 'Expandir solo los pasos esenciales',
     collapse_expand_all: 'Expandir todo',
     collapse_collapse_all: 'Contraer todo',
     collapse_sidebar: 'Contraer la barra lateral',

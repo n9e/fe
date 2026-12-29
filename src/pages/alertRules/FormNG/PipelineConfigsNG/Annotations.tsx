@@ -32,6 +32,7 @@ export default function Annotations() {
               <PlusCircleOutlined className='leading-[32px]' onClick={() => add()} />
               <UsageDocs>
                 <a
+                  className='n9e-alert-rule-muted-link'
                   onClick={() => {
                     DocumentDrawer({
                       language: i18n.language,

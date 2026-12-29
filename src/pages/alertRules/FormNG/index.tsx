@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { Alert, Button, Card, Col, Form, Input, message, Row, Select, Space } from 'antd';
-import { Sparkles, ChevronsUpDown, ChevronsDownUp, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useHistory, useParams, useLocation } from 'react-router-dom';
 import _ from 'lodash';
@@ -55,7 +54,6 @@ function AdvancedSettingsSection(props: {
   sectionKeys: string[];
   sectionRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   expandSignal?: { key: string; ts: number } | null;
-  toggleAllSignal?: { action: 'expand' | 'collapse'; ts: number } | null;
 }) {
   const { notifyChannels: contactList, teams: notifyGroups } = useFormNGData();
 
@@ -69,7 +67,6 @@ function AdvancedSettingsSection(props: {
       contactList={contactList}
       notifyGroups={notifyGroups}
       expandSignal={props.expandSignal}
-      toggleAllSignal={props.toggleAllSignal}
     />
   );
 }
@@ -370,70 +367,13 @@ export default function FormNG(props: IProps) {
         <FormNGDataProvider configuredTeams={initialValues?.notify_groups_obj}>
           <div className='flex h-full min-h-0 overflow-hidden bg-fc-50'>
             <div
-              className='flex-1 min-w-0 h-full best-looking-scroll'
+              className='flex-1 min-w-0 h-full overflow-auto n9e-alert-rule-form-scroll'
               ref={scroll.containerRef}
               onScroll={scroll.handleScroll}
               onWheel={scroll.handleUserScroll}
               onTouchMove={scroll.handleUserScroll}
             >
               <div className='w-full max-w-[1200px] mx-auto p-5'>
-                <div className='flex items-center justify-end gap-2 mb-4'>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      onClick={() => {
-                        scroll.setSectionCollapsed((prev) => ({
-                          ...prev,
-                          basic: false,
-                          datasource: false,
-                          rule: false,
-                          pipeline: true,
-                          notify: true,
-                          effective: true,
-                          advanced: true,
-                        }));
-                      }}
-                      className='flex items-center gap-1'
-                      size='small'
-                      icon={<Sparkles size={12} />}
-                    >
-                      {t('form_ng.collapse_core_only')}
-                    </Button>
-                    {(() => {
-                      const visibleKeys = sections.map((s) => s.key);
-                      const allExpanded = visibleKeys.every((k) => scroll.sectionCollapsed[k] === false);
-                      return (
-                        <Button
-                          onClick={() => {
-                            scroll.setSectionCollapsed((prev) => {
-                              const anyCollapsed = visibleKeys.some((k) => prev[k] === true);
-                              const next = {};
-                              for (const k of visibleKeys) {
-                                next[k] = anyCollapsed ? false : true;
-                              }
-                              return { ...prev, ...next };
-                            });
-                            scroll.setToggleAllSignal({ action: allExpanded ? 'collapse' : 'expand', ts: Date.now() });
-                          }}
-                          className='flex items-center gap-1'
-                          size='small'
-                          icon={allExpanded ? <ChevronsDownUp size={12} /> : <ChevronsUpDown size={12} />}
-                        >
-                          {allExpanded ? t('form_ng.collapse_collapse_all') : t('form_ng.collapse_expand_all')}
-                        </Button>
-                      );
-                    })()}
-                    <Button
-                      onClick={() => {
-                        setSidebarVisible((prev) => !prev);
-                      }}
-                      className='flex items-center gap-1'
-                      size='small'
-                      icon={<PanelRight size={12} />}
-                    >
-                      {sidebarVisible ? t('form_ng.collapse_sidebar') : t('form_ng.expand_sidebar')}
-                    </Button>
-                  </div>
-                </div>
                 {editable === false && <Alert type='warning' message={t('expired')} className='mb-4' />}
                 <Form.Item name='disabled' hidden>
                   <div />
@@ -567,7 +507,6 @@ export default function FormNG(props: IProps) {
                   disabled={disabled}
                   initiallyCollapsed={type === 1 && _.isEmpty(initialValues?.notify_rule_ids)}
                   expandSignal={scroll.expandSignal}
-                  toggleAllSignal={scroll.toggleAllSignal}
                 />
 
                 <Effective
@@ -576,7 +515,6 @@ export default function FormNG(props: IProps) {
                   sectionRefs={scroll.sectionRefs}
                   initialValues={initialValues ? processInitialValues(initialValues) : defaultValues}
                   expandSignal={scroll.expandSignal}
-                  toggleAllSignal={scroll.toggleAllSignal}
                 />
 
                 <PipelineConfigsNG
@@ -586,15 +524,8 @@ export default function FormNG(props: IProps) {
                   ref={pipelineConfigsRef}
                   initialValues={initialValues ? processInitialValues(initialValues) : defaultValues}
                   expandSignal={scroll.expandSignal}
-                  toggleAllSignal={scroll.toggleAllSignal}
                 />
-                <AdvancedSettingsSection
-                  advancedItem={sectionMap.advanced}
-                  sectionKeys={sectionKeys}
-                  sectionRefs={scroll.sectionRefs}
-                  expandSignal={scroll.expandSignal}
-                  toggleAllSignal={scroll.toggleAllSignal}
-                />
+                <AdvancedSettingsSection advancedItem={sectionMap.advanced} sectionKeys={sectionKeys} sectionRefs={scroll.sectionRefs} expandSignal={scroll.expandSignal} />
               </div>
               <AffixWrapper>
                 <Card size='small' className='affix-bottom-shadow max-w-[1200px] mx-auto'>
@@ -640,9 +571,14 @@ export default function FormNG(props: IProps) {
                 </Card>
               </AffixWrapper>
             </div>
-            {sidebarVisible && (
-              <Sidebar sections={sections} activeSection={scroll.activeSection} onSectionClick={scroll.scrollToSection} datasourceList={groupedDatasourceList[cate] || []} />
-            )}
+            <Sidebar
+              sections={sections}
+              activeSection={scroll.activeSection}
+              onSectionClick={scroll.scrollToSection}
+              datasourceList={groupedDatasourceList[cate] || []}
+              collapsed={!sidebarVisible}
+              onToggle={() => setSidebarVisible((prev) => !prev)}
+            />
           </div>
           <RouterPrompt
             ref={routerPromptRef}

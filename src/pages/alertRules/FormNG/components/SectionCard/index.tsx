@@ -88,7 +88,7 @@ export default function SectionCard(props: {
     <UsageDocs>
       <span className='mx-1.5 text-[var(--fc-border-color)]'>|</span>
       <a
-        className='shrink-0 text-primary cursor-pointer hover:underline'
+        className='n9e-alert-rule-muted-link shrink-0 text-primary cursor-pointer hover:underline'
         onClick={(e) => {
           e.stopPropagation();
           DocumentDrawer({

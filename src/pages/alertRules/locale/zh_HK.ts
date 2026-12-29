@@ -511,7 +511,6 @@ const zh_HK = {
     triggers_nodata_desc: '之前查到過數據，現在查不到就告警；重新查到數據就恢復',
     triggers_anomaly_desc: '基於歷史基線進行異常檢測，無需人工設定閾值',
     threshold_judgment: '閾值判斷',
-    collapse_core_only: '僅展開核心步驟',
     collapse_expand_all: '展開全部',
     collapse_collapse_all: '收起全部',
     collapse_sidebar: '收起側邊欄',

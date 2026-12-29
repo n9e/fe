@@ -509,7 +509,7 @@ function Content(props: ContentProps) {
             />
           )}
           {isAuthorized && (
-            <a onClick={handleQuickCreate}>
+            <a className='n9e-alert-rule-muted-link' onClick={handleQuickCreate}>
               <ThunderboltOutlined className='mr-1' />
               {t('rule_select.quick_create.action')}
             </a>
