@@ -70,6 +70,8 @@ const fr_FR = {
   prod: 'Type de supervision',
   severity: 'Gravité',
   notify_groups: 'Groupe destinataire',
+  tag_default: 'Par défaut',
+  tag_core: 'Essentiel',
   tag_optional: 'Facultatif',
   tag_recommended: 'Recommandé',
   datasource_configs: 'Source de données',

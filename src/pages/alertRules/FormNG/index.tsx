@@ -212,7 +212,8 @@ export default function FormNG(props: IProps) {
         tag: 'optional',
       },
     ];
-    return IS_PLUS && showAdvanced ? allSections : allSections.filter((s) => s.key !== 'advanced');
+    const visibleSections = IS_PLUS && showAdvanced ? allSections : allSections.filter((s) => s.key !== 'advanced');
+    return visibleSections.map((s) => ({ ...s, compact: true }));
   }, [i18n.language, showAdvanced, prod, cate]);
   const sectionKeys = useMemo(() => sections.map((s) => s.key), [sections]);
   const sectionMap = useMemo(() => _.keyBy(sections, 'key') as Record<string, SectionItem | undefined>, [sections]);

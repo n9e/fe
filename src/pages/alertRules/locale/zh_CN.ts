@@ -67,6 +67,8 @@ const zh_CN = {
   prod: '监控类型',
   severity: '级别',
   notify_groups: '告警接收组',
+  tag_default: '默认',
+  tag_core: '核心',
   tag_optional: '可选',
   tag_recommended: '推荐',
   datasource_configs: '数据源',

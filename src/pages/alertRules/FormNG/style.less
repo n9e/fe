@@ -2,4 +2,11 @@
   .ant-picker {
     padding-bottom: 5px !important; // 原 6px 会导致高度大于 32px，导致表单项高度不一致
   }
+
+  // Recording rules reuse the per-datasource preview components, so their purple outline is neutralised here instead of in each component.
+  .ant-btn-primary.ant-btn-background-ghost:not([disabled]):not(:hover):not(:focus):not(:active) {
+    color: var(--fc-text-1);
+    border-color: var(--fc-antd-border-color);
+    background: transparent;
+  }
 }

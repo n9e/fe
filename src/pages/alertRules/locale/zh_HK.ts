@@ -67,6 +67,8 @@ const zh_HK = {
   prod: '監控類型',
   severity: '級別',
   notify_groups: '告警接收組',
+  tag_default: '默認',
+  tag_core: '核心',
   tag_optional: '可選',
   tag_recommended: '推薦',
   datasource_configs: '數據源',

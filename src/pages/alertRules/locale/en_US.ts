@@ -69,6 +69,8 @@ const en_US = {
   prod: 'Type',
   severity: 'Severity',
   notify_groups: 'Notify groups',
+  tag_default: 'Default',
+  tag_core: 'Core',
   tag_optional: 'Optional',
   tag_recommended: 'Recommended',
   datasource_configs: 'Data source',

@@ -69,6 +69,8 @@ const ko_KR = {
   prod: '모니터링 유형',
   severity: '등급',
   notify_groups: '알림 수신 그룹',
+  tag_default: '기본',
+  tag_core: '핵심',
   tag_optional: '선택 사항',
   tag_recommended: '권장',
   datasource_configs: '데이터 소스',

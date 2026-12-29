@@ -212,6 +212,8 @@ export default function GraphPreview(props: IProps) {
       >
         <Button
           size='small'
+          type='primary'
+          ghost
           onClick={() => {
             if (!visible && datasourceValue && data) {
               fetchSeries();

@@ -69,6 +69,8 @@ const ru_RU = {
   prod: 'Тип мониторинга',
   severity: 'Уровень',
   notify_groups: 'Группы получателей оповещений',
+  tag_default: 'По умолчанию',
+  tag_core: 'Основной',
   tag_optional: 'Опциональный',
   tag_recommended: 'Рекомендуемый',
   datasource_configs: 'Источник данных',
