@@ -156,6 +156,7 @@ export interface ICommonState {
   dashboardDefaultRangeIndex?: string;
   esIndexMode: string;
   perms?: string[];
+  permsLoaded?: boolean;
   screenTemplates?: string[];
   tablePaginationPosition?: string; // 表格分页位置
   installTs: number; // 安装时间戳
@@ -259,6 +260,7 @@ function App() {
       setCommonState((state) => ({ ...state, darkMode: mode }));
     },
     esIndexMode: 'all',
+    permsLoaded: false,
     screenTemplates: [],
     installTs: 0,
     logsDefaultRange: { start: 'now-1h', end: 'now' },
