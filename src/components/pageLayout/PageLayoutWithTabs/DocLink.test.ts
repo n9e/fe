@@ -1,5 +1,10 @@
 jest.mock('@/components/IconFont', () => () => null);
-jest.mock('@/components/UsageDocs', () => ({ children }: any) => children);
+jest.mock(
+  '@/components/UsageDocs',
+  () =>
+    ({ children }: any) =>
+      children,
+);
 jest.mock('@/utils/constant', () => ({ IS_ENT: false }));
 
 import { getProductDocumentHref, getProductDocumentLink } from './DocLink';

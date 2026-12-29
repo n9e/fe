@@ -20,15 +20,11 @@ describe('withFlashcatFrom', () => {
   it('appends from=n9e-user to flashcat.cloud and console links', () => {
     expect(withFlashcatFrom('https://flashcat.cloud')).toBe('https://flashcat.cloud/?from=n9e-user');
     expect(withFlashcatFrom('https://flashcat.cloud/product/flashduty/')).toBe('https://flashcat.cloud/product/flashduty/?from=n9e-user');
-    expect(withFlashcatFrom('https://console.flashcat.cloud/settings/source/alert/add/n9e')).toBe(
-      'https://console.flashcat.cloud/settings/source/alert/add/n9e?from=n9e-user',
-    );
+    expect(withFlashcatFrom('https://console.flashcat.cloud/settings/source/alert/add/n9e')).toBe('https://console.flashcat.cloud/settings/source/alert/add/n9e?from=n9e-user');
   });
 
   it('preserves existing query and hash', () => {
-    expect(withFlashcatFrom('https://flashcat.cloud/media/?type=夜莺监控&source=abc')).toBe(
-      'https://flashcat.cloud/media/?type=夜莺监控&source=abc&from=n9e-user',
-    );
+    expect(withFlashcatFrom('https://flashcat.cloud/media/?type=夜莺监控&source=abc')).toBe('https://flashcat.cloud/media/?type=夜莺监控&source=abc&from=n9e-user');
     expect(withFlashcatFrom('https://flashcat.cloud/docs/content/flashcat/log/xx/?onlyContent&theme=dark#2-时间宏')).toBe(
       'https://flashcat.cloud/docs/content/flashcat/log/xx/?onlyContent&theme=dark&from=n9e-user#2-时间宏',
     );
@@ -39,9 +35,7 @@ describe('withFlashcatFrom', () => {
 
   it('appends from=v9-n9e-user to n9e.io and legacy n9e.github.io links', () => {
     expect(withFlashcatFrom('https://n9e.io/')).toBe('https://n9e.io/?from=v9-n9e-user');
-    expect(withFlashcatFrom('https://n9e.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe(
-      'https://n9e.io/docs/security/sso?onlyContent&theme=dark&from=v9-n9e-user#cas',
-    );
+    expect(withFlashcatFrom('https://n9e.io/docs/security/sso?onlyContent&theme=dark#cas')).toBe('https://n9e.io/docs/security/sso?onlyContent&theme=dark&from=v9-n9e-user#cas');
     expect(withFlashcatFrom('https://n9e.github.io/')).toBe('https://n9e.github.io/?from=v9-n9e-user');
   });
 
