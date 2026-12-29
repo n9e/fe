@@ -312,6 +312,7 @@ export default function index(props: Props) {
         />
       ) : (
         <RawMain
+          isOpenSearch={isOpenSearch}
           histogramFilters={histogramFilters}
           tableSelector={{
             antd: logsAntdTableSelector,

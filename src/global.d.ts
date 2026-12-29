@@ -74,3 +74,8 @@ declare module 'plus:/parcels/DorisLogAnalysis' {
     logViewerExtraRender?: (row: Record<string, any>) => ReactNode;
   };
 }
+
+declare module 'plus:/parcels/LogAnalysis' {
+  import type { LogAnalysis } from '@/pages/logExplorer/logAnalysis';
+  export const useLogAnalysis: LogAnalysis;
+}
