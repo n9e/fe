@@ -69,8 +69,6 @@ const ja_JP = {
   prod: '監視タイプ',
   severity: 'レベル',
   notify_groups: 'アラート受信グループ',
-  tag_default: 'デフォルト',
-  tag_core: 'コア',
   tag_optional: 'オプション',
   tag_recommended: 'おすすめ',
   datasource_configs: 'データソース',

@@ -17,7 +17,6 @@
 import React, { useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import { Form, Card, Select, Col, Button, Row, message, Checkbox, Radio, Modal, Space, InputNumber, Input, Switch, Tag, Alert } from 'antd';
 import { PlusCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
-import { ListFilter } from 'lucide-react';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router';
@@ -112,7 +111,6 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
         title: t('filter_configs'),
         description: t('filter_configs_desc'),
         tag: 'core',
-        icon: <ListFilter size={14} />,
         helpDoc: {
           documentPath: DOC_URL,
         },
@@ -544,7 +542,7 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
+            className='mt-2'
             item={sectionMap.notify}
             index={sectionKeys.indexOf('notify')}
             summary={notifySummary}
@@ -675,7 +673,7 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
+            className='mt-2'
             item={sectionMap.basic}
             index={sectionKeys.indexOf('basic')}
             summary={basicSummary}

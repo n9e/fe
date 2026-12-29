@@ -70,8 +70,6 @@ const id_ID = {
   prod: 'Jenis pemantauan',
   severity: 'Tingkat keparahan',
   notify_groups: 'Grup penerima alert',
-  tag_default: 'Bawaan',
-  tag_core: 'Inti',
   tag_optional: 'Opsional',
   tag_recommended: 'Disarankan',
   datasource_configs: 'Sumber data',

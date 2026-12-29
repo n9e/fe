@@ -93,8 +93,6 @@ export default function GraphPreview({ form, fieldName, promqlFieldName = 'prom_
       >
         <Button
           size='small'
-          type='primary'
-          ghost
           onClick={() => {
             if (!visible) {
               const datasource_id = form.getFieldValue('datasource_value');

@@ -70,8 +70,6 @@ const pt_BR = {
   prod: 'Tipo de monitoramento',
   severity: 'Severidade',
   notify_groups: 'Grupos destinatários',
-  tag_default: 'Padrão',
-  tag_core: 'Essencial',
   tag_optional: 'Opcional',
   tag_recommended: 'Recomendado',
   datasource_configs: 'Fonte de dados',

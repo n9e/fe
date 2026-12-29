@@ -281,8 +281,6 @@ export default function index(props: IProps) {
                   <Space className='mb-2'>
                     <Button
                       size='small'
-                      type='primary'
-                      ghost
                       onClick={() => {
                         setPreviewModalVisible(true);
                       }}

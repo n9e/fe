@@ -153,8 +153,6 @@ export default function GraphPreview({
       >
         <Button
           size='small'
-          type='primary'
-          ghost
           onClick={() => {
             if (!visible) {
               setVisible(true);

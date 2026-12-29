@@ -154,8 +154,6 @@ export default function GraphPreview({ datasourceValue, query }) {
       >
         <Button
           size='small'
-          type='primary'
-          ghost
           onClick={() => {
             if (!visible) {
               fetchData();

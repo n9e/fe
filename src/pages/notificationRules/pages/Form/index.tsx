@@ -283,7 +283,7 @@ export default function FormCpt(props: Props) {
         </SectionCard>
 
         <SectionCard
-          className='mt-4'
+          className='mt-2'
           item={sections[1]}
           index={1}
           collapsed={sectionCollapsed.basic}

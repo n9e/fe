@@ -393,7 +393,7 @@ export default function FormNG(props: IProps) {
                       }}
                       className='flex items-center gap-1'
                       size='small'
-                      icon={<Sparkles size={12} className='text-error' />}
+                      icon={<Sparkles size={12} />}
                     >
                       {t('form_ng.collapse_core_only')}
                     </Button>

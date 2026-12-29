@@ -70,8 +70,6 @@ const es_ES = {
   prod: 'Tipo de monitorización',
   severity: 'Severidad',
   notify_groups: 'Grupos destinatarios',
-  tag_default: 'Predeterminado',
-  tag_core: 'Esencial',
   tag_optional: 'Opcional',
   tag_recommended: 'Recomendado',
   datasource_configs: 'Origen de datos',

@@ -143,8 +143,6 @@ export default function GraphPreview({ datasourceValue, disabled }: IProps) {
       >
         <Button
           size='small'
-          type='primary'
-          ghost
           onClick={() => {
             if (!visible) {
               fetchSeries();

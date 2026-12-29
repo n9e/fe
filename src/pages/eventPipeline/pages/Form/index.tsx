@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
 import { Form, Input, Card, Space, Row, Col, Select, Switch, Button, Alert } from 'antd';
 import { PlusOutlined, HolderOutlined } from '@ant-design/icons';
-import { ListFilter, Workflow as WorkflowIcon, FileText } from 'lucide-react';
 import { SortableContainer, SortableElement, SortableHandle } from 'react-sortable-hoc';
 import { useTranslation, Trans } from 'react-i18next';
 import { useMemoizedFn } from 'ahooks';
@@ -157,11 +156,10 @@ export default function index(props: Props) {
         title: t('form_section.filter.title'),
         description: t('form_section.filter.desc'),
         tag: 'core',
-        icon: <ListFilter size={14} />,
         helpDoc: { documentPath: DOC_URL },
       },
-      processor: { key: 'processor', title: t('form_section.processor.title'), description: t('form_section.processor.desc'), tag: 'core', icon: <WorkflowIcon size={14} /> },
-      basic: { key: 'basic', title: t('form_section.basic.title'), description: t('form_section.basic.desc'), tag: 'default', icon: <FileText size={14} /> },
+      processor: { key: 'processor', title: t('form_section.processor.title'), description: t('form_section.processor.desc'), tag: 'core' },
+      basic: { key: 'basic', title: t('form_section.basic.title'), description: t('form_section.basic.desc'), tag: 'default' },
     }),
     [i18n.language],
   );
@@ -295,7 +293,7 @@ export default function index(props: Props) {
         </SectionCard>
 
         <SectionCard
-          className='mt-4'
+          className='mt-2'
           item={sections.processor}
           index={sectionKeys.indexOf('processor')}
           summary={processorSummary}
@@ -341,7 +339,7 @@ export default function index(props: Props) {
         </SectionCard>
 
         <SectionCard
-          className='mt-4'
+          className='mt-2'
           item={sections.basic}
           index={sectionKeys.indexOf('basic')}
           summary={basicSummary}
