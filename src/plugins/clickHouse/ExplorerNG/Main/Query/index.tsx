@@ -8,6 +8,7 @@ import { useRequest, useGetState } from 'ahooks';
 import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS, DEFAULT_FLATTEN_DEPTH } from '@/pages/logExplorer/constants';
+import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
 import flatten from '@/pages/logExplorer/components/LogsViewer/utils/flatten';
@@ -137,6 +138,7 @@ export default function index(props: Props) {
 
   type HighlightMap = Record<string, string[]>;
 
+  const analysis = useLogAnalysis('ck', datasourceValue, refreshFlag);
   const service = () => {
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
     // 优先 form(视图恢复时 form 即时最新),其次 options,最后默认值
@@ -173,6 +175,7 @@ export default function index(props: Props) {
           },
         ],
       };
+      const bind = analysis.capture(reqData.query[0]);
       return getCKLogsQuery(reqData)
         .then((res) => {
           if (fixedRangeRef.current === false) {
@@ -196,6 +199,7 @@ export default function index(props: Props) {
               ___id___: _.uniqueId('log_id_'),
             };
           });
+          bind?.(newLogs);
           if (appendRef.current) {
             appendRef.current = false;
             const nextHighlights: HighlightMap[] = _.map(res.list, (item) => item[HIGHLIGHT_FIELD] || {});
@@ -346,6 +350,8 @@ export default function index(props: Props) {
     setExecuteLoading(loading || histogramLoading);
   }, [loading, histogramLoading]);
 
+  const ai = analysis.viewerProps({ logs: data?.list || [], loading, loaded: pageLoadMode === 'infiniteScroll', total: data?.total });
+
   return (
     <>
       {(!refreshFlag || (_.isEmpty(data?.list) && _.isEmpty(histogramData?.data))) && (
@@ -355,6 +361,7 @@ export default function index(props: Props) {
         <>
           {!_.isEmpty(data?.list) || !_.isEmpty(histogramData?.data) ? (
             <LogsViewer
+              {...ai}
               histogramFilters={<QueryBuilderFilters indexData={indexData} snapRangeRef={snapRangeRef} executeQuery={executeQuery} />}
               timeField={queryValues?.time_field}
               drilldownContext={{

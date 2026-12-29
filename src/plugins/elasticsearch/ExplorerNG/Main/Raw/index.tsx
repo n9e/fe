@@ -10,6 +10,7 @@ import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { useLogRefreshQuery, useLogLoadMore } from '@/pages/logExplorer/components/LogRefresh';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
+import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
 import useFieldConfig from '@/pages/logExplorer/components/RenderValue/useFieldConfig';
@@ -46,6 +47,7 @@ export function getFields(logs, DateField) {
 }
 
 interface Props {
+  isOpenSearch?: boolean;
   histogramFilters?: React.ReactNode;
   tableSelector: {
     antd: string;
@@ -154,6 +156,7 @@ export default function index(props: Props) {
 
   const queryFieldsRef = useRef<{ key: string; fields: Promise<Field[]> }>();
   const streamFieldRef = useRef(LOG_STREAM_ID_FIELD);
+  const analysis = useLogAnalysis(props.isOpenSearch ? 'opensearch' : 'elasticsearch', datasourceValue, refreshFlag);
   const service = async () => {
     const keepScroll = consumeKeepScroll();
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
@@ -232,6 +235,15 @@ export default function index(props: Props) {
       queryStrRef.current = requestBody;
 
       const queryStart = Date.now();
+      const bind = analysis.capture({
+        body: requestBody,
+        ...timeParams,
+        time_field: queryValues.date_field,
+        syntax: queryValues.syntax,
+        expression: queryValues.query,
+        filters: queryValues.filters,
+        index_pattern: queryValues.index_pattern,
+      });
       return getLogsQuery(datasourceValue, requestBody, requestId)
         .then((res) => {
           if (fixedRangeRef.current === false) {
@@ -248,6 +260,7 @@ export default function index(props: Props) {
             };
           });
           const nextHighlights = _.map(res.list, (item) => item.highlight || {});
+          bind?.(newData);
           if (appendRef.current) {
             appendRef.current = false;
             const mergedList = _.concat(data?.list || [], newData);
@@ -488,6 +501,8 @@ export default function index(props: Props) {
     },
   );
 
+  const ai = analysis.viewerProps({ logs: data?.list || [], loading, loaded: pageLoadMode === 'infiniteScroll', total: data?.total });
+
   return (
     <>
       {(!refreshFlag || (_.isEmpty(data?.list) && _.isEmpty(histogramData?.data))) && histogramFilters}
@@ -506,6 +521,7 @@ export default function index(props: Props) {
         <>
           {!_.isEmpty(data?.list) || !_.isEmpty(histogramData?.data) ? (
             <LogsViewer
+              {...ai}
               histogramFilters={histogramFilters}
               // state context
               fieldConfig={currentFieldConfig}
@@ -517,7 +533,16 @@ export default function index(props: Props) {
               raw_key='__n9e_raw_n9e__'
               logViewerFilterFields={withoutLogOrderFields}
               logViewerRenderCustomTagsArea={(log) => <LogOrderMeta log={log} />}
-              logViewerExtraRender={IS_PLUS ? (log) => renderOrderContext(log?.__n9e_raw_n9e__, 'button') : undefined}
+              logViewerExtraRender={
+                IS_PLUS
+                  ? (log) => (
+                      <Space>
+                        {ai.logViewerExtraRender?.(log)}
+                        {renderOrderContext(log?.__n9e_raw_n9e__, 'button')}
+                      </Space>
+                    )
+                  : undefined
+              }
               rowPrefixRender={IS_PLUS ? (row) => renderOrderContext(row?.__n9e_raw_n9e__, 'icon') : undefined}
               showExistsAction
               timeField={queryValues?.date_field}
