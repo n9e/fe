@@ -1,9 +1,15 @@
 import _ from 'lodash';
 import moment from 'moment';
-import queryString from 'query-string';
+import queryString, { ParsedQuery } from 'query-string';
 
 import { DatasourceCateEnum } from '@/utils/constant';
 import { isMathString, IRawTimeRange } from '@/components/TimeRangePicker';
+
+import type { OptionsType } from '../components/LogsViewer/types';
+
+function isLogMode(value: unknown): value is OptionsType['logMode'] {
+  return value === 'origin' || value === 'table' || value === 'clustering';
+}
 
 /**
  * 从 URL query 中获取 filter
@@ -12,9 +18,9 @@ import { isMathString, IRawTimeRange } from '@/components/TimeRangePicker';
  * 合并后的 filter 为 AND 关系（2026-07-07 起废弃）
  */
 
-function parseFiltersFromSearchParams(params: { [index: string]: string | null }): any[] {
+function parseFiltersFromSearchParams(params: ParsedQuery): any[] {
   try {
-    if (params?.filters) {
+    if (typeof params.filters === 'string' && params.filters) {
       const parsedFilters = JSON.parse(params.filters);
       if (Array.isArray(parsedFilters)) {
         return parsedFilters;
@@ -37,7 +43,7 @@ function stringifyFiltersForSearchParams(filters: unknown): string {
   return '';
 }
 
-const getESFilterByQuery = (query: { [index: string]: string | null }) => {
+const getESFilterByQuery = (query: ParsedQuery) => {
   if (query?.query) {
     return query?.query;
     // @deprecated 2024-11-26 未来会废弃，后面标准化为 query
@@ -78,31 +84,41 @@ const getESFilterByQuery = (query: { [index: string]: string | null }) => {
   }
 };
 
-export default function getFormValuesBySearchParams(params: { [index: string]: string | null }) {
-  const data_source_name = _.get(params, 'data_source_name');
-  const data_source_id = _.get(params, 'data_source_id');
+export function parseDatasourceId(value: unknown) {
+  const id = typeof value === 'string' ? Number(value) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
+export default function getFormValuesBySearchParams(params: ParsedQuery) {
+  const { data_source_name, data_source_id } = params;
+  const datasourceValue = parseDatasourceId(data_source_id);
   const query = _.get(params, 'query') || undefined;
 
-  if (data_source_name && data_source_id) {
+  if (typeof data_source_name === 'string' && data_source_name && datasourceValue !== undefined) {
     const formValues: {
       datasourceCate: string;
       datasourceValue: number;
     } = {
       datasourceCate: data_source_name,
-      datasourceValue: _.toNumber(data_source_id),
+      datasourceValue,
     };
     const range_start = _.get(params, 'start');
     const range_end = _.get(params, 'end');
     const range =
-      range_start && range_end
+      typeof range_start === 'string' && range_start && typeof range_end === 'string' && range_end
         ? { start: !isMathString(range_start) ? moment(Number(range_start)) : range_start, end: !isMathString(range_end) ? moment(Number(range_end)) : range_end }
         : undefined;
 
-    let organizeFields: string[] = [];
-    const rawOrganizeFields = params?.organize_fields;
-    if (rawOrganizeFields) {
-      organizeFields = Array.isArray(rawOrganizeFields) ? rawOrganizeFields : [rawOrganizeFields];
-    }
+    const fields = params.organize_fields;
+    const logMode = isLogMode(params.log_mode) ? params.log_mode : undefined;
+    // 旧链接和空结果都不带展示参数。只有明确传入格式或选列时才恢复展示设置。
+    const display =
+      logMode || fields !== undefined
+        ? {
+            ...(logMode && { logMode }),
+            organizeFields: (Array.isArray(fields) ? fields : [fields]).filter((field): field is string => typeof field === 'string' && field.length > 0),
+          }
+        : undefined;
 
     if (data_source_name === DatasourceCateEnum.doris) {
       const navMode = _.get(params, 'navMode');
@@ -133,7 +149,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
           query,
           ...(query_builder_filter.length > 0 ? { query_builder_filter } : {}),
           sql,
-          organizeFields,
+          ...display,
           keys: {
             labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
             valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -168,7 +184,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
           query,
           ...(query_builder_filter.length > 0 ? { query_builder_filter } : {}),
           sql,
-          organizeFields,
+          ...display,
           keys: {
             labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
             valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -197,7 +213,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             logstore,
             query,
             power_sql,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -208,7 +224,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
         };
       }
     }
-    if (data_source_name === DatasourceCateEnum.elasticsearch) {
+    if (data_source_name === DatasourceCateEnum.elasticsearch || data_source_name === DatasourceCateEnum.opensearch) {
       // @deprecated 2024-11-26 标准参数名为 index 同时兼容 index_name
       const index = _.get(params, 'index') || _.get(params, 'index_name');
       const index_pattern = _.get(params, 'index_pattern');
@@ -237,7 +253,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             filters,
             sql,
             sqlVizType,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -258,7 +274,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             filters,
             sql,
             sqlVizType,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -276,6 +292,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
           range,
           mode,
           query,
+          ...display,
           limit: limit ? _.toNumber(limit) : undefined,
         },
       };
@@ -298,7 +315,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             group_id,
             stream_id,
             query,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -326,7 +343,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             logNamespace,
             logSource,
             query,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -344,7 +361,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
           range,
           index: index || undefined,
           query,
-          organizeFields,
+          ...display,
           ...(params.mode === 'metric' ? { mode: 'metric' } : {}),
           ...(params.submode === 'timeSeries' ? { submode: 'timeSeries' } : {}),
           ...(params.stat_filter != null ? { statistic: { filter: params.stat_filter, ratio: params.stat_ratio === 'true' } } : {}),
@@ -369,7 +386,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             project,
             topic,
             query,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -399,7 +416,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
             logstore,
             logstream,
             query,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -422,13 +439,14 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
         return {
           ...formValues,
           query: {
+            range,
             region,
             log_group_names: Array.isArray(log_group_names) ? log_group_names : [log_group_names],
             stackByField,
             query_language,
             vizType,
             query,
-            organizeFields,
+            ...display,
             keys: {
               labelKey: Array.isArray(labelKey) ? labelKey : [labelKey],
               valueKey: Array.isArray(valueKey) ? valueKey : [valueKey],
@@ -456,7 +474,14 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
   const query: any = {
     data_source_name,
     data_source_id,
+    log_mode: isLogMode(formValues.query?.logMode) ? formValues.query.logMode : undefined,
   };
+  const fields = formValues.query?.organizeFields;
+  if (Array.isArray(fields)) {
+    // SQL 等表格没有 log_mode，用显式空值区分「全部字段」与未分享展示设置。
+    if (fields.length) query.organize_fields = fields;
+    else if (!query.log_mode) query.organize_fields = '';
+  }
   const range = formValues.query?.range as IRawTimeRange;
   if (moment.isMoment(range?.start) && moment.isMoment(range?.end)) {
     query.start = range.start.valueOf();
@@ -482,9 +507,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.sql = formValues.query?.sql;
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.ck) {
@@ -503,9 +525,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.sql = formValues.query?.sql;
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.aliyunSLS) {
@@ -519,12 +538,9 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
     query.timeFormat = formValues.query?.keys?.timeFormat;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
-  if (data_source_name === DatasourceCateEnum.elasticsearch) {
+  if (data_source_name === DatasourceCateEnum.elasticsearch || data_source_name === DatasourceCateEnum.opensearch) {
     query.mode = formValues.query?.mode;
     query.index = formValues.query?.index;
     query.index_pattern = formValues.query?.index_pattern;
@@ -537,9 +553,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.sqlVizType = formValues.query?.sqlVizType;
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.victorialogs || data_source_name === DatasourceCateEnum.loki) {
@@ -557,9 +570,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.tencentCLS) {
@@ -571,15 +581,11 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.guance) {
     query.index = formValues.query?.index;
     query.query = formValues.query?.query;
-    query.organize_fields = formValues.query?.organizeFields;
     query.mode = formValues.query?.mode;
     query.submode = formValues.query?.submode;
     query.stat_filter = formValues.query?.statistic?.filter;
@@ -595,9 +601,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.bceBLS) {
@@ -610,9 +613,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   if (data_source_name === DatasourceCateEnum.cloudwatchLogs) {
@@ -625,9 +625,6 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     query.labelKey = formValues.query?.keys?.labelKey;
     query.valueKey = formValues.query?.keys?.valueKey;
     query.timeKey = formValues.query?.keys?.timeKey;
-    if (formValues.query?.organizeFields && Array.isArray(formValues.query?.organizeFields) && formValues.query?.organizeFields.length > 0) {
-      query.organize_fields = formValues.query?.organizeFields;
-    }
     return queryString.stringify(query);
   }
   return '';

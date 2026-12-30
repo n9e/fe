@@ -21,7 +21,6 @@ jest.mock('@/utils/request', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@/utils/constant', () => ({ IS_ENT: false, IS_PLUS: true, DatasourceCateEnum: { doris: 'doris' } }));
 jest.mock('@/components/AdvancedWrap/utils', () => ({ allCates: [{ value: 'doris' }] }));
 jest.mock('@/components/TimeRangePicker', () => ({ isMathString: (value: unknown) => typeof value === 'string' && value.startsWith('now'), parseRange: () => ({}) }));
-jest.mock('./utils/getFormValuesBySearchParams', () => ({ __esModule: true, default: () => undefined }));
 jest.mock('./utils/datasourceAvailability', () => ({ isLogExplorerDatasourceCateSupported: () => true }));
 jest.mock('@/components/pageLayout', () => ({ __esModule: true, default: ({ children }: any) => <div>{children}</div> }));
 jest.mock('./Header', () => () => null);
@@ -32,11 +31,22 @@ jest.mock('./Explorer', () => ({
     <div>
       <span data-testid={`view-${tabKey}`}>{control.selectedViewId ?? 'none'}</span>
       <span data-testid={`query-${tabKey}`}>{control.defaultFormValues?.query?.query}</span>
+      <span data-testid='datasource'>{control.defaultFormValues?.datasourceValue}</span>
       <button onClick={() => control.setSelectedViewId(17)}>{`select-${tabKey}`}</button>
       <button onClick={() => control.setDefaultFormValues({ datasourceCate: 'doris', datasourceValue: 1, query: { query: 'edited-condition' } })}>{`query-${tabKey}`}</button>
     </div>
   ),
 }));
+
+it.each(['abc', '0', '-1', '1.5', '9007199254740992'])('falls back to the default datasource for invalid URL ID %s', (id) => {
+  localStorage.clear();
+  render(
+    <MemoryRouter initialEntries={[`/log/explorer?data_source_name=doris&data_source_id=${id}&log_mode=table`]}>
+      <LogExplorer />
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId('datasource').textContent).toBe('1');
+});
 
 it('persists view IDs per tab, keeps them on query updates, and restores after remount', async () => {
   const items = ['a', 'b'].map((key) => ({

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, createContext, useContext, useMemo, useCallback } from 'react';
-import { Spin, Space, Radio } from 'antd';
+import { Form, Spin, Space, Radio } from 'antd';
 import { Pin, ChartNoAxesColumn } from 'lucide-react';
 import _ from 'lodash';
 import moment, { Moment } from 'moment';
@@ -223,6 +223,23 @@ export default function LogsViewer(props: Props) {
   const updateOptions = (newOptions: any, reload?: boolean) => {
     onOptionsChange?.(newOptions, reload);
   };
+
+  const form = Form.useFormInstance();
+  const hasRows = logs.length > 0;
+  React.useLayoutEffect(() => {
+    if (!form || showLogMode || !setOrganizeFields) return;
+    const pending = form.getFieldValue('initialTableFields');
+    if (!pending) return;
+    form.setFieldsValue({ initialTableFields: undefined });
+    if (pending.refreshFlag === form.getFieldValue('refreshFlag')) setOrganizeFields(pending.fields);
+  }, [form, showLogMode, setOrganizeFields]);
+
+  // 分享值单独放在 Form 中，不注册 Form.Item，避免进入查询参数和页签快照。
+  React.useLayoutEffect(() => {
+    if (!form || !hasRows) return;
+    form.setFields([{ name: 'logDisplay', value: { logMode: showLogMode ? logMode : undefined, organizeFields } }]);
+    return () => form.setFields([{ name: 'logDisplay', value: undefined }]);
+  }, [form, hasRows, showLogMode, logMode, organizeFields]);
 
   const originSettingsRef = React.useRef<{
     setOrganizeFieldsModalVisible: (newVisible: boolean) => void;

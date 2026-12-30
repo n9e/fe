@@ -54,6 +54,10 @@ declare module 'plus:/pages/LogExploreLinkSetting/components/DrilldownBtn' {
   export default DrilldownBtn;
 }
 
+declare module 'plus:/parcels/LogExplorer/displayCache' {
+  export default function getPlusDisplayCache(cate: string): import('@/pages/logExplorer/utils/restoreShareDisplay').DisplayCache | undefined;
+}
+
 declare module 'plus:/parcels/DorisLogAnalysis' {
   import type { ReactNode } from 'react';
 
