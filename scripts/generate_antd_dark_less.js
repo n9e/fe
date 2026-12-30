@@ -73,7 +73,7 @@ function saveLess(filePath, filename, callback) {
         'table-font-size': '12px',
         'table-font-size-md': '14px',
         'table-font-size-sm': '@table-font-size',
-        'table-header-cell-split-color': 'var(--fc-border-color)',
+        'table-header-cell-split-color': 'transparent',
         'table-header-sort-active-bg': 'rgb(var(--fc-fill-5-rgb) / 0.4)',
         'table-fixed-header-sort-active-bg': 'var(--fc-fill-3)',
         'border-radius-base': '8px',

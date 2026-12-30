@@ -178,6 +178,8 @@ export default defineConfig(({ mode }) => {
             'font-family': getFontFamilyByEnv(env.VITE_IS_ENT === 'true'),
             'text-color': '#333333',
             'success-color': '#30A46C',
+            'success-color-deprecated-bg': '#E6F6EB',
+            'success-color-deprecated-border': '#ADDDC0',
             'error-color': '#E5484D',
             'warning-color': '#F76B15',
             // 'table-row-hover-bg': '#EAE8F2',

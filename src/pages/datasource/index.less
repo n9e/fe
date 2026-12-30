@@ -45,9 +45,13 @@
   width: 100%;
   min-width: 0;
   max-width: 768px;
-  margin: 0 auto;
   flex-direction: column;
   gap: 16px;
+
+  // Outranks the `.theme-dark .ant-form` margin reset.
+  &.ant-form-vertical {
+    margin: 0 auto;
+  }
 
   .datasource-section {
     min-width: 0;
