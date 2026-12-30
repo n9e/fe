@@ -193,9 +193,7 @@ export default function Content() {
   if (pageError && !fallingBackToAiChat) {
     return (
       <div className='content'>
-        <React.Suspense fallback={null}>
-          <PageError error={pageError} />
-        </React.Suspense>
+        <React.Suspense fallback={null}>{pageError.status === 403 ? <Page403 error={pageError} /> : <PageError error={pageError} />}</React.Suspense>
       </div>
     );
   }
