@@ -9,7 +9,8 @@
     "paths": {
       "@/store/eventWallInterface": ["src/Packages/EventWall/interface/index.ts"],
       "@/*": ["src/*"],
-      "plus:/*": ["src/plus/*"]
+      "plus:/*": ["src/plus/*"],
+      "class-variance-authority/types": ["node_modules/class-variance-authority/dist/types"]
     },
     "skipLibCheck": true,
     "esModuleInterop": false,

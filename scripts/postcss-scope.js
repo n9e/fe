@@ -30,7 +30,8 @@ module.exports = () => ({
 
     root.walkRules((rule) => {
       if (rule.parent.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
-      rule.selectors = [...new Set(rule.selectors.map(scopeSelector))];
+      // Tailwind emits `[data-x=0]` for numeric variants, which strict CSS parsers reject.
+      rule.selectors = [...new Set(rule.selectors.map((selector) => scopeSelector(selector.replace(/\[([\w-]+)=(\d[\w.-]*)\]/g, '[$1="$2"]'))))];
     });
   },
 });
