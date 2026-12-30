@@ -22,6 +22,7 @@ jest.mock('@/App', () => {
 // @/utils/constant 顶层使用 import.meta.env，jest CJS 环境无法解析，按仓库既有约定 mock
 jest.mock('@/utils/constant', () => ({
   N9E_PATHNAME: 'n9e',
+  DatasourceCateEnum: { prometheus: 'prometheus' },
 }));
 
 jest.mock('./service', () => ({
@@ -35,12 +36,8 @@ jest.mock('./queryStep', () => ({
 jest.mock('@/components/TimeRangePicker/utils', () => ({
   parseRange: (range: { start: unknown; end: unknown }) => range,
 }));
-jest.mock('@/pages/dashboard/Variables/utils/replaceTemplateVariables', () => ({
-  __esModule: true,
-  default: (value: string) => value,
-  getBuiltInVariables: () => [],
-  replaceDatasourceVariables: (value: number | string) => value,
-}));
+jest.mock('@/components/TimeRangePicker', () => jest.requireMock('@/components/TimeRangePicker/utils'));
+jest.mock('@/pages/dashboard/utils', () => ({ getDefaultStepByTime: () => 30 }));
 
 const fetchDashboardQueryMock = fetchDashboardQuery as unknown as jest.Mock;
 const { setGlobalState } = dashboardTestRuntimeStore;
@@ -611,14 +608,30 @@ describe('dashboard useQuery', () => {
   });
 });
 
-test('reports missing datasource and query variables and recovers when they become available', async () => {
+test('preserves PromQL captures and unknown references while interpolating variables and legacy suffixes', async () => {
   jest.useFakeTimers();
   try {
-    const props = {
-      ...baseProps,
-      datasourceValue: '$source',
-      targets: [createMockTarget({ datasource: { cate: 'prometheus', id: '$source' }, expr: 'up{job="$job", instance="${instance}"}' })],
-    };
+    fetchDashboardQueryMock.mockResolvedValue(createMockQueryResponse());
+    setGlobalState('variablesWithOptions', [{ ...variable('prod'), name: 'cluster' }]);
+    const expr = 'label_replace(up{cluster="$cluster",job="$job",instance="${instance}",region="$cluster_region"}, "exported_instance", "$2$1", "pod", "((game|gate).*)")';
+    const { result } = renderUseQuery({ targets: [createMockTarget({ expr })] });
+    await act(async () => {
+      jest.advanceTimersByTime(600);
+      await flushPromises();
+    });
+    expect(fetchDashboardQueryMock).toHaveBeenCalledTimes(1);
+    expect(fetchDashboardQueryMock.mock.calls[0][0].queries).toMatchObject([{ query: { expr: expr.replace(/\$cluster/g, 'prod') } }]);
+    expect(result.current.error).toBe('');
+    expect(result.current.series).toHaveLength(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('reports invalid query references and recovers when corrected', async () => {
+  jest.useFakeTimers();
+  try {
+    const props = { ...baseProps, targets: [createMockTarget({ refId: '1A' })] };
     const { result, rerender } = renderUseQuery(props);
     await act(async () => {
       jest.advanceTimersByTime(600);
@@ -628,14 +641,14 @@ test('reports missing datasource and query variables and recovers when they beco
     expect(result.current).toMatchObject({
       loaded: true,
       loading: false,
-      error: 'Query A references missing variable(s): source, job, instance',
+      error: 'Invalid RefID: 1A',
       requestReference: {
         request: {
           url: '/api/n9e/v2/query-batch',
           method: 'POST',
           data: expect.objectContaining({
             status: 'not_sent',
-            panel_datasource: { cate: 'prometheus', id: '$source' },
+            panel_datasource: { cate: 'prometheus', id: 1 },
             targets: props.targets,
           }),
         },
@@ -643,13 +656,7 @@ test('reports missing datasource and query variables and recovers when they beco
     });
 
     fetchDashboardQueryMock.mockResolvedValue(createMockQueryResponse());
-    await act(async () => {
-      setGlobalState('variablesWithOptions', [
-        { ...variable('api'), name: 'job' },
-        { ...variable('localhost'), name: 'instance' },
-      ]);
-    });
-    rerender({ ...props, targets: [createMockTarget({ expr: props.targets[0].expr })] });
+    rerender({ ...props, targets: [createMockTarget()] });
     await act(async () => {
       jest.advanceTimersByTime(600);
       await flushPromises();

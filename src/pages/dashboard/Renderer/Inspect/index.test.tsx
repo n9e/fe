@@ -21,7 +21,7 @@ const values = {
 };
 
 test('shows a client-side query error when there is no request snapshot', () => {
-  const error = 'Query A references missing variable(s): instance';
+  const error = 'Invalid RefID: 1A';
 
   render(
     <Inspect
