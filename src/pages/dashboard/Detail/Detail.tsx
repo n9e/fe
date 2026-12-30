@@ -63,6 +63,16 @@ import {
   isFullscreenExitDisabled,
 } from './utils';
 import dashboardMigrator from './utils/dashboardMigrator';
+import {
+  buildDashboardDetailIframeSrc,
+  DashboardIframeSyncContext,
+  formatTimeRangeBound,
+  getIframeRelevantSearchSignature,
+  parseIframeTimeRangeFromSearch,
+  parseOuterTimeRangeFromSearch,
+  replaceIframeDetailTimeSearch,
+  useDashboardIframeUrlSync,
+} from './utils/iframeViewUrlSync';
 import { resolveSharedPanelDatasource } from './utils/resolveSharedPanelDatasource';
 import { getEmbeddedVariables } from './utils/embeddedVariables';
 import adjustInitialValues from '../Renderer/utils/adjustInitialValues';
@@ -206,9 +216,47 @@ function DetailContent(props: IProps) {
   const [range, setRange] = useState<IRawTimeRange>(
     props.range ?? getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
   );
+  const [iframeDrivenState, setIframeDrivenState] = useState<{
+    id?: string;
+    range: IRawTimeRange;
+    search: string;
+    reloadKey: number;
+  }>({
+    id,
+    range,
+    search: location.search,
+    reloadKey: 0,
+  });
+  const latestIframeLiveRef = useRef<{ id?: string; range: IRawTimeRange; search: string }>({
+    id,
+    range,
+    search: location.search,
+  });
+  if (latestIframeLiveRef.current.id !== id) {
+    latestIframeLiveRef.current = {
+      id,
+      range,
+      search: location.search,
+    };
+  }
   useEffect(() => {
-    if (props.range) setRange(props.range);
-  }, [props.range]);
+    if (props.range) {
+      const nextRange = props.range;
+      const nextSearch = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : location.search;
+      latestIframeLiveRef.current = {
+        id,
+        range: nextRange,
+        search: nextSearch,
+      };
+      setRange(nextRange);
+      setIframeDrivenState((prev) => ({
+        id,
+        range: nextRange,
+        search: prev.id === id ? prev.search : location.search,
+        reloadKey: prev.reloadKey,
+      }));
+    }
+  }, [props.range, id, location.search]);
   useEffect(() => {
     props.onRangeChange?.(range);
   }, [range, props.onRangeChange]);
@@ -229,6 +277,230 @@ function DetailContent(props: IProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const editModalVariablecontainerRef = useRef<HTMLDivElement>(null);
+  const initialRouteSearchRef = useRef<{ id?: string; search: string }>({ id, search: location.search });
+  if (initialRouteSearchRef.current.id !== id) {
+    initialRouteSearchRef.current = { id, search: location.search };
+  }
+  const internalSyncedSearchRef = useRef<{ id?: string; search: string }>({ id, search: location.search });
+  const outerRangeModifiedRef = useRef<{ id?: string; modified: boolean }>({ id, modified: false });
+  if (outerRangeModifiedRef.current.id !== id) {
+    outerRangeModifiedRef.current = { id, modified: false };
+  }
+  const nativeVariableNames = React.useMemo(() => {
+    if (dashboard.configs?.mode === 'iframe') {
+      return undefined;
+    }
+    const names = new Set<string>();
+    for (const item of dashboard.configs?.var ?? []) {
+      if (item?.name) {
+        names.add(item.name);
+      }
+    }
+    for (const item of variablesWithOptions ?? []) {
+      if (item?.name) {
+        names.add(item.name);
+      }
+    }
+    return names;
+  }, [dashboard.configs?.mode, dashboard.configs?.var, variablesWithOptions]);
+  const isDetailIframeSyncEnabled = !embedded && !isPreview && !isBuiltin;
+  const resolvedIframeDrivenRange = iframeDrivenState.id === id ? iframeDrivenState.range : range;
+  const resolvedIframeDrivenSearch = iframeDrivenState.id === id ? iframeDrivenState.search : initialRouteSearchRef.current.search;
+  const iframeReloadKey = iframeDrivenState.reloadKey;
+  const getLatestLiveSnapshot = useCallback(
+    () => ({
+      range: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : resolvedIframeDrivenRange,
+      search: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : resolvedIframeDrivenSearch,
+    }),
+    [id, resolvedIframeDrivenRange, resolvedIframeDrivenSearch],
+  );
+  const wholePageDrivenSnapshotRef = useRef({
+    id,
+    darkMode,
+    intervalSeconds,
+    drivenState: iframeDrivenState,
+    range: resolvedIframeDrivenRange,
+    search: resolvedIframeDrivenSearch,
+  });
+  if (wholePageDrivenSnapshotRef.current.id !== id || wholePageDrivenSnapshotRef.current.drivenState !== iframeDrivenState) {
+    wholePageDrivenSnapshotRef.current = {
+      id,
+      darkMode,
+      intervalSeconds,
+      drivenState: iframeDrivenState,
+      range: resolvedIframeDrivenRange,
+      search: resolvedIframeDrivenSearch,
+    };
+  } else if (wholePageDrivenSnapshotRef.current.darkMode !== darkMode || wholePageDrivenSnapshotRef.current.intervalSeconds !== intervalSeconds) {
+    wholePageDrivenSnapshotRef.current = {
+      id,
+      darkMode,
+      intervalSeconds,
+      drivenState: iframeDrivenState,
+      range: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : resolvedIframeDrivenRange,
+      search: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : resolvedIframeDrivenSearch,
+    };
+  }
+  const iframeSyncContextValue = React.useMemo(
+    () =>
+      isDetailIframeSyncEnabled
+        ? {
+            drivenRouteSearch: resolvedIframeDrivenSearch,
+            iframeDrivenRange: resolvedIframeDrivenRange,
+            iframeReloadKey,
+            getLatestLiveSnapshot,
+          }
+        : undefined,
+    [isDetailIframeSyncEnabled, resolvedIframeDrivenSearch, resolvedIframeDrivenRange, iframeReloadKey, getLatestLiveSnapshot],
+  );
+  useDashboardIframeUrlSync({
+    enabled: isDetailIframeSyncEnabled,
+    isWholePageIframe: dashboard.configs?.mode === 'iframe',
+    protectedKeys: nativeVariableNames,
+    containerRef,
+    history,
+    onOuterSearchReplace: (nextSearch) => {
+      internalSyncedSearchRef.current = { id, search: nextSearch };
+      latestIframeLiveRef.current = {
+        id,
+        range: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : range,
+        search: nextSearch,
+      };
+    },
+    onInnerTimeRangeChange: (innerRange) => {
+      latestIframeLiveRef.current = {
+        id,
+        range: innerRange,
+        search: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : history.location.search,
+      };
+      setRange((prev) =>
+        formatTimeRangeBound(prev.start) === formatTimeRangeBound(innerRange.start) && formatTimeRangeBound(prev.end) === formatTimeRangeBound(innerRange.end) ? prev : innerRange,
+      );
+    },
+  });
+  const applyOuterDrivenRangeChange = (nextRange: IRawTimeRange) => {
+    let latestSearch = history.location.search;
+    if (isDetailIframeSyncEnabled) {
+      latestSearch = replaceIframeDetailTimeSearch(history.location.search, nextRange, {
+        protectedKeys: nativeVariableNames,
+      });
+      internalSyncedSearchRef.current = { id, search: latestSearch };
+      const normalizedCurrentSearch = history.location.search === '?' ? '' : history.location.search;
+      if (latestSearch !== normalizedCurrentSearch) {
+        history.replace({
+          pathname: history.location.pathname,
+          search: latestSearch,
+          hash: history.location.hash,
+        });
+      }
+    } else {
+      internalSyncedSearchRef.current = { id, search: latestSearch };
+    }
+    const prevLiveRange = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : range;
+    const prevLiveSearch = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : latestSearch;
+    latestIframeLiveRef.current = { id, range: nextRange, search: latestSearch };
+    outerRangeModifiedRef.current = { id, modified: true };
+    setIframeDrivenState((prev) => {
+      const prevDrivenRange = prev.id === id ? prev.range : range;
+      const prevDrivenSearch = prev.id === id ? prev.search : initialRouteSearchRef.current.search;
+      const matchesPrevDriven =
+        formatTimeRangeBound(prevDrivenRange.start) === formatTimeRangeBound(nextRange.start) &&
+        formatTimeRangeBound(prevDrivenRange.end) === formatTimeRangeBound(nextRange.end) &&
+        prevDrivenSearch === latestSearch;
+      const matchesPrevLive =
+        formatTimeRangeBound(prevLiveRange.start) === formatTimeRangeBound(nextRange.start) &&
+        formatTimeRangeBound(prevLiveRange.end) === formatTimeRangeBound(nextRange.end) &&
+        prevLiveSearch === latestSearch;
+      const shouldBumpReloadKey = isDetailIframeSyncEnabled && (matchesPrevDriven || matchesPrevLive);
+      return {
+        id,
+        range: nextRange,
+        search: latestSearch,
+        reloadKey: shouldBumpReloadKey ? prev.reloadKey + 1 : prev.reloadKey,
+      };
+    });
+    setRange(nextRange);
+  };
+  useEffect(() => {
+    if (!isDetailIframeSyncEnabled || props.range) {
+      return;
+    }
+    const prevSynced = internalSyncedSearchRef.current;
+    const idChanged = prevSynced.id !== id;
+    if (!idChanged && prevSynced.search === location.search) {
+      return;
+    }
+    const isCurrentDashboardLoaded = dashboard.id !== undefined && (String(dashboard.id) === String(id) || dashboard.ident === id);
+    const activeProtectedKeys = isCurrentDashboardLoaded ? nativeVariableNames : undefined;
+    const prevRelevantSignature = getIframeRelevantSearchSignature(prevSynced.search, { protectedKeys: activeProtectedKeys });
+    const nextRelevantSignature = getIframeRelevantSearchSignature(location.search, { protectedKeys: activeProtectedKeys });
+    internalSyncedSearchRef.current = { id, search: location.search };
+    if (!idChanged && prevRelevantSignature === nextRelevantSignature) {
+      latestIframeLiveRef.current = {
+        id,
+        range: latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : range,
+        search: location.search,
+      };
+      return;
+    }
+
+    const urlParams = new URLSearchParams(location.search);
+    const hasOuterTime = urlParams.has('__from') || urlParams.has('__to');
+    const canFallbackLegacyFromTo =
+      !hasOuterTime && isCurrentDashboardLoaded && (dashboard.configs?.mode === 'iframe' || (!activeProtectedKeys?.has('from') && !activeProtectedKeys?.has('to')));
+    const parsedUrlRange = parseOuterTimeRangeFromSearch(location.search) ?? (canFallbackLegacyFromTo ? parseIframeTimeRangeFromSearch(location.search) : undefined);
+    const nextRange =
+      parsedUrlRange ??
+      (idChanged
+        ? getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded)
+        : undefined);
+
+    const prevLiveRange = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : range;
+    const prevLiveSearch = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.search : location.search;
+    const fallbackLiveRange = latestIframeLiveRef.current.id === id ? latestIframeLiveRef.current.range : range;
+    latestIframeLiveRef.current = {
+      id,
+      range: nextRange ?? fallbackLiveRange,
+      search: location.search,
+    };
+    outerRangeModifiedRef.current = { id, modified: false };
+    if (nextRange) {
+      setRange((prev) =>
+        formatTimeRangeBound(prev.start) === formatTimeRangeBound(nextRange.start) && formatTimeRangeBound(prev.end) === formatTimeRangeBound(nextRange.end) ? prev : nextRange,
+      );
+    }
+    setIframeDrivenState((prev) => {
+      const targetRange = nextRange ?? fallbackLiveRange;
+      const matchesPrevDriven =
+        prev.id === id &&
+        formatTimeRangeBound(prev.range.start) === formatTimeRangeBound(targetRange.start) &&
+        formatTimeRangeBound(prev.range.end) === formatTimeRangeBound(targetRange.end) &&
+        prev.search === location.search;
+      const matchesPrevLive =
+        prev.id === id &&
+        formatTimeRangeBound(prevLiveRange.start) === formatTimeRangeBound(targetRange.start) &&
+        formatTimeRangeBound(prevLiveRange.end) === formatTimeRangeBound(targetRange.end) &&
+        prevLiveSearch === location.search;
+      const shouldBumpReloadKey = matchesPrevDriven || matchesPrevLive;
+      return {
+        id,
+        range: targetRange,
+        search: location.search,
+        reloadKey: shouldBumpReloadKey ? prev.reloadKey + 1 : prev.reloadKey,
+      };
+    });
+  }, [
+    isDetailIframeSyncEnabled,
+    props.range,
+    id,
+    location.search,
+    dashboard.id,
+    dashboard.ident,
+    dashboard.configs?.mode,
+    nativeVariableNames,
+    dashboardDefaultRangeIndex,
+    embedded,
+  ]);
   const updateAtRef = useRef<number>();
   const configRevisionRef = useRef(0);
   const routerPromptRef = useRef<RouterPromptHandle>(null);
@@ -276,6 +548,29 @@ function DetailContent(props: IProps) {
           configs,
         };
         setDashboard(newDashboard);
+        if (!embedded && !isPreview && !isBuiltin && !outerRangeModifiedRef.current.modified && !props.range) {
+          const initialParams = new URLSearchParams(initialRouteSearchRef.current.search);
+          const configVarNames = new Set((configs?.var ?? []).map((item: IVariable) => item?.name).filter(Boolean));
+          const allowFallbackFromTo =
+            !initialParams.has('__from') && !initialParams.has('__to') && (configs?.mode === 'iframe' || (!configVarNames.has('from') && !configVarNames.has('to')));
+          if (allowFallbackFromTo) {
+            const initialIframeRange = parseIframeTimeRangeFromSearch(initialRouteSearchRef.current.search);
+            if (initialIframeRange) {
+              latestIframeLiveRef.current = {
+                id,
+                range: initialIframeRange,
+                search: initialRouteSearchRef.current.search,
+              };
+              setRange(initialIframeRange);
+              setIframeDrivenState((prev) => ({
+                id,
+                range: initialIframeRange,
+                search: initialRouteSearchRef.current.search,
+                reloadKey: prev.reloadKey,
+              }));
+            }
+          }
+        }
 
         if (configs) {
           setPanels(sortPanelsByGridLayout(ajustPanels(configs.panels)));
@@ -597,6 +892,7 @@ function DetailContent(props: IProps) {
                 <Title
                   isPreview={effectiveIsPreview}
                   isBuiltin={isBuiltin}
+                  isIframeSyncEnabled={isDetailIframeSyncEnabled}
                   headerLeadingActions={headerLeadingActions}
                   isAuthorized={effectiveIsAuthorized}
                   editable={editable && !fullscreenDisplayOptions.readonly}
@@ -614,7 +910,7 @@ function DetailContent(props: IProps) {
                   handleUpdateDashboardConfigs={handleUpdateDashboardConfigs as unknown as (id: number, params: Record<string, unknown>) => void}
                   range={range}
                   setRange={(v) => {
-                    setRange(v);
+                    applyOuterDrivenRangeChange(v);
                   }}
                   timezone={timezone}
                   setTimezone={(newTimezone) => {
@@ -679,7 +975,7 @@ function DetailContent(props: IProps) {
             </div>
           </Header>
           {dashboard.configs?.mode !== 'iframe' ? (
-            <>
+            <DashboardIframeSyncContext.Provider value={iframeSyncContextValue}>
               <Panels
                 dashboardId={id}
                 isPreview={effectiveIsPreview}
@@ -689,7 +985,9 @@ function DetailContent(props: IProps) {
                 dashboard={dashboard}
                 annotations={annotations}
                 range={range}
-                setRange={setRange}
+                setRange={(v) => {
+                  applyOuterDrivenRangeChange(v);
+                }}
                 timezone={timezone}
                 setTimezone={(newTimezone) => {
                   setTimezone(newTimezone);
@@ -754,16 +1052,27 @@ function DetailContent(props: IProps) {
                 setAnnotationsRefreshFlag={setAnnotationsRefreshFlag}
                 editModalVariablecontainerRef={editModalVariablecontainerRef}
               />
-            </>
+            </DashboardIframeSyncContext.Provider>
           ) : (
             <iframe
+              key={iframeReloadKey}
               className='embedded-dashboards-iframe'
-              src={adjustURL(dashboard.configs?.iframe_url!, darkMode, {
-                range,
-                refreshIntervalSeconds: embedded ? intervalSeconds ?? 0 : intervalSeconds,
-                refreshLocalKey: embedded ? undefined : `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
-                windowSearch: embedded ? embedded.search || '' : undefined,
-              })}
+              src={
+                isDetailIframeSyncEnabled
+                  ? buildDashboardDetailIframeSrc(dashboard.configs?.iframe_url!, darkMode, {
+                      range: wholePageDrivenSnapshotRef.current.range,
+                      preferWindowTimeParams: !outerRangeModifiedRef.current.modified,
+                      refreshIntervalSeconds: intervalSeconds,
+                      refreshLocalKey: `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
+                      windowSearch: wholePageDrivenSnapshotRef.current.search,
+                    })
+                  : adjustURL(dashboard.configs?.iframe_url!, darkMode, {
+                      range,
+                      refreshIntervalSeconds: embedded ? intervalSeconds ?? 0 : intervalSeconds,
+                      refreshLocalKey: embedded ? undefined : `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
+                      windowSearch: embedded ? embedded.search || '' : undefined,
+                    })
+              }
               width='100%'
               height='100%'
             />
