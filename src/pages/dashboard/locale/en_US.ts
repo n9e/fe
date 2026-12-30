@@ -130,7 +130,7 @@ const en_US = {
   batch: {
     import: 'Import Nightingale dashboard JSON',
     label: 'Dashboard JSON',
-    import_grafana: 'Import Grafana dashboard (not recommended)',
+    import_grafana: 'Import Grafana dashboard',
     import_grafana_tip: 'Only dashboards using Prometheus data sources, and the chart types and features supported by Nightingale, can be imported <a>feedback</a>',
     import_grafana_url: 'Import Grafana dashboard URL',
     import_grafana_url_label: 'Grafana dashboard URL',

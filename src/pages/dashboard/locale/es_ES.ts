@@ -130,7 +130,7 @@ const es_ES = {
   batch: {
     import: 'Importar un JSON de dashboard de Nightingale',
     label: 'JSON del dashboard',
-    import_grafana: 'Importar un dashboard de Grafana (no recomendado)',
+    import_grafana: 'Importar un dashboard de Grafana',
     import_grafana_tip:
       'Solo pueden importarse dashboards con orígenes de datos Prometheus y con los tipos de gráfico y funciones que admite Nightingale <a>Informar de un problema</a>',
     import_grafana_tip_version_error: 'No se pueden importar configuraciones de dashboard anteriores a la v7',

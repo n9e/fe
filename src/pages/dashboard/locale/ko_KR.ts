@@ -128,7 +128,7 @@ const ko_KR = {
   batch: {
     import: 'Nightingale 대시보드 JSON 가져오기',
     label: '대시보드 JSON',
-    import_grafana: 'Grafana 대시보드 가져오기 (권장하지 않음)',
+    import_grafana: 'Grafana 대시보드 가져오기',
     import_grafana_tip: 'Prometheus 데이터 소스를 쓰는 대시보드만, 그것도 Nightingale이 지원하는 그래프 유형과 기능 범위 안에서만 가져올 수 있습니다 <a>문제 신고</a>',
     import_grafana_tip_version_error: 'v7 미만 버전의 대시보드 설정은 가져올 수 없습니다',
     import_grafana_tip_version_warning: 'v8 미만 버전의 대시보드 설정을 가져오면 일부 그래프가 지원되지 않거나 제대로 표시되지 않을 수 있습니다',
