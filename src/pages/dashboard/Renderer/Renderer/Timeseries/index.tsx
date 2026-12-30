@@ -429,19 +429,29 @@ function TimeseriesContent(props: IProps) {
           : dashboardMeta.graphZoom === 'updateTimeRange'
           ? (times: Date[]) => {
               if (setRange) {
+                const start = moment(times[0]);
+                const end = moment(times[1]);
+                const fromValue = String(start.valueOf());
+                const toValue = String(end.valueOf());
+                const searchBeforeSetRange = history.location.search;
                 setRange({
-                  start: moment(times[0]),
-                  end: moment(times[1]),
+                  start,
+                  end,
                 });
-                // 开启了缩放后更新全局时间范围时，url 中保存时间范围数据
-                history.replace({
-                  pathname: location.pathname,
-                  search: querystring.stringify({
-                    ...(querystring.parse(location.search) || {}),
-                    __from: moment(times[0]).valueOf(),
-                    __to: moment(times[1]).valueOf(),
-                  }),
-                });
+                const currentSearchParams = new URLSearchParams(history.location.search);
+                const hasParentSyncedSearch =
+                  history.location.search !== searchBeforeSetRange || (currentSearchParams.get('__from') === fromValue && currentSearchParams.get('__to') === toValue);
+                if (!hasParentSyncedSearch) {
+                  // 开启了缩放后更新全局时间范围时，若上层 setRange 未同步 URL，则兜底保存时间范围数据
+                  history.replace({
+                    pathname: location.pathname,
+                    search: querystring.stringify({
+                      ...(querystring.parse(history.location.search) || {}),
+                      __from: start.valueOf(),
+                      __to: end.valueOf(),
+                    }),
+                  });
+                }
               }
             }
           : undefined,
