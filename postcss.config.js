@@ -14,12 +14,10 @@
  * limitations under the License.
  *
  */
+const scopeStyles = require('./scripts/postcss-scope');
+
 module.exports = (ctx) => ({
   parser: ctx.parser ? 'sugarss' : false,
   map: ctx.env === 'development' ? ctx.map : false,
-  plugins: {
-    'postcss-nested': {},
-    tailwindcss: {},
-    autoprefixer: {},
-  },
+  plugins: [require('postcss-nested'), require('tailwindcss'), require('autoprefixer'), scopeStyles()],
 });
