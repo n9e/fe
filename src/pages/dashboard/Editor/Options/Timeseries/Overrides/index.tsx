@@ -38,7 +38,7 @@ export default function index({ targets }: { targets: ITarget[] }) {
               isActive={false}
               key={key}
               isInner
-              header='Override'
+              header={t('panel.overrides.title')}
               extra={
                 <Space>
                   <PlusCircleOutlined
@@ -62,7 +62,13 @@ export default function index({ targets }: { targets: ITarget[] }) {
             >
               <Row gutter={10}>
                 <Col span={12}>
-                  <Form.Item label={t('panel.overrides.matcher.id')} {...restField} name={[name, 'matcher', 'id']} initialValue='byFrameRefID'>
+                  <Form.Item
+                    label={t('panel.overrides.matcher.id')}
+                    tooltip={t('panel.overrides.matcher.id_tip')}
+                    {...restField}
+                    name={[name, 'matcher', 'id']}
+                    initialValue='byFrameRefID'
+                  >
                     <Select
                       allowClear
                       options={[
@@ -127,11 +133,11 @@ export default function index({ targets }: { targets: ITarget[] }) {
                 </Panel>
               )}
               <Panel header={t('panel.custom.title')}>
-                <Form.Item label={t('panel.custom.timeseries.drawStyle')} name={[name, 'properties', 'drawStyle']}>
+                <Form.Item label={t('panel.custom.timeseries.drawStyle')} tooltip={t('panel.overrides.drawStyle_tip')} name={[name, 'properties', 'drawStyle']}>
                   <Radio.Group buttonStyle='solid'>
-                    <Radio.Button value='none'>None</Radio.Button>
-                    <Radio.Button value='lines'>Lines</Radio.Button>
-                    <Radio.Button value='bars'>Bars</Radio.Button>
+                    <Radio.Button value='none'>{t('panel.overrides.inherit')}</Radio.Button>
+                    <Radio.Button value='lines'>{t('panel.custom.timeseries.lines')}</Radio.Button>
+                    <Radio.Button value='bars'>{t('panel.custom.timeseries.bars')}</Radio.Button>
                   </Radio.Group>
                 </Form.Item>
               </Panel>

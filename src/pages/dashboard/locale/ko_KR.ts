@@ -243,6 +243,8 @@ const ko_KR = {
     panels_plural: '그래프 {{count}}개',
   },
   panel: {
+    auto: '자동',
+    sort: { none: '정렬 안 함', asc: '오름차순', desc: '내림차순' },
     title: {
       add: '그래프 추가',
       edit: '그래프 수정',
@@ -271,6 +273,8 @@ const ko_KR = {
     },
     options: {
       legend: {
+        title: '범례',
+        position: { top: '위쪽', bottom: '아래', left: '왼쪽', right: '오른쪽', hidden: '숨김' },
         displayMode: {
           label: '표시 모드',
           table: '표',
@@ -290,6 +294,7 @@ const ko_KR = {
         columns: '표시할 열',
         none: '없음',
         behaviour: {
+          tip: '범례를 클릭하면 선택한 계열만 표시하거나 해당 계열을 숨깁니다.',
           label: '클릭했을 때의 동작',
           showItem: '항목 표시',
           hideItem: '항목 숨기기',
@@ -310,11 +315,12 @@ const ko_KR = {
         widthInPercentage_tip: '범례가 차지할 수 있는 패널 너비의 최대 비율이며 20%에서 80% 사이입니다',
       },
       thresholds: {
+        base: '기준값',
         title: '임계값',
         btn: '임계값 추가',
         mode: {
           label: '임계값 모드',
-          tip: '백분율 모드 계산식: Y축 최솟값 + (Y축 최댓값 − Y축 최솟값) × (백분율 / 100)',
+          tip: '절댓값은 입력한 값을 그대로 사용합니다. 백분율은 최솟값과 최댓값 사이의 비율입니다. 예를 들어 범위가 20에서 100이면 50%는 60입니다.',
           absolute: '절댓값',
           percentage: '백분율',
         },
@@ -328,14 +334,27 @@ const ko_KR = {
         'dashed+area': '점선과 영역',
       },
       tooltip: {
+        title: '툴팁',
+        single: '단일',
+        all: '전체',
+        mode_tip: '“단일”은 커서에 가장 가까운 점을 표시합니다. “전체”는 표시 중인 계열 중 해당 시점에 값이 있는 계열을 공간이 허용하는 만큼 보여 줍니다.',
         mode: '모드',
         sort: '정렬',
       },
       valueMappings: {
+        from: '하한',
+        to: '상한',
+        nullValue: 'Null',
+        emptyString: '빈 문자열 ("")',
+        edit_btn: '값 매핑 편집',
+        update_btn: '업데이트',
+        cancel_btn: '취소',
+        text_tip: '계열 이름이나 정규식을 입력하세요. 예를 들어 /^cpu_/는 cpu_로 시작하는 이름과 일치합니다. 범례와 툴팁에 바뀐 이름이 표시됩니다.',
         title: '값 매핑',
         btn: '추가',
         type: '조건',
-        type_tip: '\n          <0>범위 기본값: from=-Infinity, to=Infinity </0>\n          <1>특수 값 Null 설명: null, undefined, 데이터 없음과 일치합니다</1>\n        ',
+        type_tip:
+          '<0>하한이나 상한만 입력하면 반대쪽에는 제한이 없습니다.</0><1>Null은 값이 null 또는 undefined인 경우에 일치합니다. 쿼리 결과가 없을 때도 패널에 설정한 Null 매핑이 적용됩니다.<br />빈 문자열은 길이가 0인 문자열에만 일치합니다. 공백이 하나라도 있으면 일치하지 않습니다.</1>',
         type_map: {
           special: '고정 값 (숫자)',
           textValue: '고정 값 (텍스트)',
@@ -368,7 +387,7 @@ const ko_KR = {
       title: '고급 설정',
       unit: '단위',
       unit_tip:
-        '\n        <0>기본적으로 SI short 형식을 사용합니다(SI 접두어로 자동 크기 조정, 기준 1000). 사용하지 않으려면 none을 선택하세요</0>\n        <1>Data(SI): 기준은 1000이며 단위는 B, kB, MB, GB, TB, PB, EB, ZB, YB입니다</1>\n        <2>Data(IEC): 기준은 1024이며 단위는 B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB입니다</2>\n        <3>bit: b</3>\n        <4>byte: B</4>\n      ',
+        '\n        <0>기본 형식인 SI short는 1000을 1k로, 1000000을 1M으로 표시합니다. 숫자를 줄이지 않고 표시하려면 none을 선택하세요.</0>\n        <1>Data(SI): 기준은 1000이며 단위는 B, kB, MB, GB, TB, PB, EB, ZB, YB입니다</1>\n        <2>Data(IEC): 기준은 1024이며 단위는 B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB입니다</2>\n        <3>bit: b</3>\n        <4>byte: B</4>\n      ',
       datetime: '시간 형식',
       min: '최솟값',
       max: '최댓값',
@@ -377,8 +396,13 @@ const ko_KR = {
       displayName_tip: '시계열 이름 지정',
     },
     overrides: {
+      title: '필드 재정의',
+      inherit: '변경 안 함',
+      drawStyle_tip:
+        '“변경 안 함”을 선택하면 차트의 그리기 모드가 그대로 적용됩니다. 예를 들어 선 차트에서 이 규칙이 쿼리 A와 일치하면 A도 선으로 표시됩니다. “막대”를 선택하면 A만 막대로 바뀝니다.',
       columnWidth: '열 너비',
       matcher: {
+        id_tip: '아래 설정은 일치하는 필드나 쿼리 결과에만 적용됩니다. 나머지 데이터에는 패널 설정이 유지됩니다.',
         id: '일치 방식',
         byFrameRefID: {
           option: '조회 조건 이름 기준',
@@ -393,7 +417,7 @@ const ko_KR = {
     custom: {
       title: '그래프 스타일',
       calc: '값 계산',
-      calc_tip: '시계열 데이터는 모든 시점의 값을 하나로 계산해야 하며, 시계열이 아닌 데이터에는 이 설정이 적용되지 않습니다',
+      calc_tip: '계열별로 계산합니다. 예를 들어 값이 2, 4, 6 순서라면 평균은 4이고 비어 있지 않은 마지막 값은 6입니다.',
       maxValue: '최댓값',
       baseColor: '기본 색상',
       serieWidth: '이름 너비',
@@ -403,6 +427,7 @@ const ko_KR = {
       value: '값',
       name: '이름',
       gauge: {
+        barWidthFactor_tip: '게이지 호의 두께를 조절합니다. 0.5로 설정하면 1일 때의 절반 두께가 됩니다.',
         style: '스타일',
         style_arc: '호',
         style_circle: '원형',
@@ -418,7 +443,7 @@ const ko_KR = {
         segments: '세그먼트',
         segmentSpacing: '세그먼트 간격',
         neutralValue: '중립 값',
-        neutralValue_tip: '설정하지 않으면 최소값부터 채웁니다',
+        neutralValue_tip: '중립값부터 현재 값까지 채웁니다. 비워 두면 최솟값부터 시작합니다.',
         gradient: '그라데이션',
         showThresholds: '임계값 범위 표시',
         barGlow: '막대 광택',
@@ -443,7 +468,7 @@ const ko_KR = {
       colorRange: '색상',
       reverseColorOrder: '색상 반전',
       colorDomainAuto: '최소·최대 자동 설정',
-      colorDomainAuto_tip: '기본적으로 시계열에서 최솟값과 최댓값을 자동으로 가져옵니다',
+      colorDomainAuto_tip: '데이터의 최솟값과 최댓값으로 색상 범위를 정합니다. 끄면 범위를 직접 지정할 수 있습니다.',
       fontBackground: '글자 배경색',
       detailName: '링크 이름',
       detailUrl: '링크 주소',
@@ -472,6 +497,7 @@ const ko_KR = {
         detailUrl: '링크 주소',
       },
       table: {
+        aggrDimension_tip: '선택한 필드의 값이 같으면 서로 다른 쿼리 결과가 같은 행에 표시됩니다.',
         displayMode: '표시 모드',
         showHeader: '머리글 표시',
         seriesToRows: '행마다 시계열 값 표시',
@@ -520,6 +546,7 @@ const ko_KR = {
         },
         cellOptions: {
           type: {
+            tip: '임계값이나 값 매핑에 따라 텍스트 또는 배경에 색을 지정할 수 있습니다. 게이지에서는 막대 길이로 값의 크기를 표시합니다.',
             label: '셀 유형',
             options: {
               none: '기본',
@@ -584,6 +611,21 @@ const ko_KR = {
           '\n          <0>기본은 간단 모드이며 위쪽 설정으로 카드 모양을 간단히 조절할 수 있습니다</0>\n          <1>Markdown과 HTML을 지원합니다</1>\n          <2>Markdown이나 HTML을 입력한다면 위쪽 정렬 설정은 꺼 두는 편이 좋습니다</2>\n        ',
       },
       timeseries: {
+        gradientMode_tip: '채우기 색상이 위에서 아래로 갈수록 옅어집니다. 불투명도가 0이면 채우기가 표시되지 않습니다.',
+        lines: '선',
+        bars: '막대',
+        straight: '직선',
+        smooth: '부드러운 곡선',
+        barAlignment: '시점 기준 막대 정렬',
+        barAlignment_before: '이전',
+        barAlignment_center: '가운데',
+        barAlignment_after: '이후',
+        barWidthFactor: '막대 너비 계수',
+        lineInterpolation_tip: '직선은 이웃한 두 점을 곧게 잇습니다. 부드러운 곡선은 선이 꺾이는 부분을 둥글게 만듭니다.',
+        spanNulls_tip: '값이 없는 구간의 양쪽 점을 연결합니다. 끄면 해당 구간에서 선이 끊어집니다.',
+        stack_tip: '같은 시점의 값을 쌓아 합계와 각 계열이 차지하는 부분을 보여 줍니다.',
+        barAlignment_tip: '“이전”은 막대의 오른쪽 끝을, “가운데”는 중심을, “이후”는 왼쪽 끝을 샘플 시각에 맞춥니다.',
+        barWidthFactor_tip: '시간 간격에서 막대 너비가 차지하는 비율입니다. 1이면 간격을 모두 채우고, 0.6이면 60%만 채우고 나머지는 비워 둡니다.',
         drawStyle: '그리기 모드',
         lineInterpolation: '선 보간',
         spanNulls: '빈 값 잇기',
@@ -598,6 +640,10 @@ const ko_KR = {
         stack_normal: '사용',
         stack_off: '사용 안 함',
         yAxis: {
+          scale: 'Y축 눈금',
+          linear: '선형',
+          log: '로그',
+          scale_tip: '선형 눈금은 차이가 일정하고 로그 눈금은 비율이 일정합니다. 로그 눈금에서는 양수만 표시하며 밑이 10이면 1, 10, 100의 간격이 같습니다.',
           title: 'Y축 설정',
           rightYAxis: {
             label: '오른쪽 Y축 표시',
@@ -614,6 +660,12 @@ const ko_KR = {
         src: 'iframe 주소',
       },
       aiButton: {
+        type_primary: '기본 강조',
+        type_default: '기본',
+        type_dashed: '점선',
+        type_text: '텍스트',
+        type_link: '링크',
+        autoExecute_tip: '켜면 버튼을 클릭하는 즉시 프롬프트가 전송됩니다. 끄면 입력란에만 채워져 확인 후 보낼 수 있습니다.',
         style: '버튼 스타일',
         style_capsule: '캡슐',
         style_icon: '아이콘',
@@ -645,6 +697,7 @@ const ko_KR = {
         reuseConversation: '현재 대화 재사용',
       },
       heatmap: {
+        valueField_tip: '숫자 필드를 선택하세요. X축과 Y축은 셀의 위치를 결정하고 색상은 필드 값을 나타냅니다.',
         xAxisField: 'X축',
         yAxisField: 'Y축',
         valueField: '값 열',
@@ -657,6 +710,10 @@ const ko_KR = {
         colorField_tip: 'Name은 예약어이며 시계열 이름이 담긴 필드의 이름입니다',
       },
       barGauge: {
+        basic: '기본',
+        gradient: '그라데이션',
+        lcd: '레트로 LCD',
+        topn_tip: '현재 정렬 순서에서 앞쪽 항목을 표시합니다. 내림차순을 선택하고 5를 입력하면 가장 큰 값 5개를 볼 수 있습니다.',
         topn: '최대 순위 수',
         combine_other: '기타',
         combine_other_tip: '순위 밖의 데이터는 기타 항목 하나로 묶입니다',

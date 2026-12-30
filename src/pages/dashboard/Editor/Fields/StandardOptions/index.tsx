@@ -57,11 +57,11 @@ export default function index(props: IProps) {
                           getTooltipContainer={() => document.body}
                           title={
                             <Trans ns='dashboard' i18nKey='panel.standardOptions.unit_tip'>
-                              <div>默认会做 SI Prefixes 处理，如不想默认的处理可选择 none 关闭</div>
-                              <div>Data(SI): 基数为 1000, 单位为 B、kB、MB、GB、TB、PB、EB、ZB、YB</div>
-                              <div>Data(IEC): 基数为 1024, 单位为 B、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</div>
-                              <div>bits: b</div>
-                              <div>bytes: B</div>
+                              <div />
+                              <div />
+                              <div />
+                              <div />
+                              <div />
                             </Trans>
                           }
                         >
@@ -114,20 +114,20 @@ export default function index(props: IProps) {
           {showMinMax && (
             <Col span={8}>
               <Form.Item label={t('panel.standardOptions.min')} name={[...namePrefix, 'min']} initialValue={defaultMin}>
-                <InputNumber placeholder='auto' style={{ width: '100%' }} />
+                <InputNumber placeholder={t('panel.auto')} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           )}
           {showMinMax && (
             <Col span={8}>
               <Form.Item label={t('panel.standardOptions.max')} name={[...namePrefix, 'max']} initialValue={defaultMax}>
-                <InputNumber placeholder='auto' style={{ width: '100%' }} />
+                <InputNumber placeholder={t('panel.auto')} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           )}
           <Col span={showMinMax ? 8 : 24}>
             <Form.Item label={t('panel.standardOptions.decimals')} name={[...namePrefix, 'decimals']}>
-              <InputNumber placeholder='auto' style={{ width: '100%' }} />
+              <InputNumber placeholder={t('panel.auto')} style={{ width: '100%' }} />
             </Form.Item>
           </Col>
         </Row>

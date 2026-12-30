@@ -18,7 +18,7 @@ import React, { useEffect, useState } from 'react';
 import { Form, Input, Button, Select, Row, Col, Tooltip, Modal } from 'antd';
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { Panel } from '../../../Components/Collapse';
 import Preview from '../../../Fields/ValueMappings/Preview';
 import type { IValueMapping } from '../../../../types';
@@ -97,12 +97,7 @@ export default function index(props: IProps) {
                         overlayInnerStyle={{
                           width: 300,
                         }}
-                        title={
-                          <Trans ns='dashboard' i18nKey='panel.options.valueMappings.type_tip'>
-                            <div></div>
-                            <div></div>
-                          </Trans>
-                        }
+                        title={t('panel.options.valueMappings.text_tip')}
                       >
                         {t('panel.options.valueMappings.type')} <InfoCircleOutlined />
                       </Tooltip>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 import { ArrowRightOutlined } from '@ant-design/icons';
 
@@ -12,16 +13,16 @@ interface Props {
   onEdit: () => void;
 }
 
-export function getValueMappingConditionText(mapping: IValueMapping) {
+export function getValueMappingConditionText(mapping: IValueMapping, t: (key: string) => string) {
   const { match = {} } = mapping;
 
   if (mapping.type === 'range') {
-    const from = match.from == null ? '-Infinity' : match.from;
-    const to = match.to == null ? 'Infinity' : match.to;
+    const from = match.from == null ? '−∞' : match.from;
+    const to = match.to == null ? '∞' : match.to;
     return `[${from} - ${to}]`;
   }
   if (mapping.type === 'specialValue') {
-    return match.specialValue === 'empty' ? 'Empty string' : 'Null';
+    return match.specialValue === 'empty' ? t('panel.options.valueMappings.emptyString') : t('panel.options.valueMappings.nullValue');
   }
   if (mapping.type === 'textValue') {
     return match.textValue == null || match.textValue === '' ? '-' : String(match.textValue);
@@ -30,6 +31,7 @@ export function getValueMappingConditionText(mapping: IValueMapping) {
 }
 
 export default function Preview({ valueMappings: mappings, showColor = false, editText, onEdit }: Props) {
+  const { t } = useTranslation('dashboard');
   const valueMappings = mappings ?? [];
   return (
     <div>
@@ -47,7 +49,7 @@ export default function Preview({ valueMappings: mappings, showColor = false, ed
               marginBottom: 4,
             }}
           >
-            <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{getValueMappingConditionText(mapping)}</span>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{getValueMappingConditionText(mapping, t)}</span>
             <ArrowRightOutlined style={{ color: 'var(--fc-text-3)' }} />
             <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{mapping.result?.text || '-'}</span>
             {showColor && (

@@ -247,6 +247,8 @@ const id_ID = {
     panels_plural: '{{count}} grafik',
   },
   panel: {
+    auto: 'Otomatis',
+    sort: { none: 'Tanpa urutan', asc: 'Naik', desc: 'Turun' },
     title: {
       add: 'Tambah grafik',
       edit: 'Ubah grafik',
@@ -275,11 +277,13 @@ const id_ID = {
     },
     options: {
       legend: {
+        title: 'Legenda',
+        position: { top: 'Atas', bottom: 'Bawah', left: 'Kiri', right: 'Kanan', hidden: 'Tersembunyi' },
         displayMode: {
           label: 'Mode tampilan',
           table: 'Tabel',
           list: 'Daftar',
-          hidden: 'Tersembunyi',
+          hidden: 'Mati',
         },
         placement: 'Posisi',
         max: 'Maksimum',
@@ -294,6 +298,7 @@ const id_ID = {
         columns: 'Kolom yang ditampilkan',
         none: 'Tidak ada',
         behaviour: {
+          tip: 'Klik legenda untuk menampilkan hanya seri yang dipilih atau menyembunyikannya.',
           label: 'Perilaku saat diklik',
           showItem: 'Tampilkan item',
           hideItem: 'Sembunyikan item',
@@ -314,11 +319,12 @@ const id_ID = {
         widthInPercentage_tip: 'Persentase lebar panel maksimum yang boleh dipakai legenda, antara 20% dan 80%',
       },
       thresholds: {
+        base: 'Nilai dasar',
         title: 'Ambang batas',
         btn: 'Tambah ambang batas',
         mode: {
           label: 'Mode ambang batas',
-          tip: 'Rumus mode persentase: minimum sumbu Y + (maksimum sumbu Y − minimum sumbu Y) × (persentase / 100)',
+          tip: 'Mode absolut memakai nilai yang dimasukkan. Persentase dihitung dari batas minimum ke maksimum. Misalnya, pada rentang 20 hingga 100, 50% berarti 60.',
           absolute: 'Nilai absolut',
           percentage: 'Persentase',
         },
@@ -332,15 +338,28 @@ const id_ID = {
         'dashed+area': 'Garis putus-putus dan area',
       },
       tooltip: {
+        title: 'Keterangan saat diarahkan',
+        single: 'Satu',
+        all: 'Semua',
+        mode_tip:
+          'Pilih “Satu” untuk melihat titik terdekat dengan kursor atau “Semua” untuk melihat seri yang terlihat dan memiliki nilai pada waktu itu, sesuai ruang yang tersedia.',
         mode: 'Mode',
         sort: 'Urutan',
       },
       valueMappings: {
+        from: 'Dari',
+        to: 'Hingga',
+        nullValue: 'Null',
+        emptyString: 'String kosong ("")',
+        edit_btn: 'Edit pemetaan nilai',
+        update_btn: 'Perbarui',
+        cancel_btn: 'Batal',
+        text_tip: 'Masukkan nama seri atau ekspresi reguler. Misalnya, /^cpu_/ cocok dengan nama yang diawali cpu_. Legenda dan tooltip menampilkan nama pengganti.',
         title: 'Pemetaan nilai',
         btn: 'Tambah',
         type: 'Kondisi',
         type_tip:
-          '\n          <0>Nilai bawaan rentang: from=-Infinity; to=Infinity </0>\n          <1>Tentang nilai khusus Null: cocok dengan null, undefined, atau tanpa data</1>\n        ',
+          '<0>Jika hanya satu batas diisi, sisi lainnya tidak dibatasi.</0><1>Null cocok dengan nilai null atau undefined. Jika kueri tidak menghasilkan data, panel juga menggunakan pemetaan Null yang ditetapkan untuk panel tersebut.<br />String kosong hanya cocok dengan string yang panjangnya 0. Satu spasi pun dihitung sebagai karakter.</1>',
         type_map: {
           special: 'Nilai tetap (angka)',
           textValue: 'Nilai tetap (teks)',
@@ -373,7 +392,7 @@ const id_ID = {
       title: 'Pengaturan lanjutan',
       unit: 'Satuan',
       unit_tip:
-        '\n        <0>Secara default, nilai menggunakan format SI short (skala otomatis dengan prefiks SI, basis 1000). Pilih none untuk menonaktifkannya</0>\n        <1>Data (SI): basis 1000, dengan satuan B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data (IEC): basis 1024, dengan satuan B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bit: b</3>\n        <4>byte: B</4>\n      ',
+        '\n        <0>Secara default, SI short menampilkan 1000 sebagai 1k dan 1000000 sebagai 1M. Pilih none untuk menampilkan angka tanpa singkatan.</0>\n        <1>Data (SI): basis 1000, dengan satuan B, kB, MB, GB, TB, PB, EB, ZB, YB</1>\n        <2>Data (IEC): basis 1024, dengan satuan B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB</2>\n        <3>bit: b</3>\n        <4>byte: B</4>\n      ',
       datetime: 'Format waktu',
       min: 'Minimum',
       max: 'Maksimum',
@@ -382,8 +401,13 @@ const id_ID = {
       displayName_tip: 'Nama seri khusus',
     },
     overrides: {
+      title: 'Penimpaan kolom',
+      inherit: 'Tanpa perubahan',
+      drawStyle_tip:
+        '“Tanpa perubahan” menggunakan gaya grafik yang ada. Misalnya, pada grafik garis, kueri A tetap berupa garis. Pilih “Batang” pada aturan untuk kueri A agar hanya A yang ditampilkan sebagai batang.',
       columnWidth: 'Lebar kolom',
       matcher: {
+        id_tip: 'Pengaturan di bawah hanya berlaku untuk kolom atau hasil kueri yang cocok. Data lainnya mengikuti pengaturan panel.',
         id: 'Jenis pencocokan',
         byFrameRefID: {
           option: 'Menurut nama kueri',
@@ -398,7 +422,7 @@ const id_ID = {
     custom: {
       title: 'Gaya grafik',
       calc: 'Perhitungan nilai',
-      calc_tip: 'Data deret waktu perlu diringkas menjadi satu nilai dari seluruh titik waktu; pengaturan ini diabaikan untuk data non-deret waktu',
+      calc_tip: 'Setiap seri dihitung secara terpisah. Untuk sampel 2, 4, dan 6, rata-ratanya adalah 4 dan nilai terakhir yang tidak kosong adalah 6.',
       maxValue: 'Maksimum',
       baseColor: 'Warna dasar',
       serieWidth: 'Lebar nama',
@@ -408,6 +432,7 @@ const id_ID = {
       value: 'Nilai',
       name: 'Nama',
       gauge: {
+        barWidthFactor_tip: 'Mengatur ketebalan busur. Pada 0,5, tebalnya setengah dari ketebalan pada 1.',
         style: 'Gaya',
         style_arc: 'Busur',
         style_circle: 'Lingkaran',
@@ -423,7 +448,7 @@ const id_ID = {
         segments: 'Segmen',
         segmentSpacing: 'Jarak antarsegmen',
         neutralValue: 'Nilai netral',
-        neutralValue_tip: 'Jika tidak diatur, isian dimulai dari nilai minimum',
+        neutralValue_tip: 'Batang terisi dari nilai netral hingga nilai saat ini. Kosongkan untuk memulai dari nilai minimum.',
         gradient: 'Gradien',
         showThresholds: 'Tampilkan pita ambang',
         barGlow: 'Cahaya bar',
@@ -448,7 +473,7 @@ const id_ID = {
       colorRange: 'Warna',
       reverseColorOrder: 'Balik warna',
       colorDomainAuto: 'Nilai min/maks otomatis',
-      colorDomainAuto_tip: 'Nilai minimum dan maksimum secara bawaan diambil otomatis dari serinya',
+      colorDomainAuto_tip: 'Gunakan nilai terkecil dan terbesar untuk menentukan skala warna. Nonaktifkan untuk mengatur batas secara manual.',
       fontBackground: 'Warna latar teks',
       detailName: 'Nama tautan',
       detailUrl: 'URL tautan',
@@ -477,6 +502,7 @@ const id_ID = {
         detailUrl: 'URL tautan',
       },
       table: {
+        aggrDimension_tip: 'Hasil kueri berbeda ditampilkan pada baris yang sama jika nilai kolom yang dipilih sama.',
         displayMode: 'Mode tampilan',
         showHeader: 'Tampilkan header tabel',
         seriesToRows: 'Setiap baris menampilkan nilai seri',
@@ -525,6 +551,7 @@ const id_ID = {
         },
         cellOptions: {
           type: {
+            tip: 'Ambang batas dan pemetaan nilai dapat menentukan warna teks atau latar. Pada pengukur, panjang batang menunjukkan besarnya nilai.',
             label: 'Jenis sel',
             options: {
               none: 'Bawaan',
@@ -589,6 +616,21 @@ const id_ID = {
           '\n          <0>Mode sederhana adalah bawaannya; gaya kartu bisa diatur lewat opsi di atas</0>\n          <1>Markdown dan HTML didukung</1>\n          <2>Bila mengetik Markdown atau HTML, sebaiknya matikan pengaturan perataan di atas</2>\n        ',
       },
       timeseries: {
+        gradientMode_tip: 'Warna isian memudar dari atas ke bawah. Jika opasitas diatur ke 0, isian tidak terlihat.',
+        lines: 'Garis',
+        bars: 'Batang',
+        straight: 'Lurus',
+        smooth: 'Halus',
+        barAlignment: 'Posisi batang terhadap waktu',
+        barAlignment_before: 'Sebelum',
+        barAlignment_center: 'Tengah',
+        barAlignment_after: 'Sesudah',
+        barWidthFactor: 'Faktor lebar batang',
+        lineInterpolation_tip: 'Garis lurus menghubungkan titik yang berdekatan secara langsung. Garis halus membulatkan belokan.',
+        spanNulls_tip: 'Hubungkan titik sebelum dan sesudah nilai yang hilang. Nonaktifkan untuk menyisakan celah.',
+        stack_tip: 'Tumpuk nilai pada waktu yang sama untuk melihat total dan kontribusi tiap seri.',
+        barAlignment_tip: 'Sebelum menempatkan tepi kanan batang tepat pada waktu sampel. Tengah menempatkan titik tengahnya di sana, dan Sesudah menempatkan tepi kirinya.',
+        barWidthFactor_tip: 'Bagian interval waktu yang diisi batang. Nilai 1 mengisi seluruh interval. Nilai 0,6 mengisi 60% dan menyisakan ruang kosong.',
         drawStyle: 'Mode gambar',
         lineInterpolation: 'Interpolasi garis',
         spanNulls: 'Sambungkan nilai kosong',
@@ -603,6 +645,11 @@ const id_ID = {
         stack_normal: 'Aktif',
         stack_off: 'Nonaktif',
         yAxis: {
+          scale: 'Skala sumbu Y',
+          linear: 'Linear',
+          log: 'Logaritmik',
+          scale_tip:
+            'Skala linear memakai selisih tetap. Skala logaritmik memakai rasio tetap dan hanya menampilkan nilai positif. Pada basis 10, jarak antara 1, 10, dan 100 sama.',
           title: 'Pengaturan sumbu Y',
           rightYAxis: {
             label: 'Tampilkan sumbu Y kanan',
@@ -619,6 +666,12 @@ const id_ID = {
         src: 'URL iframe',
       },
       aiButton: {
+        type_primary: 'Utama',
+        type_default: 'Bawaan',
+        type_dashed: 'Garis putus-putus',
+        type_text: 'Teks',
+        type_link: 'Tautan',
+        autoExecute_tip: 'Jika aktif, tombol langsung mengirim perintah. Jika tidak, perintah hanya diisikan agar Anda dapat memeriksa lalu mengirimnya.',
         style: 'Gaya tombol',
         style_capsule: 'Kapsul',
         style_icon: 'Ikon',
@@ -650,6 +703,7 @@ const id_ID = {
         reuseConversation: 'Gunakan kembali percakapan saat ini',
       },
       heatmap: {
+        valueField_tip: 'Pilih kolom numerik. X dan Y menentukan posisi sel, sedangkan warna menunjukkan nilai kolom.',
         xAxisField: 'Sumbu X',
         yAxisField: 'Sumbu Y',
         valueField: 'Kolom nilai',
@@ -662,6 +716,10 @@ const id_ID = {
         colorField_tip: 'Name adalah kata kunci khusus, yaitu nama field yang memuat nama seri',
       },
       barGauge: {
+        basic: 'Dasar',
+        gradient: 'Gradasi',
+        lcd: 'LCD retro',
+        topn_tip: 'Tampilkan item pertama sesuai urutan saat ini. Untuk melihat lima nilai terbesar, pilih urutan menurun dan masukkan 5.',
         topn: 'Peringkat maksimum',
         combine_other: 'Lainnya',
         combine_other_tip: 'Data di luar peringkat teratas digabungkan menjadi satu item Lainnya',

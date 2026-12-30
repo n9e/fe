@@ -318,6 +318,8 @@ const en_US = {
     panels_plural: '{{count}} panels',
   },
   panel: {
+    auto: 'Auto',
+    sort: { none: 'None', asc: 'Asc', desc: 'Desc' },
     title: {
       add: 'Add panel',
       edit: 'Edit panel',
@@ -349,6 +351,8 @@ const en_US = {
     },
     options: {
       legend: {
+        title: 'Legend',
+        position: { top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', hidden: 'Hidden' },
         displayMode: {
           label: 'Display mode',
           table: 'Table',
@@ -368,6 +372,7 @@ const en_US = {
         columns: 'Columns',
         none: 'none',
         behaviour: {
+          tip: 'Click a legend item to show only the selected series or to hide them.',
           label: 'Click behavior',
           showItem: 'Show item',
           hideItem: 'Hide item',
@@ -388,11 +393,12 @@ const en_US = {
         widthInPercentage_tip: 'Maximum width of the legend as a percentage of the panel, between 20% and 80%',
       },
       thresholds: {
+        base: 'Base',
         title: 'Thresholds',
         btn: 'Add threshold',
         mode: {
           label: 'Mode',
-          tip: 'Percentage mode formula: Y-axis min + (Y-axis max - Y-axis min) * (percentage / 100)',
+          tip: 'Absolute uses the value you enter. Percentage is relative to the range from minimum to maximum. For example, 50% of the way from 20 to 100 is 60.',
           absolute: 'Absolute',
           percentage: 'Percentage',
         },
@@ -406,20 +412,27 @@ const en_US = {
         'dashed+area': 'Dashed+Area',
       },
       tooltip: {
+        title: 'Tooltip',
+        single: 'Single',
+        all: 'All',
+        mode_tip: 'Single shows the point nearest the pointer. All lists visible series with a value at that time, as space allows.',
         mode: 'Mode',
         sort: 'Sort',
       },
       valueMappings: {
+        from: 'From',
+        to: 'To',
+        nullValue: 'Null',
+        emptyString: 'Empty string ("")',
+        text_tip: 'Enter a series name or a regular expression. For example, /^cpu_/ matches names starting with cpu_. The legend and tooltip show the replacement name.',
         title: 'Value mappings',
         btn: 'Add',
         edit_btn: 'Edit value mappings',
         update_btn: 'Update',
         cancel_btn: 'Cancel',
         type: 'Type',
-        type_tip: `
-          <0>Default value: from=-Infinity; to=Infinity </0>
-          <1>Null: match value is null or undefined or no data</1>
-        `,
+        type_tip:
+          '<0>Enter only one bound to leave the other end open.</0><1>Null matches null or undefined. The panel also uses its Null mapping when the query returns no data.<br />Empty string matches only strings of length 0. Even a single space counts as a character.</1>',
         type_map: {
           special: 'Number',
           textValue: 'Text',
@@ -430,7 +443,7 @@ const en_US = {
         text: 'Text',
         text_placeholder: 'Optional',
         color: 'Color',
-        operations: '',
+        operations: 'Actions',
       },
       colors: {
         name: 'Colors',
@@ -451,7 +464,13 @@ const en_US = {
     standardOptions: {
       title: 'Standard options',
       unit: 'Unit',
-      unit_tip: 'By default, values use SI short formatting (automatic SI-prefix scaling, base 1000). Choose none to disable it.',
+      unit_tip: `
+        <0>By default, SI short displays 1000 as 1k and 1000000 as 1M. Select none to show numbers without abbreviations.</0>
+        <1>SI data units use a base of 1000 (B, kB, MB, GB, TB, PB, EB, ZB, YB).</1>
+        <2>IEC data units use a base of 1024 (B, KiB, MiB, GiB, TiB, PiB, EiB, ZiB, YiB).</2>
+        <3>Lowercase b means bits.</3>
+        <4>Uppercase B means bytes.</4>
+      `,
       datetime: 'Date format',
       min: 'Min',
       max: 'Max',
@@ -460,8 +479,13 @@ const en_US = {
       displayName_tip: 'Change the series name',
     },
     overrides: {
+      title: 'Override',
+      inherit: 'No override',
+      drawStyle_tip:
+        '“No override” keeps the draw style set for the chart. For example, if the chart uses lines and this rule matches query A, A stays a line. Select “Bars” to show only A as bars.',
       columnWidth: 'Column width',
       matcher: {
+        id_tip: 'Settings below apply only to matching fields or query results. Other data keeps the panel settings.',
         id: 'Matcher',
         byFrameRefID: {
           option: 'By query condition name',
@@ -476,7 +500,7 @@ const en_US = {
     custom: {
       title: 'Graph styles',
       calc: 'Calc',
-      calc_tip: 'Time series data requires value calculation for all time point data. Non-time series data ignores this setting',
+      calc_tip: 'Each series is calculated separately. For samples 2, 4 and 6, the average is 4 and the last non-null value is 6.',
       maxValue: 'Max',
       baseColor: 'Base color',
       serieWidth: 'Name width',
@@ -486,6 +510,7 @@ const en_US = {
       value: 'Value',
       name: 'Name',
       gauge: {
+        barWidthFactor_tip: 'Controls the thickness of the gauge arc. At 0.5 the arc is half as thick as at 1.',
         style: 'Style',
         style_arc: 'Arc',
         style_circle: 'Circle',
@@ -501,7 +526,7 @@ const en_US = {
         segments: 'Segments',
         segmentSpacing: 'Segment spacing',
         neutralValue: 'Neutral value',
-        neutralValue_tip: 'When unset, the fill starts at the minimum value',
+        neutralValue_tip: 'The bar fills from the neutral value to the current value. Leave blank to start at the minimum.',
         gradient: 'Gradient',
         showThresholds: 'Show threshold band',
         barGlow: 'Bar glow',
@@ -512,7 +537,7 @@ const en_US = {
       background: 'Background',
       colorMode: 'Color mode',
       valueField: 'Value field',
-      valueField_tip: 'Value is a reserved keyword, used as the field name after time series data value calculation',
+      valueField_tip: 'Value is the reserved field for the result calculated from each time series.',
       valueField_tip2: 'You need to select a column whose value is a numeric type',
       nameField: 'Name field',
       nameField_tip: 'Use the value of the name field as the name of the series',
@@ -526,7 +551,7 @@ const en_US = {
       colorRange: 'Color', // hexbin
       reverseColorOrder: 'Reverse color order', // hexbin
       colorDomainAuto: 'Color domain auto', // hexbin
-      colorDomainAuto_tip: 'By default, the min and max values are taken from the series automatically', // hexbin
+      colorDomainAuto_tip: 'Use the lowest and highest data values to set the color scale. Turn this off to set the limits manually.', // hexbin
       fontBackground: 'Font background', // hexbin
       detailName: 'Link name',
       detailUrl: 'Link URL',
@@ -555,6 +580,7 @@ const en_US = {
         detailUrl: 'Link URL',
       },
       table: {
+        aggrDimension_tip: 'Results from different queries share a row when the selected fields have the same values.',
         displayMode: 'Display mode',
         showHeader: 'Show header',
         seriesToRows: 'Series to rows',
@@ -604,6 +630,7 @@ const en_US = {
         },
         cellOptions: {
           type: {
+            tip: 'Thresholds and value mappings can color the text or background. In a gauge, the bar length represents the value.',
             label: 'Cell type',
             options: {
               none: 'Default',
@@ -668,6 +695,15 @@ const en_US = {
         content_tip: 'Markdown and HTML',
       },
       timeseries: {
+        gradientMode_tip: 'The fill fades from top to bottom. Setting the fill opacity to 0 removes the fill.',
+        lines: 'Lines',
+        bars: 'Bars',
+        straight: 'Linear',
+        smooth: 'Smooth',
+        lineInterpolation_tip: 'Linear joins adjacent points with straight lines. Smooth rounds the turns between points.',
+        spanNulls_tip: 'Connect the points on either side of a missing value. Turn this off to leave a gap.',
+        stack_tip: 'Stack values from the same time to compare the total with each series’ contribution.',
+        barAlignment_tip: 'Before aligns the right edge of the bar with the sample time. Center aligns the midpoint, and After aligns the left edge.',
         drawStyle: 'Draw style',
         lineInterpolation: 'Line interpolation',
         spanNulls: 'Span nulls',
@@ -682,6 +718,10 @@ const en_US = {
         stack_normal: 'Normal',
         stack_off: 'Off',
         yAxis: {
+          scale: 'Y-axis scale',
+          linear: 'Linear',
+          log: 'Logarithmic',
+          scale_tip: 'Linear ticks use equal differences. Log ticks use equal ratios and show only positive values. In base 10, 1, 10 and 100 are equally spaced.',
           title: 'Y-Axis settings',
           rightYAxis: {
             label: 'Right Y-Axis',
@@ -698,12 +738,18 @@ const en_US = {
         barAlignment_center: 'Center',
         barAlignment_after: 'After',
         barWidthFactor: 'Bar width factor',
-        barWidthFactor_tip: 'Controls the proportion of each time bucket occupied by a bar. 1 fills the bucket; 0.6 uses 60% and leaves the rest as a gap.',
+        barWidthFactor_tip: 'Set the fraction of each time interval occupied by a bar. A value of 1 fills the interval. At 0.6 the bar uses 60% and leaves the rest as a gap.',
       },
       iframe: {
         src: 'Src',
       },
       aiButton: {
+        type_primary: 'Primary',
+        type_default: 'Default',
+        type_dashed: 'Dashed',
+        type_text: 'Text',
+        type_link: 'Link',
+        autoExecute_tip: 'When enabled, clicking the button sends the prompt immediately. Otherwise, it fills in the message for you to review and send.',
         style: 'Button style',
         style_capsule: 'Capsule',
         style_icon: 'Icon',
@@ -735,6 +781,7 @@ const en_US = {
         reuseConversation: 'Reuse current conversation',
       },
       heatmap: {
+        valueField_tip: 'Choose a numeric field. X and Y locate each cell, and its color represents the field value.',
         xAxisField: 'X-Axis',
         yAxisField: 'Y-Axis',
         valueField: 'Value field',
@@ -744,9 +791,13 @@ const en_US = {
         yAxisField: 'Y-Axis',
         colorField: 'Color by field',
         barMaxWidth: 'Bar max width',
-        colorField_tip: 'Name is a reserved keyword, used as the field name of the series name',
+        colorField_tip: 'Name is the reserved field for the series name.',
       },
       barGauge: {
+        basic: 'Basic',
+        gradient: 'Gradient',
+        lcd: 'Retro LCD',
+        topn_tip: 'Keep the first items in the current sort order. For example, sort descending and enter 5 to see the five largest values.',
         topn: 'TopN',
         combine_other: 'Other',
         combine_other_tip: 'Series beyond the TopN limit are merged into the "Other" series',

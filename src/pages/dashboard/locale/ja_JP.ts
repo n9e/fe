@@ -317,6 +317,8 @@ const ja_JP = {
     panels_plural: '{{count}} グラフ',
   },
   panel: {
+    auto: '自動',
+    sort: { none: 'なし', asc: '昇順', desc: '降順' },
     title: {
       add: 'チャートを追加',
       edit: 'チャートを編集',
@@ -348,9 +350,11 @@ const ja_JP = {
     },
     options: {
       legend: {
+        title: '凡例',
+        position: { top: '上', bottom: '下', left: '左', right: '右', hidden: '非表示' },
         displayMode: {
           label: '表示モード',
-          table: 'テーブル',
+          table: '表',
           list: 'リスト',
           hidden: '非表示',
         },
@@ -367,6 +371,7 @@ const ja_JP = {
         columns: '表示列',
         none: 'なし',
         behaviour: {
+          tip: '凡例をクリックしたときに、選択した系列だけを表示するか、選択した系列を隠すかを指定します。',
           label: 'クリックで行動',
           showItem: 'アイテムを表示',
           hideItem: 'アイテムを非表示',
@@ -382,16 +387,17 @@ const ja_JP = {
         sortDir: '並び替え方向',
         sortDirAsc: '昇順',
         sortDirDesc: '降順',
-        heightInPercentage_tip: 'Legendの高さはパネルの最大高さのパーセンテージを占めます。最小値は20%、最大値は80%です',
+        heightInPercentage_tip: '凡例の高さの上限をパネルの高さの 20～80% で指定します。',
         widthInPercentage: '幅パーセンテージ',
-        widthInPercentage_tip: 'Legendの幅はパネルの最大幅のパーセンテージを占めます。最小値は20%、最大値は80%です',
+        widthInPercentage_tip: '凡例の幅の上限をパネルの幅の 20～80% で指定します。',
       },
       thresholds: {
+        base: '基準値',
         title: 'しきい値',
         btn: '追加',
         mode: {
           label: 'しきい値モード',
-          tip: 'パーセントモードの計算式 Y軸最小値+(Y軸最大値-Y軸最小値)×(パーセント値/100)',
+          tip: '絶対値では入力値をそのまま使います。パーセントでは最小値から最大値までの範囲に対する割合を使います。例えば 20～100 の 50% は 60 です。',
           absolute: '絶対値',
           percentage: 'パーセンテージ',
         },
@@ -405,14 +411,27 @@ const ja_JP = {
         'dashed+area': '破線+エリア',
       },
       tooltip: {
+        title: 'ツールチップ',
+        single: '単一',
+        all: 'すべて',
+        mode_tip: '「単一」はカーソルに最も近い点を表示します。「すべて」は、表示中の系列のうち、その時刻に値があるものを画面に収まる範囲で表示します。',
         mode: 'モード',
         sort: 'ソート',
       },
       valueMappings: {
+        from: '下限',
+        to: '上限',
+        nullValue: 'Null',
+        emptyString: '空文字列（""）',
+        edit_btn: '値マッピングを編集',
+        update_btn: '更新',
+        cancel_btn: 'キャンセル',
+        text_tip: '系列名または正規表現を入力します。例えば /^cpu_/ は cpu_ で始まる名前に一致します。置換後の名前は凡例とツールチップに表示されます。',
         title: '値マッピング',
         btn: '追加',
         type: '条件',
-        type_tip: '\n          <0>範囲値のデフォルト値: from=-Infinity; to=Infinity </0>\n          <1>特殊値Nullの説明: null、undefined、no dataに一致</1>\n        ',
+        type_tip:
+          '<0>下限または上限だけを指定すると、もう一方に制限はありません。</0><1>Null は null または undefined に一致します。クエリ結果がない場合も、パネルに設定した Null のマッピングが適用されます。<br />空文字列は長さが 0 の文字列にのみ一致します。スペースを含む文字列は対象外です。</1>',
         type_map: {
           special: '固定値(数値)',
           textValue: '固定値(テキスト値)',
@@ -445,7 +464,7 @@ const ja_JP = {
       title: '高度な設定',
       unit: '単位',
       unit_tip:
-        '\n        <0>デフォルトでは SI short 形式を使用します（SI 接頭辞による自動スケーリング、基数 1000）。無効にするには none を選択してください</0>\n        <1>Data(SI): 基数は1000、単位はB、kB、MB、GB、TB、PB、EB、ZB、YB</1>\n        <2>Data(IEC): 基数は1024、単位はB、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>\n        <3>bits: b</3>\n        <4>bytes: B</4>\n      ',
+        '\n        <0>既定の SI short では、1000 は 1k、1000000 は 1M と表示されます。省略せずに表示するには none を選択します。</0>\n        <1>Data(SI): 基数は1000、単位はB、kB、MB、GB、TB、PB、EB、ZB、YB</1>\n        <2>Data(IEC): 基数は1024、単位はB、KiB、MiB、GiB、TiB、PiB、EiB、ZiB、YiB</2>\n        <3>bits: b</3>\n        <4>bytes: B</4>\n      ',
       datetime: '時間のフォーマット',
       min: '最小値',
       max: '最大値',
@@ -454,8 +473,13 @@ const ja_JP = {
       displayName_tip: 'シリーズ名をカスタム',
     },
     overrides: {
+      title: 'フィールドの上書き',
+      inherit: '上書きしない',
+      drawStyle_tip:
+        '「上書きしない」ではチャートの描画モードが適用されます。例えば、折れ線チャートでクエリ A が対象の場合、A も折れ線で表示されます。「棒」を選ぶと、A だけが棒で表示されます。',
       columnWidth: '列幅',
       matcher: {
+        id_tip: '以下の設定は一致するフィールドまたはクエリ結果だけに適用されます。その他のデータにはパネルの設定が使われます。',
         id: 'マッチングタイプ',
         byFrameRefID: {
           option: 'クエリ条件名による',
@@ -470,7 +494,7 @@ const ja_JP = {
     custom: {
       title: 'チャートスタイル',
       calc: '値の計算',
-      calc_tip: '時系列データにはすべての時間点のデータを計算する必要があります。非時系列データはこの設定を無視します',
+      calc_tip: '系列ごとに計算します。例えば、値が順に 2、4、6 の場合、平均値は 4、最後の非空値は 6 です。',
       maxValue: '最大値',
       baseColor: '基本色',
       serieWidth: '名前の幅',
@@ -480,6 +504,7 @@ const ja_JP = {
       value: '値',
       name: '名前',
       gauge: {
+        barWidthFactor_tip: 'ゲージの円弧の太さを調整します。0.5 にすると 1 のときの半分の太さになります。',
         style: 'スタイル',
         style_arc: '弧',
         style_circle: '円',
@@ -495,7 +520,7 @@ const ja_JP = {
         segments: 'セグメント数',
         segmentSpacing: 'セグメント間隔',
         neutralValue: '中立値',
-        neutralValue_tip: '未設定の場合、最小値から塗りつぶします',
+        neutralValue_tip: '中立値から現在値までを塗りつぶします。空欄の場合は最小値から始まります。',
         gradient: 'グラデーション',
         showThresholds: 'しきい値帯を表示',
         barGlow: 'バーの発光',
@@ -519,8 +544,8 @@ const ja_JP = {
       },
       colorRange: '色',
       reverseColorOrder: '色の順序を反転',
-      colorDomainAuto: '自動 min/max 値',
-      colorDomainAuto_tip: 'デフォルトでは、シリーズからminとmaxの値を自動的に取得します',
+      colorDomainAuto: '最小値と最大値を自動設定',
+      colorDomainAuto_tip: 'データの最小値と最大値に合わせて色の範囲を決めます。オフにすると範囲を手動で設定できます。',
       fontBackground: '文字の背景色',
       detailName: 'リンク名',
       detailUrl: 'リンクアドレス',
@@ -549,6 +574,7 @@ const ja_JP = {
         detailUrl: 'リンクアドレス',
       },
       table: {
+        aggrDimension_tip: '選択したフィールドの値が同じ場合、異なるクエリの結果が同じ行に表示されます。',
         displayMode: '表示モード',
         showHeader: 'ヘッダーを表示',
         seriesToRows: 'シリーズの値を1行に表示',
@@ -598,6 +624,7 @@ const ja_JP = {
         },
         cellOptions: {
           type: {
+            tip: 'しきい値や値マッピングで文字や背景に色を付けられます。ゲージでは棒の長さが値の大きさを示します。',
             label: 'セルタイプ',
             options: {
               none: 'デフォルト',
@@ -663,6 +690,15 @@ const ja_JP = {
           '\n          <0>デフォルトはシンプルモードで、上記の設定でシンプルなカードスタイルをカスタマイズできます</0>\n          <1>MarkdownとHTMLをサポート</1>\n          <2>MarkdownまたはHTMLを入力する場合は、上記の配置設定を閉じることをお勧めします</2>\n        ',
       },
       timeseries: {
+        gradientMode_tip: '塗りつぶしの色が上から下へ徐々に薄くなります。不透明度が 0 の場合は塗りつぶされません。',
+        lines: '折れ線',
+        bars: '棒',
+        straight: '直線',
+        smooth: '滑らかな曲線',
+        lineInterpolation_tip: '「直線」は隣り合う点を直線で結びます。「滑らかな曲線」は折れ曲がる部分を滑らかにします。',
+        spanNulls_tip: 'オンにすると欠損値の前後の点を結びます。オフにすると欠損箇所で線が途切れます。',
+        stack_tip: '同じ時刻の各系列の値を積み上げ、合計と各系列の内訳を表示します。',
+        barAlignment_tip: 'サンプル時刻に合わせる位置を選びます。「前」では棒の右端、「中央揃え」では中央、「後」では左端が時刻に揃います。',
         drawStyle: '描画モード',
         lineInterpolation: 'ライン補間',
         spanNulls: '空値を結ぶ',
@@ -677,6 +713,10 @@ const ja_JP = {
         stack_normal: 'オン',
         stack_off: 'オフ',
         yAxis: {
+          scale: 'Y 軸の目盛り',
+          linear: '線形',
+          log: '対数',
+          scale_tip: '線形は一定の差、対数は一定の比で目盛りを刻みます。対数では正の値だけを表示し、底が 10 の場合は 1、10、100 が等間隔になります。',
           title: 'Y軸の設定',
           rightYAxis: {
             label: '右側Y軸を表示',
@@ -693,12 +733,18 @@ const ja_JP = {
         barAlignment_center: '中央揃え',
         barAlignment_after: '後',
         barWidthFactor: '棒幅係数',
-        barWidthFactor_tip: '時間バケット内で棒が占める幅の割合です。1 はバケット全体を埋め、0.6 は 60% を使用して残りを間隔にします。',
+        barWidthFactor_tip: '棒の幅を時間間隔に対する割合で指定します。1 で間隔全体を使い、0.6 では 60% を使って残りを空けます。',
       },
       iframe: {
         src: 'iframeのURL',
       },
       aiButton: {
+        type_primary: 'メイン',
+        type_default: 'デフォルト',
+        type_dashed: '破線',
+        type_text: 'テキスト',
+        type_link: 'リンク',
+        autoExecute_tip: 'オンにするとボタンを押した時点でプロンプトを送信します。オフの場合は入力欄に挿入され、確認してから送信できます。',
         style: 'ボタンスタイル',
         style_capsule: 'カプセル',
         style_icon: 'アイコン',
@@ -730,6 +776,7 @@ const ja_JP = {
         reuseConversation: '現在の会話を再利用',
       },
       heatmap: {
+        valueField_tip: '数値フィールドを選びます。各セルの位置は X 軸と Y 軸で決まり、色はその値を表します。',
         xAxisField: 'X軸',
         yAxisField: 'Y軸',
         valueField: '値のフィールド',
@@ -742,6 +789,10 @@ const ja_JP = {
         colorField_tip: 'Nameは予約語であり、シリーズ名の値として使用されます',
       },
       barGauge: {
+        basic: '基本',
+        gradient: 'グラデーション',
+        lcd: 'レトロな液晶表示',
+        topn_tip: '現在の並び順の先頭から指定した件数を表示します。降順で 5 を指定すると値の大きい上位 5 件が表示されます。',
         topn: '最大表示数',
         combine_other: 'その他',
         combine_other_tip: '最大表示数を超えるデータは、その他の項目としてまとめられます',
