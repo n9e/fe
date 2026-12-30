@@ -67,8 +67,7 @@ export interface CategrafInstallMeta {
   metric_datasource_ids: number[];
 }
 
-// 一个 SPA 会话内只探测一次，确定性结果（含「不支持」的 null）复用到底；
-// 网络层失败不缓存，留给下次挂载重试，避免一次瞬断让入口整个会话消失
+// Share concurrent probes only. Center can change the install version between opens.
 let categrafMetaPromise: Promise<CategrafInstallMeta | null> | undefined;
 
 /**
@@ -84,6 +83,7 @@ export function getCategrafInstallMeta(): Promise<CategrafInstallMeta | null> {
   if (!categrafMetaPromise) {
     categrafMetaPromise = fetch(`${basePrefix}/api/n9e/agents/categraf/meta`, {
       method: 'GET',
+      cache: 'no-store',
       credentials: 'include',
       headers: {
         Accept: 'application/json',
@@ -115,9 +115,11 @@ export function getCategrafInstallMeta(): Promise<CategrafInstallMeta | null> {
         // 按「不支持」降级，但必须留痕：这个探测决定入口是否出现，
         // 静默失败会让一键安装按钮无声消失且毫无排查线索
         console.error('categraf install meta probe failed', err);
-        categrafMetaPromise = undefined;
         return null;
-      }); // 这个 promise 永不 reject
+      })
+      .finally(() => {
+        categrafMetaPromise = undefined;
+      });
   }
   return categrafMetaPromise;
 }

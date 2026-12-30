@@ -16,7 +16,7 @@ import {
 } from '@ant-design/icons';
 import _ from 'lodash';
 import semver from 'semver';
-import { useAntdTable } from 'ahooks';
+import { useAntdTable, useRequest } from 'ahooks';
 import classNames from 'classnames';
 import moment from 'moment';
 
@@ -238,23 +238,35 @@ export default function List(props: Props) {
     getCategrafInstallMeta().then(setInstallMeta);
   }, []);
 
+  const { run: openInstall, loading: installLoading } = useRequest(getCategrafInstallMeta, {
+    manual: true,
+    loadingDelay: 300,
+    onSuccess: (meta) => {
+      if (!meta) {
+        // A failed initial probe is expected on older servers. Keep later failures retryable.
+        if (installMeta) message.error(t('BlockError:failed.title'));
+        return;
+      }
+      setInstallMeta(meta);
+      setInstallVisible(true);
+    },
+  });
+
   // 引导清单里的「接入机器 / 配置采集」两步跳到这里唤起对应向导。消费后立刻清掉 query，
   // 否则刷新或后退会再弹一次。防重复靠清参本身：处理后 search 已空，effect 重跑会在参数判定处
   // 退出，不需要一次性标记 —— 一次性标记会把同一次挂载内的第二次深链（用户再点一次引导步骤）吞掉。
   useEffect(() => {
-    if (aiTaskMode) return;
+    if (aiTaskMode || IS_PLUS) return;
     const onboarding = new URLSearchParams(location.search).get('onboarding');
     if (onboarding !== 'install' && onboarding !== 'collect') return;
-    // installMeta 还没回来时先等下一轮：两个向导都依赖它。老后端/商业版下它恒为 null，
-    // 此时什么都不做（query 留着无害）。
-    if (!installMeta) return;
     if (onboarding === 'install') {
-      setInstallVisible(true);
-    } else if (installMeta.collect) {
-      setCollectVisible(true);
+      openInstall();
+    } else {
+      if (!installMeta) return;
+      if (installMeta.collect) setCollectVisible(true);
     }
     history.replace({ pathname: location.pathname, search: '' });
-  }, [aiTaskMode, installMeta, location.search]);
+  }, [aiTaskMode, installMeta, location.search, openInstall]);
 
   const openCategrafDoc = () => {
     DocumentDrawer({
@@ -326,7 +338,7 @@ export default function List(props: Props) {
             {/* 接入类动作与「批量操作」同属操作区，放右侧，左侧留给筛选控件 */}
             {!aiTaskMode && installMeta && (
               <Tooltip title={t('install.entry')}>
-                <Button type='primary' ghost icon={<DownloadOutlined />} onClick={() => setInstallVisible(true)}>
+                <Button type='primary' ghost icon={<DownloadOutlined />} loading={installLoading} onClick={openInstall}>
                   <span className={ACTION_LABEL_CLASS}>{t('install.entry')}</span>
                 </Button>
               </Tooltip>
@@ -435,7 +447,7 @@ export default function List(props: Props) {
                   actions={
                     <>
                       {installMeta ? (
-                        <Button type='primary' onClick={() => setInstallVisible(true)}>
+                        <Button type='primary' loading={installLoading} onClick={openInstall}>
                           {t('install.entry')}
                         </Button>
                       ) : (
