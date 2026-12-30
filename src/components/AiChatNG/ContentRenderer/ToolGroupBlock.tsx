@@ -16,7 +16,7 @@ export default function ToolGroupBlock({ group, isFinish }: { group?: IAiChatToo
   const last = names[names.length - 1];
   return (
     <ol className='ai-chat-tool-group m-0 list-none space-y-1 p-0 text-sm text-main'>
-      {Object.entries(_.countBy(names)).map(([name, count]) => {
+      {Object.entries<number>(_.countBy(names)).map(([name, count]) => {
         const running = !isFinish && name === last;
         return (
           <li key={name} className='flex items-center gap-2'>
