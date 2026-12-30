@@ -14,7 +14,7 @@ jest.mock('antd', () => {
   };
 });
 
-import Tags from './Tags';
+import Tags, { calcLayout } from './Tags';
 
 describe('TableTags tooltip', () => {
   beforeAll(() => {
@@ -42,5 +42,20 @@ describe('TableTags tooltip', () => {
     );
 
     expect(markup).not.toContain('data-tooltip-title');
+  });
+});
+
+describe('calcLayout', () => {
+  it('shows every tag when they fit on one line', () => {
+    expect(calcLayout([50, 50], 20, 102)).toEqual({ visibleCount: 2, overflowCount: 0 });
+  });
+
+  it('reserves room for the overflow tag', () => {
+    expect(calcLayout([50, 50], 20, 101)).toEqual({ visibleCount: 1, overflowCount: 1 });
+    expect(calcLayout([40, 40, 40], 20, 104)).toEqual({ visibleCount: 2, overflowCount: 1 });
+  });
+
+  it('always shows at least one tag', () => {
+    expect(calcLayout([200, 40], 20, 100)).toEqual({ visibleCount: 1, overflowCount: 1 });
   });
 });

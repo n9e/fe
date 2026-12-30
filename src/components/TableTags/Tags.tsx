@@ -28,7 +28,7 @@ interface Props<T = any> {
 const GAP = 2;
 
 /**
- * 核心布局算法：根据实际测量的 tag 宽度计算可见数量
+ * 核心布局算法：标签只占一行，按实测宽度计算可见数量，其余收进 +N
  */
 export function calcLayout(tagWidths: number[], overflowTagWidth: number, containerWidth: number): { visibleCount: number; overflowCount: number } {
   if (!tagWidths.length || containerWidth <= 0) {
@@ -37,48 +37,19 @@ export function calcLayout(tagWidths: number[], overflowTagWidth: number, contai
 
   const widths = tagWidths.map((w) => Math.min(w, containerWidth));
 
-  // ── 第一行 ──
-  let row1End = -1;
-  let rem = containerWidth;
-  for (let i = 0; i < widths.length; i++) {
-    const needed = i === 0 ? widths[i] : GAP + widths[i];
-    if (rem >= needed) {
-      rem -= needed;
-      row1End = i;
-    } else {
-      break;
-    }
-  }
-
-  if (row1End === widths.length - 1) {
+  const total = widths.reduce((sum, w) => sum + w, 0) + GAP * (widths.length - 1);
+  if (total <= containerWidth) {
     return { visibleCount: widths.length, overflowCount: 0 };
   }
 
-  // ── 第二行 ──
-  const r2start = row1End + 1;
-  rem = containerWidth;
-  let r2count = 0;
-
-  for (let i = r2start; i < widths.length; i++) {
-    const isFirst = i === r2start;
-    const needed = isFirst ? widths[i] : GAP + widths[i];
-    const isLast = i === widths.length - 1;
-
-    if (isLast) {
-      if (rem >= needed) r2count++;
-      break;
-    }
-
-    // 非最后一个：放置当前 tag 后，还需在第二行留出 overflow tag 的空间
-    if (rem >= needed + GAP + overflowTagWidth) {
-      rem -= needed;
-      r2count++;
-    } else {
-      break;
-    }
+  // 单行放不下：为 +N 预留空间，至少展示 1 个
+  let used = overflowTagWidth;
+  let visibleCount = 0;
+  while (visibleCount < widths.length && used + GAP + widths[visibleCount] <= containerWidth) {
+    used += GAP + widths[visibleCount];
+    visibleCount++;
   }
-
-  const visibleCount = r2start + r2count;
+  visibleCount = Math.max(visibleCount, 1);
   return { visibleCount, overflowCount: widths.length - visibleCount };
 }
 
@@ -135,7 +106,7 @@ export default function Tags<T>(props: Props<T>) {
   }`;
 
   // 可见层额外加溢出省略（text-ellipsis 对 inline-flex 无效，由内部 span 承接）
-  const visibleTagClass = `${tagBaseClass} overflow-hidden max-w-full shrink-0 min-w-0`;
+  const visibleTagClass = `${tagBaseClass} overflow-hidden max-w-full shrink min-w-0`;
 
   useLayoutEffect(() => {
     // 固定数量模式：只展示前 maxCount 个，其余进溢出弹层，不走宽度测量（与旧的"前 N 个 + N"逻辑对齐）
@@ -193,7 +164,7 @@ export default function Tags<T>(props: Props<T>) {
       </div>
 
       {/* 可见布局层 */}
-      <div className='flex flex-wrap gap-0.5 content-start'>
+      <div className='flex gap-0.5'>
         {(data as (string | T)[]).slice(0, visibleCount).map((item, i) => (
           <Tooltip key={getItemKey(item, i)} title={props.getCopyText ? undefined : getTooltipTitle ? getTooltipTitle(item, i) : getItemLabel(item, i)}>
             <span

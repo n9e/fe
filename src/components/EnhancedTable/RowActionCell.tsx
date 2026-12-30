@@ -8,26 +8,24 @@ import type { RowAction, RowActions } from './types';
 
 const visibleOnly = (list?: RowAction[]) => (list || []).filter((a) => a.visible !== false);
 
-export const DEFAULT_ACTION_MAX_ICONS = 4;
+export const DEFAULT_ACTION_MAX_ICONS = 1;
 
 /**
  * Split a row's actions into surfaced icon buttons and kebab leftovers.
- * Kebab actions expand into icon buttons when the whole row fits within `maxIcons`
- * (danger items last); `node` and `collapsed: true` items always stay in the kebab.
- * Rows exceeding the limit keep today's layout: inline icons + full kebab.
+ * A row that fits within `maxIcons` shows every action as an icon (danger items last).
+ * Otherwise the first `maxIcons` non-danger actions are surfaced, `inline` before `menu`,
+ * and the rest go to the kebab. Custom inline nodes always stay in the row; menu items
+ * with `node` or `collapsed: true` always stay in the kebab.
  */
 export function splitRowActions(actions: RowActions, maxIcons = DEFAULT_ACTION_MAX_ICONS) {
   const inline = visibleOnly(actions.inline);
   const menu = visibleOnly(actions.menu);
-  const pinned = menu.filter((a) => a.node || a.collapsed);
-  const expandable = menu.filter((a) => !a.node && !a.collapsed);
-  if (inline.length + expandable.length > maxIcons) {
-    return { icons: inline, kebab: menu };
-  }
-  return {
-    icons: [...inline, ...expandable.filter((a) => !a.danger), ...expandable.filter((a) => a.danger)],
-    kebab: pinned,
-  };
+  const isPinned = (a: RowAction) => !!a.node || !!a.collapsed;
+  const candidates = [...inline.filter((a) => !a.node), ...menu.filter((a) => !isPinned(a))];
+  const safe = candidates.filter((a) => !a.danger);
+  const surfaced = candidates.length <= maxIcons ? [...safe, ...candidates.filter((a) => a.danger)] : safe.slice(0, maxIcons);
+  const icons = [...inline.filter((a) => a.node), ...surfaced];
+  return { icons, kebab: [...inline, ...menu].filter((a) => !icons.includes(a)) };
 }
 
 function getInlineTooltipTitle(action: RowAction) {

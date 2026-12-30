@@ -228,6 +228,7 @@ export default function index(props: Props) {
               const tags = _.compact(_.split(val, ' '));
               return (
                 <Tags
+                  maxWidth={260}
                   data={tags}
                   onTagClick={(tag: string) => {
                     const queryItem = _.compact(_.split(filter.query, ' '));

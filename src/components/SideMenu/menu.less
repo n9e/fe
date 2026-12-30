@@ -106,12 +106,12 @@
 }
 
 .side-menu-profile-menu-on-theme {
-  background: rgb(108, 83, 177) !important;
+  background: var(--fc-fill-primary) !important;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 16px 40px rgba(69, 45, 130, 0.32);
 
   .ant-dropdown-menu {
-    background: rgb(108, 83, 177) !important;
+    background: var(--fc-fill-primary) !important;
   }
 
   .ant-dropdown-menu-item,
@@ -285,8 +285,8 @@
     padding: 8px 0px 8px !important;
     background: none !important;
     border-radius: 4px !important;
-    border: 0 solid #6c53b1 !important;
-    box-shadow: 0 0 8px 0 rgba(108, 83, 177, 0.32) !important;
+    border: 0 solid var(--fc-fill-primary) !important;
+    box-shadow: 0 0 8px 0 rgb(var(--fc-fill-primary-rgb) / 0.32) !important;
     margin-left: 4px !important;
     backdrop-filter: blur(2px) !important;
     -webkit-backdrop-filter: blur(2px) !important;
@@ -452,7 +452,7 @@
         height: 18px;
       }
 
-      color: rgba(108, 83, 177, 0.48);
+      color: rgb(var(--fc-fill-primary-rgb) / 0.48);
       margin-right: 8px;
     }
   }

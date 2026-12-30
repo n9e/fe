@@ -42,7 +42,10 @@
 
 .datasource-editor.ant-form {
   display: flex;
+  width: 100%;
   min-width: 0;
+  max-width: 768px;
+  margin: 0 auto;
   flex-direction: column;
   gap: 16px;
 
@@ -74,14 +77,6 @@
     font-weight: 500;
     line-height: 20px;
 
-    &::before {
-      content: '';
-      flex: 0 0 2px;
-      height: 14px;
-      margin-right: 2px;
-      background: var(--fc-primary-color);
-      border-radius: 2px;
-    }
     .anticon-question-circle {
       color: var(--fc-text-4);
     }

@@ -71,7 +71,7 @@ function showRefreshOverlay(): void {
   const button = document.createElement('button');
   button.setAttribute(
     'style',
-    'margin-top:20px;padding:6px 24px;font-size:14px;color:#fff;background:#6C53B1;border:none;border-radius:8px;cursor:pointer;',
+    'margin-top:20px;padding:6px 24px;font-size:14px;color:#fff;background:#6161C7;border:none;border-radius:8px;cursor:pointer;',
   );
   button.textContent = TEXT.button;
   button.onclick = () => window.location.reload();

@@ -54,14 +54,14 @@ export function ValueTagsCont(props: IProps) {
                         addQueryLabel(record.key, record.value, '=');
                       }}
                     >
-                      <PlusCircleTwoTone twoToneColor='6C53B1' />
+                      <PlusCircleTwoTone twoToneColor='6161C7' />
                     </span>
                     <span
                       onClick={() => {
                         addQueryLabel(record.key, record.value, '!=');
                       }}
                     >
-                      <MinusCircleTwoTone twoToneColor='6C53B1' />
+                      <MinusCircleTwoTone twoToneColor='6161C7' />
                     </span>
                     {text}
                   </Space>

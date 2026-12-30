@@ -6,13 +6,13 @@
 /* 浅色模式 */
 :root {
   /* 填充色 */
-  --fc-fill-1-rgb: 252 252 253;
+  --fc-fill-1-rgb: 249 249 250;
   --fc-fill-1: rgb(var(--fc-fill-1-rgb));
 
   --fc-fill-2-rgb: 255 255 255;
   --fc-fill-2: rgb(var(--fc-fill-2-rgb));
 
-  --fc-fill-2-5-rgb: 249 249 250;
+  --fc-fill-2-5-rgb: 246 246 248;
   --fc-fill-2-5: rgb(var(--fc-fill-2-5-rgb));
 
   --fc-fill-3-rgb: 244 244 246;
@@ -30,32 +30,32 @@
   --fc-fill-7-rgb: 212 212 217;
   --fc-fill-7: rgb(var(--fc-fill-7-rgb));
 
-  --fc-fill-primary-rgb: 108 83 177;
+  --fc-fill-primary-rgb: 97 97 199;
   --fc-fill-primary: rgb(var(--fc-fill-primary-rgb));
 
-  --fc-fill-success-rgb: 0 167 0;
+  --fc-fill-success-rgb: 48 164 108;
   --fc-fill-success: rgb(var(--fc-fill-success-rgb));
 
-  --fc-fill-warning-rgb: 250 200 0;
+  --fc-fill-warning-rgb: 255 214 0;
   --fc-fill-warning: rgb(var(--fc-fill-warning-rgb));
 
-  --fc-fill-alert-rgb: 250 125 0;
+  --fc-fill-alert-rgb: 247 107 21;
   --fc-fill-alert: rgb(var(--fc-fill-alert-rgb));
 
-  --fc-fill-error-rgb: 200 0 0;
+  --fc-fill-error-rgb: 229 72 77;
   --fc-fill-error: rgb(var(--fc-fill-error-rgb));
 
   --fc-fill-gold: #ffbc0d;
-  --fc-primary-bg: #6c53b114;
+  --fc-primary-bg: #6161c714;
   /* 文本 */
-  --fc-text-1: #0c1018;
-  --fc-text-2: #181c25;
-  --fc-text-3: #3f4856;
-  --fc-text-4: #657386;
-  --fc-text-5: #65738666;
-  --fc-text-link: #8162dc;
-  --fc-text-link-light: #a186f4; /* 用于 tooltip 里加亮链接颜色 */
-  --fc-text-link-rgb: 129 98 220;
+  --fc-text-1: #1a1a1a;
+  --fc-text-2: #333333;
+  --fc-text-3: #666666;
+  --fc-text-4: #999999;
+  --fc-text-5: #d1d1d9;
+  --fc-text-link: #6161c7;
+  --fc-text-link-light: #9a9ade; /* 用于 tooltip 里加亮链接颜色 */
+  --fc-text-link-rgb: 97 97 199;
   --fc-text-placeholder: #bfbfbf;
 
   /* 其他 */
@@ -86,8 +86,8 @@
   --fc-sidemenu-item-text: rgb(75, 85, 99);
   /* 对齐 fc-firemap 子菜单默认色：text-muted-foreground => 215 14% 46% */
   --fc-sidemenu-subitem-text: rgb(101, 115, 134);
-  --fc-sidemenu-item-active-bg: rgb(243, 238, 252);
-  --fc-sidemenu-item-active-text: #5720b6;
+  --fc-sidemenu-item-active-bg: #efeffa;
+  --fc-sidemenu-item-active-text: #6161c7;
   --fc-sidemenu-item-hover-bg: rgb(241, 241, 244);
   --fc-sidemenu-item-hover-text: #1a1a1a;
   --fc-sidemenu-beta-bg: #ede9fe;
@@ -170,13 +170,13 @@
   --fc-violet-6: #2800e734;
   --fc-violet-7: #2700cb49;
   --fc-violet-8: #2700bd64;
-  --fc-violet-9-rgb: 108 83 177;
+  --fc-violet-9-rgb: 97 97 199;
   --fc-violet-9: rgb(var(--fc-violet-9-rgb));
-  --fc-violet-10-rgb: 95 69 161;
+  --fc-violet-10-rgb: 84 84 184;
   --fc-violet-10: rgb(var(--fc-violet-10-rgb));
-  --fc-violet-11-rgb: 107 81 175;
+  --fc-violet-11-rgb: 84 84 184;
   --fc-violet-11: rgb(var(--fc-violet-11-rgb));
-  --fc-violet-12-rgb: 52 38 89;
+  --fc-violet-12-rgb: 45 45 100;
   --fc-violet-12: rgb(var(--fc-violet-12-rgb));
 
   --fc-indigo-1: #0000ff02;
@@ -270,33 +270,33 @@
 /* 深色模式 */
 .theme-dark {
   color-scheme: dark;
-  --fc-fill-1-rgb: 12 12 14;
+  --fc-fill-1-rgb: 36 36 46;
   --fc-fill-1: rgb(var(--fc-fill-1-rgb));
 
-  --fc-fill-2-rgb: 22 22 24;
+  --fc-fill-2-rgb: 43 43 53;
   --fc-fill-2: rgb(var(--fc-fill-2-rgb));
   --fc-menu-dark-bg: var(--fc-fill-2);
   --fc-menu-dark-sub-bg: var(--fc-menu-dark-bg);
 
-  --fc-fill-2-5-rgb: 27 27 29;
+  --fc-fill-2-5-rgb: 49 49 59;
   --fc-fill-2-5: rgb(var(--fc-fill-2-5-rgb));
 
-  --fc-fill-3-rgb: 37 37 40;
+  --fc-fill-3-rgb: 54 54 64;
   --fc-fill-3: rgb(var(--fc-fill-3-rgb));
 
-  --fc-fill-4-rgb: 39 39 42;
+  --fc-fill-4-rgb: 59 59 69;
   --fc-fill-4: rgb(var(--fc-fill-4-rgb));
 
-  --fc-fill-5-rgb: 44 44 48;
+  --fc-fill-5-rgb: 64 64 74;
   --fc-fill-5: rgb(var(--fc-fill-5-rgb));
 
-  --fc-fill-6-rgb: 49 49 53;
+  --fc-fill-6-rgb: 70 70 80;
   --fc-fill-6: rgb(var(--fc-fill-6-rgb));
 
-  --fc-fill-7-rgb: 54 54 58;
+  --fc-fill-7-rgb: 76 76 86;
   --fc-fill-7: rgb(var(--fc-fill-7-rgb));
 
-  --fc-fill-primary-rgb: 148 112 255;
+  --fc-fill-primary-rgb: 129 129 213;
   --fc-fill-primary: rgb(var(--fc-fill-primary-rgb));
 
   --fc-fill-success-rgb: 33 196 93;
@@ -312,15 +312,15 @@
   --fc-fill-error: rgb(var(--fc-fill-error-rgb));
 
   --fc-fill-gold: #ffbc0d;
-  --fc-primary-bg: #683bfc21;
+  --fc-primary-bg: #8181d521;
   /* 文本 */
-  --fc-text-link: #9470ff;
-  --fc-text-link-rgb: 148 112 255;
-  --fc-text-1: rgb(242, 242, 242);
-  --fc-text-2: rgb(201, 201, 207);
-  --fc-text-3: rgb(135, 135, 146);
-  --fc-text-4: rgb(109, 109, 120);
-  --fc-text-5: rgb(68, 68, 75);
+  --fc-text-link: #8181d5;
+  --fc-text-link-rgb: 129 129 213;
+  --fc-text-1: #f2f2f2;
+  --fc-text-2: #c9c9cf;
+  --fc-text-3: #9595a0;
+  --fc-text-4: #797984;
+  --fc-text-5: #4f4f56;
   --fc-text-placeholder: rgb(89, 89, 98);
 
   /* 其他 */
@@ -333,7 +333,7 @@
   --fc-disabled-bg: rgba(255, 255, 255, 0.08);
   --fc-disabled-checked-bg: rgba(255, 255, 255, 0.2);
   --fc-background-color-light: rgba(255, 255, 255, 0.04);
-  --fc-card-border: #393c4d;
+  --fc-card-border: #40404a;
 
   /* 需特殊处理额外加的变量 */
   --fc-variable-fill-1: var(--fc-fill-3);
@@ -404,17 +404,17 @@
 
   --fc-violet-1: #1600f00d;
   --fc-violet-2: #4916fe14;
-  --fc-violet-3: #683bfc38;
-  --fc-violet-4: #7138ff54;
-  --fc-violet-5: #7a49fd64;
-  --fc-violet-6: #8359ff73;
-  --fc-violet-7: #8b66fe8c;
-  --fc-violet-8: #8f6cffb2;
-  --fc-violet-9-rgb: 148 112 255;
+  --fc-violet-3: #8181d538;
+  --fc-violet-4: #8181d554;
+  --fc-violet-5: #8181d564;
+  --fc-violet-6: #8181d573;
+  --fc-violet-7: #8181d58c;
+  --fc-violet-8: #8181d5b2;
+  --fc-violet-9-rgb: 129 129 213;
   --fc-violet-9: rgb(var(--fc-violet-9-rgb));
-  --fc-violet-10-rgb: 136 99 241;
+  --fc-violet-10-rgb: 112 112 200;
   --fc-violet-10: rgb(var(--fc-violet-10-rgb));
-  --fc-violet-11-rgb: 184 164 255;
+  --fc-violet-11-rgb: 184 184 240;
   --fc-violet-11: rgb(var(--fc-violet-11-rgb));
   --fc-violet-12-rgb: 225 220 255;
   --fc-violet-12: rgb(var(--fc-violet-12-rgb));

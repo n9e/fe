@@ -53,7 +53,7 @@ export default function index() {
       },
       nodeStateStyles: {
         hover: {
-          stroke: '#6C53B1',
+          stroke: '#6161C7',
           lineWidth: 2,
         },
       },
@@ -75,7 +75,7 @@ export default function index() {
       },
       edgeStateStyles: {
         hover: {
-          stroke: '#6C53B1',
+          stroke: '#6161C7',
           lineWidth: 1,
         },
       },

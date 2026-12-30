@@ -1,0 +1,35 @@
+// Shared look of antd components. Page styles should only handle layout, not restyle these.
+
+html body {
+  .ant-btn {
+    font-weight: 500;
+    text-shadow: none;
+    box-shadow: none;
+  }
+
+  .ant-btn-dangerous:not(.ant-btn-primary):not(.ant-btn-link):not(.ant-btn-text):not([disabled]) {
+    border-color: transparent;
+    background: rgb(var(--fc-fill-error-rgb) / 0.12);
+
+    &:hover {
+      background: rgb(var(--fc-fill-error-rgb) / 0.2);
+    }
+  }
+
+  // Tags that wrap or carry a side stripe keep a small radius.
+  .ant-tag:not(.whitespace-normal):not(.service-tag) {
+    border-radius: 999px;
+  }
+
+  .ant-alert {
+    border-color: transparent;
+  }
+
+  .fc-enhanced-table .ant-table-tbody > tr > td {
+    height: 40px;
+
+    a {
+      font-weight: 500;
+    }
+  }
+}

@@ -18,11 +18,11 @@ it('recalculates the overflow count when only maxWidth changes', () => {
   });
 
   const { rerender, queryByText } = render(<Tags data={data} maxWidth={360} />);
-  expect(queryByText('+4')).not.toBeNull();
+  expect(queryByText('+7')).not.toBeNull();
   rerender(<Tags data={data} maxWidth={500} />);
-  expect(queryByText('+2')).not.toBeNull();
+  expect(queryByText('+6')).not.toBeNull();
   rerender(<Tags data={data} maxWidth={215} />);
-  expect(queryByText('+8')).not.toBeNull();
+  expect(queryByText('+9')).not.toBeNull();
   rerender(<Tags data={data} maxWidth={360} />);
-  expect(queryByText('+4')).not.toBeNull();
+  expect(queryByText('+7')).not.toBeNull();
 });

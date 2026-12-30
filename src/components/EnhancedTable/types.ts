@@ -25,9 +25,9 @@ export interface RowAction {
 }
 
 export interface RowActions {
-  /** surfaced as icon buttons, left of the kebab */
+  /** first in line to be surfaced as icon buttons, left of the kebab */
   inline?: RowAction[];
-  /** expanded into icon buttons when the row fits `actionMaxIcons`; kept in the kebab menu otherwise */
+  /** surfaced after `inline` while `actionMaxIcons` allows; kept in the kebab menu otherwise */
   menu?: RowAction[];
 }
 
@@ -47,7 +47,7 @@ export interface EnhancedTableProps<RecordType> extends TableProps<RecordType> {
   actionColumn?: Partial<ColumnType<RecordType>>;
   /** compact header: tighter thead padding + smaller sort hit-area, for tables embedded inside tabs/cards */
   compactHeader?: boolean;
-  /** max icon buttons per row; rows exceeding it keep kebab actions collapsed (default 4) */
+  /** max icon buttons per row; rows exceeding it keep kebab actions collapsed (default 1) */
   actionMaxIcons?: number;
   /** auto-inject default sorter for columns without `sorter` (default false); column `sorter` always wins */
   autoSortColumns?: boolean;

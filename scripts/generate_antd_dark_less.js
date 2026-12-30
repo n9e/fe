@@ -35,11 +35,11 @@ function saveLess(filePath, filename, callback) {
         'geekblue-base': '#2b4acb',
         'lime-base': '#8bbb11',
         'gold-base': '#d89614',
-        'primary-color': '#8162dc',
+        'primary-color': '#8181d5',
         'border-color-base': 'rgba(204,204,220,0.2)', // input框的边框颜色
-        'border-color-split': 'rgb(57, 60, 77)',
-        'component-background': 'rgb(22 22 24)', //fc-fill-2
-        'popover-background': 'rgb(22 22 24)', //fc-fill-2
+        'border-color-split': 'rgb(64, 64, 74)',
+        'component-background': 'rgb(43 43 53)', //fc-fill-2
+        'popover-background': 'rgb(43 43 53)', //fc-fill-2
         'normal-color': 'rgb(79, 82, 99)',
 
         // 2026-05 table design
