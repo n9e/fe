@@ -11,6 +11,8 @@ import Variable from './Variable';
 interface Props {
   variableValueFixed: boolean;
   disabledVariableNames?: Set<string>;
+  /** Keep only the specified deep-link values when the query returns no matching option. */
+  fixedVariableNames?: Set<string>;
   loading: boolean;
   renderBtns?: () => React.ReactNode;
   persistState?: boolean;
@@ -76,7 +78,15 @@ export default function Main(props: Props) {
         }}
       >
         {_.map(variablesWithOptions, (item) => {
-          return <Variable key={item.name} disabled={disabledVariableNames?.has(item.name) ?? false} variableValueFixed={variableValueFixed} item={item} value={item.value} />;
+          return (
+            <Variable
+              key={item.name}
+              disabled={disabledVariableNames?.has(item.name) ?? false}
+              variableValueFixed={variableValueFixed || !!props.fixedVariableNames?.has(item.name)}
+              item={item}
+              value={item.value}
+            />
+          );
         })}
       </VariableManagerProvider>
       {renderBtns && renderBtns()}

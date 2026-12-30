@@ -8,7 +8,7 @@ import { useGlobalState } from '../globalState';
 import EditModal from './EditModal';
 import Main from './Main';
 import type { VariableQueryParam } from './utils/initializeVariablesValue';
-import getDisabledVariableNames from './utils/getDisabledVariableNames';
+import parseVariableNames from './utils/getDisabledVariableNames';
 
 import './style.less';
 
@@ -33,7 +33,8 @@ export default function index(props: Props) {
   const [variablesWithOptions] = useGlobalState('variablesWithOptions');
   const [editing, setEditing] = useState<boolean>(false);
   const hasCalledInitializedRef = React.useRef<boolean>(false);
-  const disabledVariableNames = React.useMemo(() => getDisabledVariableNames(queryParams.__disable_variables), [queryParams.__disable_variables]);
+  const disabledVariableNames = React.useMemo(() => parseVariableNames(queryParams.__disable_variables), [queryParams.__disable_variables]);
+  const fixedVariableNames = React.useMemo(() => parseVariableNames(queryParams.__fixed_variables), [queryParams.__fixed_variables]);
 
   // 追踪 Query 变量的初始化状态
   React.useEffect(() => {
@@ -101,6 +102,7 @@ export default function index(props: Props) {
         persistState={props.persistState}
         variableValueFixed={Boolean(queryParams.__variable_value_fixed)}
         disabledVariableNames={disabledVariableNames}
+        fixedVariableNames={fixedVariableNames}
         loading={false}
         renderBtns={renderBtns}
       />
