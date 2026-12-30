@@ -55,6 +55,7 @@ const zh_CN = {
     humantimeMilliseconds: '时间单位: 毫秒，即将废弃的单位，请使用 milliseconds',
     datetimeSeconds: '时间戳单位: 秒, 比如 1612345678 渲染为 2021-02-03 04:05:06',
     datetimeMilliseconds: '时间戳单位: 毫秒, 比如 1612345678000 渲染为 2021-02-03 04:05:06',
+    datetimeIso: '将 ISO 8601 日期或 Unix 毫秒时间戳显示为日期时间',
     cps: '每秒的计数',
     cpm: '每分钟的计数',
     ops: '每秒的运行次数',

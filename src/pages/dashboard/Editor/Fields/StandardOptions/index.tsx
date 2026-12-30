@@ -20,6 +20,7 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import { useTranslation, Trans } from 'react-i18next';
 import { CustomUnitPicker } from '@/pages/dashboard/Components/UnitPicker';
+import { datetimeIsoOption } from '@/pages/dashboard/Components/UnitPicker/utils';
 import type { UnitOption } from '@/pages/dashboard/Components/UnitPicker/utils';
 import { Panel } from '../../Components/Collapse';
 
@@ -42,7 +43,7 @@ export default function index(props: IProps) {
       <>
         <Form.Item shouldUpdate noStyle>
           {({ getFieldValue }) => {
-            const unit = getFieldValue([...namePrefix, 'unit']) || '';
+            const unit = getFieldValue([...preNamePrefix, ...namePrefix, 'unit']) || '';
             return (
               <Row gutter={10}>
                 <Col span={unit.indexOf('datetime') > -1 ? 12 : 24}>
@@ -82,6 +83,7 @@ export default function index(props: IProps) {
                             return {
                               ...item,
                               options: _.concat(item.options, [
+                                ...(getFieldValue('type') === 'tableNG' ? [datetimeIsoOption] : []),
                                 {
                                   label: 'humanize(seconds)',
                                   value: 'humantimeSeconds',

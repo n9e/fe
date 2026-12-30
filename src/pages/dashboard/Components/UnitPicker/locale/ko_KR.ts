@@ -55,6 +55,7 @@ const ko_KR = {
     humantimeMilliseconds: '시간 단위: 밀리초. 곧 없어질 단위이니 milliseconds를 사용하세요',
     datetimeSeconds: '타임스탬프 단위는 초입니다. 예를 들어 1612345678은 2021-02-03 04:05:06으로 표시됩니다',
     datetimeMilliseconds: '타임스탬프 단위는 밀리초입니다. 예를 들어 1612345678000은 2021-02-03 04:05:06으로 표시됩니다',
+    datetimeIso: 'ISO 8601 날짜 또는 밀리초 단위 Unix 타임스탬프를 날짜와 시간으로 표시',
     cps: '초당 건수',
     cpm: '분당 건수',
     ops: '초당 실행 횟수',

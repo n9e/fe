@@ -55,6 +55,7 @@ const zh_HK = {
     humantimeMilliseconds: '時間單位: 毫秒，即將廢棄的單位，請使用 milliseconds',
     datetimeSeconds: '時間戳單位: 秒, 例如 1612345678 渲染為 2021-02-03 04:05:06',
     datetimeMilliseconds: '時間戳單位: 毫秒, 例如 1612345678000 渲染為 2021-02-03 04:05:06',
+    datetimeIso: '將 ISO 8601 日期或 Unix 毫秒時間戳顯示為日期時間',
     cps: '每秒的計數',
     cpm: '每分鐘的計數',
     ops: '每秒的運行次數',

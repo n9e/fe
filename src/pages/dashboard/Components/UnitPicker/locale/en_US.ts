@@ -55,6 +55,7 @@ const en_US = {
     humantimeMilliseconds: 'time unit: milliseconds, the unit will be deprecated soon, please use milliseconds',
     datetimeSeconds: 'timestamp unit: seconds, e.g. 1612345678 -> 2021-02-03 04:05:06',
     datetimeMilliseconds: 'timestamp unit: milliseconds, e.g. 1612345678000 -> 2021-02-03 04:05:06',
+    datetimeIso: 'Display an ISO 8601 date or Unix timestamp in milliseconds as a date and time',
     cps: 'Counts per second',
     cpm: 'Counts per minute',
     ops: 'Operations per second',

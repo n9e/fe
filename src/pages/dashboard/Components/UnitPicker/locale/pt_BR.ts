@@ -55,6 +55,7 @@ const pt_BR = {
     humantimeMilliseconds: 'Unidade de tempo: milissegundos. Prestes a ser descontinuada; use milliseconds',
     datetimeSeconds: 'Timestamp em segundos; por exemplo, 1612345678 é exibido como 2021-02-03 04:05:06',
     datetimeMilliseconds: 'Timestamp em milissegundos; por exemplo, 1612345678000 é exibido como 2021-02-03 04:05:06',
+    datetimeIso: 'Exibir uma data ISO 8601 ou um timestamp Unix em milissegundos como data e hora',
     cps: 'Contagens por segundo',
     cpm: 'Contagens por minuto',
     ops: 'Execuções por segundo',

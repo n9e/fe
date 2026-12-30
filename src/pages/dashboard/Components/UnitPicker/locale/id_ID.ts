@@ -55,6 +55,7 @@ const id_ID = {
     humantimeMilliseconds: 'Satuan waktu: milidetik. Satuan ini akan dihentikan; gunakan milliseconds',
     datetimeSeconds: 'Stempel waktu dalam detik, misalnya 1612345678 ditampilkan sebagai 2021-02-03 04:05:06',
     datetimeMilliseconds: 'Stempel waktu dalam milidetik, misalnya 1612345678000 ditampilkan sebagai 2021-02-03 04:05:06',
+    datetimeIso: 'Tampilkan tanggal ISO 8601 atau stempel waktu Unix dalam milidetik sebagai tanggal dan waktu',
     cps: 'Hitungan per detik',
     cpm: 'Hitungan per menit',
     ops: 'Operasi per detik',
