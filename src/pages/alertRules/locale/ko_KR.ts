@@ -509,7 +509,6 @@ const ko_KR = {
     triggers_nodata_desc: '예전에는 조회되던 데이터가 지금 조회되지 않으면 알림이 발생하고, 다시 조회되면 복구됩니다',
     triggers_anomaly_desc: '과거 기준선을 바탕으로 이상을 감지하므로 임계값을 직접 정하지 않아도 됩니다',
     threshold_judgment: '임계값 판정',
-    collapse_core_only: '핵심 단계만 펼치기',
     collapse_expand_all: '전부 펼치기',
     collapse_collapse_all: '전부 접기',
     collapse_sidebar: '사이드바 접기',

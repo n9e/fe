@@ -124,8 +124,6 @@ export default function Preview(props: IProps) {
       </Modal>
       <Button
         size='small'
-        type='primary'
-        ghost
         onClick={() => {
           setVisible(true);
         }}

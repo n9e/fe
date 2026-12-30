@@ -125,7 +125,7 @@ async function enrichLogServiceQueries(cate: string | undefined, datasourceValue
 function SectionTitle(props: { children: React.ReactNode }) {
   return (
     <div className='flex items-center gap-1.5 text-[12px] font-medium text-foreground mb-2.5'>
-      <span className='w-0.5 h-3 rounded-full bg-primary/60' />
+      <span className='w-0.5 h-3 rounded-full bg-[var(--fc-text-4)]' />
       {props.children}
     </div>
   );
@@ -151,7 +151,7 @@ function ThemeTag(props: { children: React.ReactNode; className?: string } & Rea
       {...rest}
       title={title}
       className={cn(
-        'inline-flex min-w-0 max-w-full items-center overflow-hidden text-ellipsis whitespace-nowrap rounded border border-primary/30 text-primary bg-primary/5 px-0.5 py-0 text-[11px]',
+        'inline-flex min-w-0 max-w-full items-center overflow-hidden text-ellipsis whitespace-nowrap rounded border border-[var(--fc-border-color)] text-main bg-fc-200 px-0.5 py-0 text-[11px]',
         className,
       )}
     >
@@ -248,7 +248,7 @@ function QueryTextTag(props: { text?: string; fullText?: string; previewType?: Q
 
   return (
     <Popover content={content} trigger='click' placement='leftTop'>
-      <ThemeTag title={fullText} className='max-w-full items-start whitespace-normal cursor-pointer hover:border-primary hover:bg-primary/10'>
+      <ThemeTag title={fullText} className='max-w-full items-start whitespace-normal cursor-pointer hover:border-primary/50 hover:text-primary'>
         <span className='line-clamp-3 min-w-0 break-words'>{text}</span>
       </ThemeTag>
     </Popover>

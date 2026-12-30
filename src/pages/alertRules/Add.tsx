@@ -79,7 +79,7 @@ export default function Add() {
 
   return (
     <PageLayout title={t('title')} showBack backPath={`/alert-rules?page=${getPageFromSearch(location.search)}`}>
-      <div className='n9e h-full overflow-hidden p-0'>
+      <div className='n9e h-full overflow-hidden p-0 mr-0'>
         <Form initialValues={initialValues} />
       </div>
     </PageLayout>

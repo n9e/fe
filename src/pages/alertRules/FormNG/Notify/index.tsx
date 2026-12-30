@@ -24,10 +24,9 @@ interface Props {
   disabled?: boolean;
   initiallyCollapsed?: boolean;
   expandSignal?: { key: string; ts: number } | null;
-  toggleAllSignal?: { action: 'expand' | 'collapse'; ts: number } | null;
 }
 
-export default function index({ item, sectionKeys, sectionRefs, disabled, initiallyCollapsed = false, expandSignal, toggleAllSignal }: Props) {
+export default function index({ item, sectionKeys, sectionRefs, disabled, initiallyCollapsed = false, expandSignal }: Props) {
   const { t } = useTranslation('alertRules');
   const {
     notifyChannels: contactList,
@@ -67,13 +66,6 @@ export default function index({ item, sectionKeys, sectionRefs, disabled, initia
       setEffectiveCollapsed(false);
     }
   }, [expandSignal]);
-
-  // Respond to global collapse/expand all
-  useEffect(() => {
-    if (toggleAllSignal) {
-      setEffectiveCollapsed(toggleAllSignal.action === 'collapse');
-    }
-  }, [toggleAllSignal]);
 
   return (
     <>

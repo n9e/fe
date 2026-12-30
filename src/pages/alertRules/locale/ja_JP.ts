@@ -514,7 +514,6 @@ const ja_JP = {
     triggers_nodata_desc: '以前見つかったデータが利用できなくなった場合にアラート、データが再度見つかると復旧',
     triggers_anomaly_desc: '過去のベースラインに基づく異常検出、手動しきい値設定は不要',
     threshold_judgment: '閾値判定',
-    collapse_core_only: '核心ステップのみ展開',
     collapse_expand_all: 'すべて展開',
     collapse_collapse_all: 'すべて折りたたむ',
     collapse_sidebar: 'サイドバーを折りたたむ',

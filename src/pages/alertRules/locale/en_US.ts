@@ -515,7 +515,6 @@ const en_US = {
     triggers_nodata_desc: 'Alerts when previously found data is no longer available; recovers when data is found again',
     triggers_anomaly_desc: 'Anomaly detection based on historical baselines, no manual threshold required',
     threshold_judgment: 'Threshold conditions',
-    collapse_core_only: 'Core steps only',
     collapse_expand_all: 'Expand all',
     collapse_collapse_all: 'Collapse all',
     collapse_sidebar: 'Collapse sidebar',
