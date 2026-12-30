@@ -55,15 +55,18 @@ describe('dashboard unified query contract', () => {
     expect(request.queries.map((query) => query.ref_id)).toEqual(['A', 'B', 'C']);
   });
 
-  it('reports nested query variables before a datasource plugin can silently skip the query', () => {
-    getDashboardVariablePluginMock.mockReturnValue({ transformQuery: jest.fn(() => undefined) } as unknown as NonNullable<ReturnType<typeof getDashboardVariablePlugin>>);
-    expect(() =>
-      buildDashboardQueryRequest({
-        time: { start: moment('2026-07-24T00:00:00.000Z'), end: moment('2026-07-24T01:00:00.000Z') },
-        datasourceList: [],
-        targets: [{ refId: 'B', datasource: { cate: 'elasticsearch', id: 1 }, query: { index: '$index', date_field: '@timestamp', filters: [{ value: '[[service]]' }] } }],
-      }),
-    ).toThrow('Query B references missing variable(s): index, service');
+  it('passes unresolved nested references through to the datasource plugin', () => {
+    getDashboardVariablePluginMock.mockReturnValue({
+      capabilities: () => ({ multi: false, all: false }),
+      transformQuery: (payload) => payload,
+    });
+    const query = { index: '$index', date_field: '@timestamp', filters: [{ value: '[[service]]' }] };
+    const request = buildDashboardQueryRequest({
+      time: { start: moment('2026-07-24T00:00:00.000Z'), end: moment('2026-07-24T01:00:00.000Z') },
+      datasourceList: [],
+      targets: [{ refId: 'B', datasource: { cate: 'elasticsearch', id: 1 }, query }],
+    });
+    expect(request.queries).toMatchObject([{ ref_id: 'B', query }]);
   });
 
   it('registers every dashboard datasource contract', () => {
