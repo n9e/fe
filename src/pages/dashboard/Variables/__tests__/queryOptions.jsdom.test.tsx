@@ -85,14 +85,14 @@ const serversVariable = (): IVariable => ({
   value: ['web-01'],
 });
 
-function mountRuntime(variables: IVariable[], fixed?: boolean) {
+function mountRuntime(variables: IVariable[], fixed?: boolean, fixedVariableNames?: Set<string>) {
   act(() => setGlobalState('variablesWithOptions', variables));
   const history = createMemoryHistory({ initialEntries: ['/dashboard?keep=1'] });
   const view = render(
     <ConfigProvider virtual={false}>
       <DashboardRuntimeProvider store={dashboardTestRuntimeStore}>
         <Router history={history}>
-          <Main variableValueFixed={fixed!} loading={false} />
+          <Main fixedVariableNames={fixedVariableNames} variableValueFixed={fixed!} loading={false} />
         </Router>
       </DashboardRuntimeProvider>
     </ConfigProvider>,
@@ -334,6 +334,14 @@ test('refresh preserves selection when only label changes, and falls back when v
   act(() => setGlobalState('range', { start: 'now-3h', end: 'now' }));
   await waitFor(() => expect(state().value).toBe('project-3'));
   expect(screen.getByText('Replacement')).toBeInTheDocument();
+});
+
+test('a resource deep link keeps the named value without suppressing other variable defaults', async () => {
+  queryMock.mockResolvedValue(projects);
+  mountRuntime([projectVariable({ value: 'project-outside' }), projectVariable({ name: 'other' })], false, new Set(['project']));
+  await waitFor(() => expect(getGlobalState('variablesWithOptions')[1].value).toBe('project-1'));
+  await waitFor(() => expect(state().options).toEqual(projects));
+  expect(state().value).toBe('project-outside');
 });
 
 test('fixed URL values survive an absent option', async () => {
