@@ -1,4 +1,12 @@
 const id_ID = {
+  refresh: {
+    clustering: 'Penyegaran otomatis tidak tersedia saat log dikelompokkan',
+    valueRequired: 'Pilih kolom nilai untuk mengaktifkan penyegaran otomatis',
+    initial: 'Jalankan kueri terlebih dahulu',
+    fixed: 'Rentang tetap memerlukan kueri manual',
+    pauseMore: 'Jeda dan muat lainnya',
+    draft: 'Kueri berubah. Jalankan kueri untuk melanjutkan penyegaran otomatis.',
+  },
   query_workspace: {
     default_rows: 'Bawaan: {{count}} baris',
     default_groups: 'Bawaan: {{count}} grup',

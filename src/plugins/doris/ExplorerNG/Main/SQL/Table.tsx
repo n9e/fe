@@ -3,6 +3,7 @@ import { Form, Space, Pagination, Radio, Empty } from 'antd';
 import _ from 'lodash';
 import moment from 'moment';
 import { DatasourceCateEnum } from '@/utils/constant';
+import { useLogRefreshQuery, useLogLoadMore } from '@/pages/logExplorer/components/LogRefresh';
 import { useRequest, useGetState } from 'ahooks';
 import { useTranslation, Trans } from 'react-i18next';
 
@@ -44,7 +45,7 @@ export default function Table(props: IProps) {
   const { sqlVizType, tableSelector, setExecuteLoading, executeQuery, queryRequest } = props;
 
   const form = Form.useFormInstance();
-  const refreshFlag = Form.useWatch('refreshFlag');
+  const { refreshFlag, onPageChange } = useLogRefreshQuery();
   const datasourceValue = Form.useWatch(['datasourceValue']);
   const queryValues = Form.useWatch(['query']);
 
@@ -139,6 +140,7 @@ export default function Table(props: IProps) {
             const message = String(error?.message ?? error);
             // The backend answers an empty window with an error, "no data"; to
             // whoever asked for the run that is a result, not a failure.
+            // TODO: Match "no data" exactly so the AI dock doesn't treat "No database selected" as an empty result.
             queryRequest?.complete(/no data/i.test(message) ? { empty: true, count: 0 } : error instanceof Error ? error : new Error(message));
           }
           loadTimeRef.current = null;
@@ -183,6 +185,33 @@ export default function Table(props: IProps) {
   //     });
   //   }
   // }, [refreshFlag]);
+
+  const loadMoreProps = useLogLoadMore(
+    pageLoadMode === 'infiniteScroll' && !!data && logs.data.length < data.list.length && logs.hash,
+    loading,
+    () => getIsAtBottom(tableSelector.antd, tableSelector.rgd),
+    () => {
+      if (!data) return;
+      const currentServiceParams = getServiceParams();
+      setServiceParams((prev) => ({
+        ...prev,
+        current: currentServiceParams.current + 1,
+      }));
+      const appendLogs = _.slice(data.list, currentServiceParams.current * currentServiceParams.pageSize, (currentServiceParams.current + 1) * currentServiceParams.pageSize);
+      setLogs({
+        data: _.concat(
+          logs.data,
+          _.map(appendLogs, (item) => {
+            return {
+              ...item,
+              ___id___: _.uniqueId('log_id_'),
+            };
+          }),
+        ),
+        hash: _.uniqueId('logs_'),
+      });
+    },
+  );
 
   return (
     <>
@@ -244,12 +273,14 @@ export default function Table(props: IProps) {
                   )}
                   {pageLoadMode === 'pagination' ? (
                     <Pagination
+                      disabled={loading}
                       showQuickJumper
                       size='small'
                       total={data?.total}
                       current={serviceParams.current}
                       pageSize={serviceParams.pageSize}
                       onChange={(current, pageSize) => {
+                        onPageChange();
                         setServiceParams((prev) => ({
                           ...prev,
                           current,
@@ -287,37 +318,7 @@ export default function Table(props: IProps) {
               }
               onOptionsChange={updateOptions}
               showDateField={false}
-              onScrollCapture={() => {
-                if (loading || pageLoadMode !== 'infiniteScroll') return;
-                const isAtBottom = getIsAtBottom(tableSelector.antd, tableSelector.rgd);
-                if (isAtBottom) {
-                  // 滚动到底后加载下一页
-                  const currentServiceParams = getServiceParams();
-                  if (pageLoadMode === 'infiniteScroll' && data && logs.data.length < data.total) {
-                    setServiceParams((prev) => ({
-                      ...prev,
-                      current: currentServiceParams.current + 1,
-                    }));
-                    const appendLogs = _.slice(
-                      data.list,
-                      currentServiceParams.current * currentServiceParams.pageSize,
-                      (currentServiceParams.current + 1) * currentServiceParams.pageSize,
-                    );
-                    setLogs({
-                      data: _.concat(
-                        logs.data,
-                        _.map(appendLogs, (item) => {
-                          return {
-                            ...item,
-                            ___id___: _.uniqueId('log_id_'),
-                          };
-                        }),
-                      ),
-                      hash: _.uniqueId('logs_'),
-                    });
-                  }
-                }
-              }}
+              {...loadMoreProps}
               tableColumnsWidthCacheKey={`${SQL_LOGS_TABLE_COLUMNS_WIDTH_CACHE_KEY}${JSON.stringify({
                 datasourceValue,
               })}`}

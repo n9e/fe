@@ -1,4 +1,12 @@
 const ja_JP = {
+  refresh: {
+    clustering: 'ログのクラスタリング中は自動更新できません',
+    valueRequired: '自動更新するには値フィールドを選択してください',
+    initial: '先にクエリを実行してください',
+    fixed: '固定期間は手動で更新してください',
+    pauseMore: '更新を一時停止してさらに読み込む',
+    draft: 'クエリが変更されました。実行すると自動更新が再開されます。',
+  },
   query_workspace: {
     default_rows: '既定: {{count}} 件',
     default_groups: '既定: {{count}} グループ',

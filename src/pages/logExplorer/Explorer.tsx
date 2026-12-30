@@ -17,6 +17,7 @@ import { filterLogExplorerDatasourceList, isLogExplorerDatasourceCateSupported }
 import { DefaultFormValuesControl, RenderCommonSettingsParams } from './types';
 import { NAME_SPACE } from './constants';
 import ExplorerContent from './ExplorerContent';
+import { LogRefreshProvider } from './components/LogRefresh';
 import { SideBarCollapseButton } from './components/SideBar';
 
 // @ts-ignore
@@ -43,7 +44,7 @@ function areExplorerPropsEqual(prev: Props, next: Props) {
 /** Host one retained query tab and preserve its sidebar state while switching tabs. */
 function Explorer(props: Props) {
   const { t } = useTranslation(NAME_SPACE);
-  const { datasourceList, datasourceCateOptions, groupedDatasourceList, logsDefaultRange } = useContext(CommonStateContext);
+  const { datasourceList, datasourceCateOptions, groupedDatasourceList, logsDefaultRange, showLogExplorerAutoRefresh } = useContext(CommonStateContext);
   const location = useLocation();
   const { active, tabKey, defaultFormValuesControl } = props;
 
@@ -267,21 +268,26 @@ function Explorer(props: Props) {
   return (
     <div className={`h-full log-explorer-content explorer-container-${tabKey}`}>
       <div className='h-full'>
-        <Form form={form} layout='vertical' className='h-full'>
-          <Form.Item name='datasourceCate' hidden>
-            <div />
-          </Form.Item>
-          <Form.Item name='datasourceValue' hidden>
-            <div />
-          </Form.Item>
-          {!hasDatasourceCate ? null : !isLogExplorerDatasourceCateSupported(datasourceCate) ? (
-            <Alert showIcon className='m-4' type='error' message={t('unsupported_datasource_type', { type: datasourceCate })} />
-          ) : cateGraphPro ? (
-            <PlusLogExplorer tabKey={tabKey} datasourceCate={datasourceCate} defaultFormValuesControl={defaultFormValuesControl} renderCommonSettings={renderCommonSettings} />
-          ) : (
-            <ExplorerContent tabKey={tabKey} datasourceCate={datasourceCate} defaultFormValuesControl={defaultFormValuesControl} renderCommonSettings={renderCommonSettings} />
-          )}
-        </Form>
+        <LogRefreshProvider
+          active={active}
+          enabled={showLogExplorerAutoRefresh === true && [DatasourceCateEnum.elasticsearch, DatasourceCateEnum.opensearch, DatasourceCateEnum.doris].includes(datasourceCate)}
+        >
+          <Form form={form} layout='vertical' className='h-full'>
+            <Form.Item name='datasourceCate' hidden>
+              <div />
+            </Form.Item>
+            <Form.Item name='datasourceValue' hidden>
+              <div />
+            </Form.Item>
+            {!hasDatasourceCate ? null : !isLogExplorerDatasourceCateSupported(datasourceCate) ? (
+              <Alert showIcon className='m-4' type='error' message={t('unsupported_datasource_type', { type: datasourceCate })} />
+            ) : cateGraphPro ? (
+              <PlusLogExplorer tabKey={tabKey} datasourceCate={datasourceCate} defaultFormValuesControl={defaultFormValuesControl} renderCommonSettings={renderCommonSettings} />
+            ) : (
+              <ExplorerContent tabKey={tabKey} datasourceCate={datasourceCate} defaultFormValuesControl={defaultFormValuesControl} renderCommonSettings={renderCommonSettings} />
+            )}
+          </Form>
+        </LogRefreshProvider>
       </div>
     </div>
   );

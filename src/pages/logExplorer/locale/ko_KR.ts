@@ -1,4 +1,12 @@
 const ko_KR = {
+  refresh: {
+    clustering: '로그 클러스터링 중에는 자동 새로 고침을 사용할 수 없습니다',
+    valueRequired: '자동 새로 고침을 사용하려면 값 필드를 선택하세요',
+    initial: '먼저 쿼리를 실행하세요',
+    fixed: '고정 기간은 수동 조회만 가능합니다',
+    pauseMore: '새로 고침 일시 중지 후 더 보기',
+    draft: '쿼리가 변경되었습니다. 쿼리를 실행하면 자동 새로 고침이 재개됩니다.',
+  },
   query_workspace: {
     default_rows: '기본 {{count}}행',
     default_groups: '기본 {{count}}개 그룹',
