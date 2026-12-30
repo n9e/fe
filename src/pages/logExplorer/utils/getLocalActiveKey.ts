@@ -1,11 +1,11 @@
 import _ from 'lodash';
+import type { ParsedQuery } from 'query-string';
 
 import getFormValuesBySearchParams from './getFormValuesBySearchParams';
 import formValuesIsInItems from './formValuesIsInItems';
 import { DEFAULT_ACTIVE_KEY, LOCALE_ACTIVE_KEY } from '../constants';
 
-export function getLocalActiveKey(params: { [index: string]: string | null }, items: any[]) {
-  let activeKey = localStorage.getItem(LOCALE_ACTIVE_KEY);
+export function getLocalActiveKey(params: ParsedQuery, items: any[]) {
   const formValues = getFormValuesBySearchParams(params);
   if (formValues) {
     const item = _.find(items, (item) => {
@@ -15,21 +15,19 @@ export function getLocalActiveKey(params: { [index: string]: string | null }, it
       return item.key;
     }
   }
-  if (activeKey) {
-    const item = _.find(items, (item) => {
-      return item.key === activeKey;
-    });
-    if (item) {
-      return item.key;
-    }
-    return _.head(items)?.key;
+  try {
+    const activeKey = localStorage.getItem(LOCALE_ACTIVE_KEY);
+    if (activeKey && items.some((item) => item.key === activeKey)) return activeKey;
+  } catch (error) {
+    console.warn(error);
   }
-  if (items.length > 0) {
-    return _.head(items)?.key;
-  }
-  return DEFAULT_ACTIVE_KEY;
+  return items[0]?.key ?? DEFAULT_ACTIVE_KEY;
 }
 
 export function setLocalActiveKey(activeKey: string) {
-  localStorage.setItem(LOCALE_ACTIVE_KEY, activeKey);
+  try {
+    localStorage.setItem(LOCALE_ACTIVE_KEY, activeKey);
+  } catch (error) {
+    console.warn(error);
+  }
 }

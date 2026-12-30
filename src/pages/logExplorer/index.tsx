@@ -12,20 +12,18 @@ import PageLayout from '@/components/pageLayout';
 
 import { DEFAULT_DATASOURCE_CATE, NAME_SPACE } from './constants';
 import { getLocalItems, setLocalItems } from './utils/getLocalItems';
-import { getLocalActiveKey } from './utils/getLocalActiveKey';
+import { getLocalActiveKey, setLocalActiveKey } from './utils/getLocalActiveKey';
+import getFormValuesBySearchParams, { parseDatasourceId } from './utils/getFormValuesBySearchParams';
 import getDefaultDatasourceCate from './utils/getDefaultDatasourceCate';
 import Header from './Header';
 import { GuidanceProvider } from './components/Guidance';
 import Explorer from './Explorer';
+import type { LogExplorerTabItem } from './types';
+import type { LogDisplay } from './utils/restoreShareDisplay';
 
-interface TabItem {
-  key: string;
-  isInited?: boolean;
-  formValues?: any;
-  selectedViewId?: number;
-  /** 新增页签标记（仅运行时存在，不持久化）：激活时跳过自动查询 */
-  isNewTab?: boolean;
-}
+type TabItem = LogExplorerTabItem & {
+  sharedDisplay?: LogDisplay;
+};
 
 /** P2 方案A：LRU 保活容量（最近 N 个页签保活挂载，其余卸载） */
 const LRU_CAPACITY = 5;
@@ -61,6 +59,7 @@ function TabExplorer({
               // 新增页签首次激活仍跳过自动查询（恢复 effect 此时读到 isNewTab=true），
               // 之后被 LRU 换出再切回时 isNewTab=false → 正常自动查询，避免“切换标签不自动查询”。
               isNewTab: false,
+              sharedDisplay: undefined,
             }
           : i,
       ),
@@ -114,6 +113,7 @@ function TabExplorer({
       active={active}
       tabKey={item.key}
       tabIndex={itemIndex}
+      sharedDisplay={item.sharedDisplay}
       defaultFormValuesControl={{
         selectedViewId: item.selectedViewId,
         setSelectedViewId,
@@ -133,25 +133,34 @@ function LogExplorerTabs({ datasourceList }: { datasourceList: ICommonState['dat
   const { groupedDatasourceList, profile } = useContext(CommonStateContext);
   const location = useLocation();
   const history = useHistory();
-  const params = queryString.parse(location.search) as { [index: string]: string | null };
+  const params = queryString.parse(location.search);
 
   useEffect(() => {
     // mouted 后清空掉所有参数，这里是多 tabs 的设计，url search 只在外部链接进入时生效一次
     history.replace({ pathname: location.pathname });
   }, []);
 
-  const paramDatasourceCate = params['data_source_name'] || undefined;
+  const paramDatasourceCate = typeof params.data_source_name === 'string' ? params.data_source_name : undefined;
   const useParamDatasource = paramDatasourceCate && datasourceList.some((source) => source.plugin_type === paramDatasourceCate);
   const defaultDatasourceCate = useParamDatasource ? paramDatasourceCate : getDefaultDatasourceCate(datasourceList, DEFAULT_DATASOURCE_CATE) ?? datasourceList[0].plugin_type;
-  const defaultDatasourceValue =
-    useParamDatasource && params['data_source_id'] ? _.toNumber(params['data_source_id']) : getDefaultDatasourceValue(defaultDatasourceCate, groupedDatasourceList);
+  const paramDatasourceValue = useParamDatasource ? parseDatasourceId(params.data_source_id) : undefined;
+  const defaultDatasourceValue = paramDatasourceValue ?? getDefaultDatasourceValue(defaultDatasourceCate, groupedDatasourceList);
 
-  const defaultItems = getLocalItems(params, {
-    datasourceCate: defaultDatasourceCate,
-    datasourceValue: defaultDatasourceValue,
-  });
-  const [items, setItems] = useState<TabItem[]>(defaultItems);
-  const [activeKey, setActiveKey] = useState<string>(getLocalActiveKey(params, defaultItems));
+  const [items, setItems] = useState<TabItem[]>(() =>
+    getLocalItems(params, {
+      datasourceCate: defaultDatasourceCate,
+      datasourceValue: defaultDatasourceValue,
+    }),
+  );
+  const [activeKey, setActiveKey] = useState<string>(() => getLocalActiveKey(params, items));
+
+  useEffect(() => {
+    // 包括不带展示参数的旧链接，刷新仍应打开目标查询，不重放旧快照里的选列。
+    if (getFormValuesBySearchParams(params)) {
+      setLocalItems(items);
+      setLocalActiveKey(activeKey);
+    }
+  }, []);
 
   // P2-1: 共享的防抖持久化器，写入时读取最新的 itemsRef，
   // 避免防抖快照与 Header 关闭/重命名页签时的同步直写相互覆盖。
