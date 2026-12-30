@@ -193,7 +193,45 @@ const es_ES = {
       "Preguntas y respuestas sobre la documentación"
     ],
     "action": "Prueba el asistente de IA"
-  }
+  },
+  "workspace": {
+    "title": "Resumen",
+    "updatedAt": "Actualizado a las {{time}}",
+    "refresh": "Actualizar",
+    "docs": "Documentación",
+    "viewAll": "Ver todo",
+    "loadFailed": "Error al cargar",
+    "stats": {
+      "hosts": "Hosts en línea",
+      "hostsOffline": "{{count}} sin conexión",
+      "hostsAllOnline": "Todos en línea",
+      "hostsNone": "Aún no hay hosts enviando datos",
+      "alerts": "Alertas activas",
+      "alertsNone": "No hay alertas activas",
+      "dashboards": "Dashboards",
+      "datasources": "Fuentes de datos",
+    },
+    "alerts": {
+      "title": "Alertas activas",
+      "subtitle": "Primero la mayor severidad",
+      "empty": "No hay alertas activas",
+    },
+    "dashboards": {
+      "title": "Dashboards",
+      "subtitle": "Actualizados recientemente",
+      "empty": "Aún no hay dashboards",
+    },
+    "ai": {
+      "title": "Pregunta al asistente de IA",
+      "placeholder": "Pregunta sobre alertas, hosts o métricas",
+      "send": "Preguntar",
+      "suggestions": ["Resume las alertas activas actuales", "¿Qué hosts tienen el mayor uso de CPU?", "¿Qué hosts se desconectaron recientemente?"],
+    },
+    "overview": {
+      "title": "Vista general del producto",
+      "hint": "Matriz de funciones y documentación de inicio",
+    },
+  },
 };
 
 export default es_ES;

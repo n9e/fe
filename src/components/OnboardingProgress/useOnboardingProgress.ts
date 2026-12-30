@@ -12,6 +12,7 @@ import { getNotifyUsed } from '@/pages/event/EventNotifyRecords/services';
 
 import { hasEnabledHostRule, hasNotifyBoundHostRule, isHostBoard, readOnboardingMarker } from './detect';
 import { CACHEABLE_KEYS, DetectCache, isProbeThrottled, readDetectCache, writeDetectCache } from './detectCache';
+import { getOnboardingVisibleMap } from './permissions';
 
 /** 计入进度分母的步骤 */
 export type OnboardingStepKey = 'machine' | 'hostDashboard' | 'hostAlert' | 'testDelivered' | 'datasource' | 'dashboard' | 'alert' | 'notification' | 'llm';
@@ -75,9 +76,12 @@ interface DetectState {
 
 export interface OnboardingProgress {
   loaded: boolean;
+  /** Steps counted in the progress: only those visible to the current user (see visibleMap) */
   total: number;
   doneCount: number;
   doneMap: Record<OnboardingDisplayKey | OnboardingDerivedKey, boolean>;
+  /** Whether each step is shown: already done, or doable by the current user (permission + prerequisite, see permissions.ts) */
+  visibleMap: Record<OnboardingDisplayKey, boolean>;
   /** 用户显式关闭引导（「不再显示」）：立即隐藏并持久化，与全完成短路取或 */
   dismiss: () => void;
 }
@@ -186,11 +190,16 @@ function hydrateDetectCache(uid: number): DetectCache | undefined {
   return cache;
 }
 
+// Every probe request is silenced: several of these APIs are permission-gated (/dashboards,
+// /alert-rules, /notification-rules, /ai-config/llm-configs), and an unsilenced 403 replaces whatever
+// page the user is on with the 403 view. A failed probe already counts as "not done".
+const PROBE_REQUEST = { silence: true };
+
 function probeOnboarding(): Promise<DetectState> {
   const known = lastDetect;
   const machineP = known.machine
     ? Promise.resolve(true)
-    : getMonObjectList({ p: 1, limit: 1 }).then(
+    : getMonObjectList({ p: 1, limit: 1 }, PROBE_REQUEST).then(
         (res) => (res?.dat?.total ?? 0) > 0,
         () => false,
       );
@@ -198,7 +207,7 @@ function probeOnboarding(): Promise<DetectState> {
   const dashboardP: Promise<{ any: boolean; host: boolean }> =
     known.dashboard && known.hostDashboard
       ? Promise.resolve({ any: true, host: true })
-      : getBusiGroupsDashboards(undefined).then(
+      : getBusiGroupsDashboards(undefined, PROBE_REQUEST).then(
           (res) => {
             const list = (res as { name?: string; tags?: string }[]) ?? [];
             return { any: known.dashboard || list.length > 0, host: known.hostDashboard || _.some(list, isHostBoard) };
@@ -211,7 +220,7 @@ function probeOnboarding(): Promise<DetectState> {
   const alertP: Promise<{ any: boolean; host: boolean; bound: boolean }> =
     known.alert && known.hostAlert && known.hostNotifyBound
       ? Promise.resolve({ any: true, host: true, bound: true })
-      : getBusiGroupsAlertRules(undefined).then(
+      : getBusiGroupsAlertRules(undefined, PROBE_REQUEST).then(
           (res) => {
             const list = (res?.dat as { cate?: string; disabled?: number; notify_version?: number; notify_rule_ids?: number[] }[]) ?? [];
             return {
@@ -225,14 +234,14 @@ function probeOnboarding(): Promise<DetectState> {
   // 通知规则（全局，不分业务组）：决定告警能否真正发出来
   const notificationP = known.notification
     ? Promise.resolve(true)
-    : getNotifyRules().then(
+    : getNotifyRules(PROBE_REQUEST).then(
         (res) => (res?.length ?? 0) > 0,
         () => false,
       );
   // 大模型配置：决定 AI 助手是否可用
   const llmP = known.llm
     ? Promise.resolve(true)
-    : getLlmConfigs().then(
+    : getLlmConfigs(PROBE_REQUEST).then(
         (res) => (res?.length ?? 0) > 0,
         () => false,
       );
@@ -311,7 +320,7 @@ export function refreshOnboardingProgress(keys?: OnboardingDisplayKey[]) {
  * 也可由 refreshOnboardingProgress 就地刷新（不受节流限制）。
  */
 export default function useOnboardingProgress(): OnboardingProgress {
-  const { datasourceList, profile } = useContext(CommonStateContext);
+  const { datasourceList, profile, perms } = useContext(CommonStateContext);
   const { pathname } = useLocation();
   const [detect, setDetect] = useState<DetectState>(lastDetect);
 
@@ -380,18 +389,24 @@ export default function useOnboardingProgress(): OnboardingProgress {
     [detect, datasourceList],
   );
 
-  const total = ONBOARDING_STEP_KEYS.length;
-  const doneCount = ONBOARDING_STEP_KEYS.filter((key) => doneMap[key]).length;
+  const visibleMap = useMemo(() => getOnboardingVisibleMap(doneMap, perms, !!profile?.admin), [doneMap, perms, profile?.admin]);
+  const visibleKeys = ONBOARDING_STEP_KEYS.filter((key) => visibleMap[key]);
+  const total = visibleKeys.length;
+  const doneCount = visibleKeys.filter((key) => doneMap[key]).length;
+  // The persistent marker is per browser, not per user: write it only when every step is really done.
+  // A read-only user whose remaining steps are merely hidden must not switch the guide off for
+  // an admin who later signs in on the same browser.
+  const allDone = ONBOARDING_STEP_KEYS.every((key) => doneMap[key]);
 
   useEffect(() => {
-    if (detect.loaded && doneCount === total) {
+    if (detect.loaded && allDone) {
       try {
         localStorage.setItem(ONBOARDING_DONE_KEY, '1');
       } catch (e) {
         // localStorage 不可用时降级为本次会话短路
       }
     }
-  }, [detect.loaded, doneCount, total]);
+  }, [detect.loaded, allDone]);
 
-  return { loaded: detect.loaded, total, doneCount, doneMap, dismiss };
+  return { loaded: detect.loaded, total, doneCount, doneMap, visibleMap, dismiss };
 }

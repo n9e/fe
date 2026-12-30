@@ -116,6 +116,44 @@ const ja_JP = {
     capabilities: ['自然言語クエリ', '根本原因分析', 'PromQL / LogQL 生成', 'ドキュメント Q&A'],
     action: 'AI アシスタントを試す',
   },
+  workspace: {
+    title: '概要',
+    updatedAt: '更新: {{time}}',
+    refresh: '再読み込み',
+    docs: 'ドキュメント',
+    viewAll: 'すべて表示',
+    loadFailed: '読み込みに失敗しました',
+    stats: {
+      hosts: 'オンラインのホスト',
+      hostsOffline: 'オフライン {{count}} 台',
+      hostsAllOnline: 'すべてオンライン',
+      hostsNone: 'データを送信しているホストはまだありません',
+      alerts: 'アクティブなアラート',
+      alertsNone: 'アクティブなアラートはありません',
+      dashboards: 'ダッシュボード',
+      datasources: 'データソース',
+    },
+    alerts: {
+      title: 'アクティブなアラート',
+      subtitle: '重大度の高い順',
+      empty: 'アクティブなアラートはありません',
+    },
+    dashboards: {
+      title: 'ダッシュボード',
+      subtitle: '最近の更新',
+      empty: 'ダッシュボードはまだありません',
+    },
+    ai: {
+      title: 'AI アシスタントに質問',
+      placeholder: 'アラート、ホスト、メトリクスについて質問できます',
+      send: '質問',
+      suggestions: ['現在のアクティブなアラートを要約して', 'CPU 使用率が最も高いホストは？', '最近オフラインになったホストは？'],
+    },
+    overview: {
+      title: '製品概要',
+      hint: '機能マトリクスと入門ドキュメント',
+    },
+  },
 };
 
 export default ja_JP;

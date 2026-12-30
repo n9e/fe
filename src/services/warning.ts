@@ -73,12 +73,13 @@ export const getStrategyGroupSubList = function (params: { id: number }) {
 };
 
 // 查询多个业务组的规则列表 2023-11-24 新增
-export const getBusiGroupsAlertRules = function (gids?: string) {
+export const getBusiGroupsAlertRules = function (gids?: string, options?: { silence?: boolean }) {
   return request('/api/n9e/busi-groups/alert-rules', {
     method: RequestMethod.Get,
     params: {
       gids,
     },
+    silence: options?.silence,
   });
 };
 

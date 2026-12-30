@@ -7,9 +7,10 @@ import { Item, FormValues } from './types';
 
 export type { Item, FormValues };
 
-export const getList = function (): Promise<Item[]> {
+export const getList = function (options?: { silence?: boolean }): Promise<Item[]> {
   return request('/api/n9e/ai-llm-configs', {
     method: RequestMethod.Get,
+    silence: options?.silence,
   }).then((res) => res.dat ?? []);
 };
 
