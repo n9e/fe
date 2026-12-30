@@ -74,7 +74,7 @@
   "recover_duration": 10,
   "callbacks": [],
   "runbook_url": "",
-  "append_tags": ["tag=val"],
+  "append_tags": ["env=test", "tag=val", "team=ops"],
   "annotations": {
     "recovery_promql": "recovery_promql_content"
   },

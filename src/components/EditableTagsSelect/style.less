@@ -1,0 +1,51 @@
+.editable-tags-select {
+  .ant-tag.editable-tags-select-tag {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    max-width: calc(100% - 6px);
+    margin: 2px 6px 2px 0;
+    white-space: normal;
+    word-break: break-all;
+
+    .ant-tag-close-icon {
+      flex: none;
+    }
+  }
+
+  .editable-tags-select-label {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--fc-text-link);
+    }
+  }
+
+  .editable-tags-select-input {
+    field-sizing: content;
+    min-width: min(6em, 100%);
+    max-width: calc(100% - 6px);
+    height: 24px;
+    margin: 1px 6px 1px 0;
+    padding: 0 7px;
+    border: 1px solid var(--fc-text-link);
+    border-radius: 6px;
+    background: var(--fc-fill-2);
+    color: var(--fc-text-2);
+    font: inherit;
+    outline: none;
+
+    &[aria-invalid='true'] {
+      border-color: rgb(var(--fc-fill-error-rgb));
+    }
+  }
+}
