@@ -10,16 +10,14 @@ import { useGlobalState } from '@/pages/dashboard/globalState';
 import { DatasourceCateEnum } from '@/utils/constant';
 
 import { buildVariableInterpolations } from '../utils/ajustData';
-import { collectVariableDependencies, useVariableManager } from '../VariableManagerContext';
+import { useVariableManager } from '../VariableManagerContext';
 import { formatString, formatDatasource } from '../utils/formatString';
-import { getBuiltInVariables } from '../utils/replaceTemplateVariables';
 import processQueryOptions from '../utils/processQueryOptions';
 import getValueByOptions from '../utils/getValueByOptions';
 import datasource, { VariableDatasourceQuery } from '../datasource';
 import { Props } from './types';
 import { getErrorMessage } from '@/pages/dashboard/utils/json';
 import type { JsonObject } from '@/pages/dashboard/types';
-import collectSqlMacroNames from '../utils/collectSqlMacroNames';
 import { getDashboardVariablePlugin } from '../plugins';
 
 export default function Query(props: Props) {
@@ -61,18 +59,6 @@ export default function Query(props: Props) {
 
     if (!currentVariable.datasource) {
       const errMsg = 'Variable ' + currentVariable.name + ' datasource not found';
-      setErrorMsg(errMsg);
-      clearLoadingIfLatestRequest();
-      return Promise.reject(errMsg);
-    }
-
-    const availableVariableNames = new Set([...getVariables().map((item) => item.name), ...getBuiltInVariables(currentRange).map((item) => item.name)]);
-    const sqlMacroNames = collectSqlMacroNames({ definition: currentVariable.definition, query: currentVariable.query });
-    const missingDependencies = collectVariableDependencies(currentVariable).filter(
-      (dependencyName) => !availableVariableNames.has(dependencyName) && !sqlMacroNames.has(dependencyName),
-    );
-    if (missingDependencies.length > 0) {
-      const errMsg = `Variable ${currentVariable.name} references missing variable(s): ${missingDependencies.join(', ')}`;
       setErrorMsg(errMsg);
       clearLoadingIfLatestRequest();
       return Promise.reject(errMsg);
