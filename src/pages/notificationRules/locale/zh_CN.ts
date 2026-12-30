@@ -122,6 +122,7 @@ const zh_CN = {
     },
     flashduty: {
       ids: '协作空间',
+      dedicated_integration_hint: '此媒介使用专属集成，告警将投递到绑定的协作空间。',
     },
     jira: {
       project: '项目',

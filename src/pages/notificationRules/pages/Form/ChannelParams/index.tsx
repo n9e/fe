@@ -28,7 +28,7 @@ export default function index(props: Props) {
   const customParams = channelItem?.param_config?.custom?.params ?? [];
 
   if (request_type === 'flashduty') {
-    return <Flashduty field={field} channelItem={channelItem} />;
+    return <Flashduty prefixNamePath={prefixNamePath} field={field} channelItem={channelItem} />;
   } else if (request_type === 'pagerduty') {
     return <PagerDuty field={field} channelItem={channelItem} />;
   } else if (request_type === 'feishuapp') {

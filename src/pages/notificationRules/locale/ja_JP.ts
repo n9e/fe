@@ -126,6 +126,7 @@ const ja_JP = {
     },
     flashduty: {
       ids: '協力スペース',
+      dedicated_integration_hint: 'この通知メディアは専用インテグレーションを使用します。アラートは関連付けられた協力スペースに送信されます。',
     },
     jira: {
       project: 'プロジェクト',

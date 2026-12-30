@@ -122,6 +122,7 @@ const ko_KR = {
     },
     flashduty: {
       ids: '협업 공간',
+      dedicated_integration_hint: '이 알림 매체는 전용 통합을 사용합니다. 경보는 연결된 협업 공간으로 전송됩니다.',
     },
     jira: {
       project: '프로젝트',

@@ -123,6 +123,7 @@ const id_ID = {
     },
     flashduty: {
       ids: 'Ruang kolaborasi',
+      dedicated_integration_hint: 'Media notifikasi ini menggunakan integrasi khusus. Peringatan dikirim ke ruang kolaborasi yang terhubung.',
     },
     jira: {
       project: 'Proyek',

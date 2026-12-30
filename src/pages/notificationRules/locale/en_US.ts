@@ -125,6 +125,7 @@ const en_US = {
     },
     flashduty: {
       ids: 'Channels',
+      dedicated_integration_hint: 'This notification medium uses a dedicated integration. Alerts are sent to the linked channel.',
     },
     jira: {
       project: 'Project',
