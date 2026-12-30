@@ -186,7 +186,7 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
         setState((previous) =>
           acceptDashboardQueryState(previous, {
             // 请求构建完成后才会发起接口调用。保留该次请求和错误响应，供排查页定位接口问题；
-            // 构建前失败（例如缺失变量）则没有请求快照，排查页会直接展示客户端错误。
+            // 构建失败（例如 RefID 重复）则没有请求快照，排查页会直接展示客户端错误。
             query: requestData
               ? [
                   {

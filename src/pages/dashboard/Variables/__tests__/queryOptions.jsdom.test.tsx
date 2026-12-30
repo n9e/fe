@@ -196,20 +196,14 @@ test('a newer datasource validation failure clears loading left by an older requ
   errorSpy.mockRestore();
 });
 
-test('query variable reports a removed dependency and skips its datasource request', async () => {
-  const errorSpy = jest.spyOn(console, 'error').mockImplementation();
-  mountRuntime([projectVariable({ name: 'metric', query: { service: '${service}' } })]);
-
-  const warningIcon = await waitFor(() => {
-    const icon = document.querySelector('.anticon-warning');
-    expect(icon).toBeInTheDocument();
-    return icon!;
-  });
-  fireEvent.mouseEnter(warningIcon);
-
-  expect(await screen.findByText('Variable metric references missing variable(s): service')).toBeInTheDocument();
-  expect(queryMock).not.toHaveBeenCalled();
-  errorSpy.mockRestore();
+test('query variables forward unresolved placeholders and still load options', async () => {
+  queryMock.mockResolvedValue(projects);
+  const definition = 'label_replace(up{job="$job"}, "instance", "$1:28001", "pod_ip", "(.+)")';
+  const filters = [{ service: '${service}', zone: '[[zone]]', formatted: '${missing:csv}' }];
+  mountRuntime([projectVariable({ name: 'metric', datasource: { cate: 'prometheus', value: 1 }, definition, query: { filters } })]);
+  await waitFor(() => expect(state('metric').options).toEqual(projects));
+  expect(queryMock).toHaveBeenCalledWith(expect.objectContaining({ query: expect.objectContaining({ query: definition, filters }) }));
+  expect(document.querySelector('.anticon-warning')).not.toBeInTheDocument();
 });
 
 test('SQL macros are passed to the datasource instead of being treated as missing variables', async () => {

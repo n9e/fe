@@ -6,7 +6,6 @@ import { parseRange } from '@/components/TimeRangePicker/utils';
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
 import flatten from '@/utils/flatten';
 import replaceTemplateVariables, { getBuiltInVariables, replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
-import { getMissingVariableReferences } from '@/pages/dashboard/Variables/utils/variableDependencies';
 import { interpolateIndexPattern } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 
 import { getDashboardQueryStep } from './queryStep';
@@ -139,12 +138,6 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
     effectiveRange,
   };
 
-  const availableVariableNames = new Set([
-    ...(options.variables ?? []).map((variable) => variable.name),
-    ...getBuiltInVariables(effectiveRange).map((variable) => variable.name),
-    ...Object.keys(options.scopedVars ?? {}),
-  ]);
-
   const reservedRefIds = new Set(options.targets.map((target, index) => target.refId || getTargetRefId(index)));
   const getValueRefId = (refId: string, valueIndex: number) => {
     let valueRefId = `${refId}__value_${valueIndex}`;
@@ -176,10 +169,6 @@ export function buildDashboardQueryRequest(options: BuildDashboardQueryRequestOp
       cate: options.legacyDatasource?.cate ?? 'prometheus',
       id: options.legacyDatasource?.id,
     };
-    const missingVariables = getMissingVariableReferences([datasource.id, getRawDatasourceQueryPayload(target, datasource.cate)], availableVariableNames);
-    if (missingVariables.length > 0) {
-      throw new Error(`Query ${refId} references missing variable(s): ${missingVariables.join(', ')}`);
-    }
     const resolvedDatasourceId = replaceDatasourceVariables(datasource.id as number | string, {
       datasourceList: options.datasourceList,
       variables: options.variables,

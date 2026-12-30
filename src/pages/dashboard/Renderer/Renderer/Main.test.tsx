@@ -527,8 +527,8 @@ test.each([
   if (action === 'inspect_btn') expect(setInspect).toHaveBeenCalledWith(true);
 });
 
-test('shows a missing-variable error icon and hides refresh actions', async () => {
-  const error = 'Query A references missing variable(s): source, job';
+test('shows a query validation error icon and hides refresh actions', async () => {
+  const error = 'Duplicate RefID: A';
   const setInspect = jest.fn();
   const retry = jest.fn();
   renderWithDashboardRuntime(
