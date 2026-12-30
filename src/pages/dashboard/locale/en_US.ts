@@ -20,6 +20,8 @@ const en_US = {
     collect_templates: 'Bind collect template',
     collect_templates_placeholder: 'Select a collect template',
     collect_templates_no_permission: 'You do not have permission to view collect templates',
+    clear_binding: 'Clear binding',
+    collect_template_invalid: 'Cannot verify that the template matches this component. Clear the binding or select a template.',
     collect_templates_failed: 'Failed to load collect templates',
     component: 'Target component',
     component_required: 'Select a target component',

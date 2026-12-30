@@ -20,6 +20,8 @@ const ja_JP = {
     collect_templates: '収集テンプレートを関連付け',
     collect_templates_placeholder: '収集テンプレートを選択してください',
     collect_templates_no_permission: '収集テンプレートを表示する権限がありません',
+    clear_binding: '関連付けを解除',
+    collect_template_invalid: '収集テンプレートがコンポーネントに対応しているか確認できません。関連付けを解除するか、再選択してください。',
     collect_templates_failed: '収集テンプレートを読み込めませんでした',
     component: '保存先コンポーネント',
     component_required: '保存先コンポーネントを選択してください',
