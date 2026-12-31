@@ -702,3 +702,54 @@ test('refreshing one panel leaves another panel idle and records inspection data
     jest.useRealTimers();
   }
 });
+
+it('reformats cached raw logs on timezone changes without querying again', async () => {
+  jest.useFakeTimers();
+  try {
+    const props: UseQueryProps = {
+      ...baseProps,
+      timezone: 'utc',
+      targets: [
+        {
+          refId: 'A',
+          datasource: { cate: 'elasticsearch', id: 1 },
+          query: { index: 'logs-*', date_field: '@timestamp', date_format: 'YYYY-MM-DD HH:mm:ss', values: [{ func: 'rawData' }] },
+        },
+      ],
+    };
+    let resolveQuery!: (response: DashboardQueryResponse) => void;
+    fetchDashboardQueryMock.mockImplementationOnce(
+      () =>
+        new Promise<DashboardQueryResponse>((resolve) => {
+          resolveQuery = resolve;
+        }),
+    );
+    const { result, rerender } = renderUseQuery({ ...props, timezone: 'America/New_York' });
+    const flush = () =>
+      act(async () => {
+        jest.advanceTimersByTime(600);
+        await flushPromises();
+      });
+    await flush();
+    // 请求尚未返回时切换时区，首次显示也应使用最新选择。
+    rerender(props);
+    await act(async () => {
+      resolveQuery({ results: [{ ref_id: 'A', status: 'success', result_type: 'logs', records: [{ fields: { '@timestamp': '2026-12-31T02:30:40Z' } }] }] });
+      await flushPromises();
+    });
+    expect(result.current.series[0].metric['@timestamp']).toBe('2026-12-31 02:30:40');
+    const revision = result.current.revision;
+    rerender({ ...props, timezone: 'Asia/Shanghai' });
+    expect(result.current.series[0].metric['@timestamp']).toBe('2026-12-31 10:30:40');
+    expect(result.current.revision).toBe(revision + 1);
+    rerender({ ...props, timezone: 'Asia/Taipei' });
+    await flush();
+    expect(result.current.revision).toBe(revision + 1);
+    expect(fetchDashboardQueryMock).toHaveBeenCalledTimes(1);
+    rerender({ ...props, targets: [] });
+    rerender({ ...props, targets: [], timezone: 'Asia/Shanghai' });
+    expect(result.current.series).toEqual([]);
+  } finally {
+    jest.useRealTimers();
+  }
+});

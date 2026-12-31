@@ -1,8 +1,9 @@
 import _ from 'lodash';
 import { useRef } from 'react';
-import type { IStandardOptions, IValueMapping } from '@/pages/dashboard/types';
+import { dateTimeFormat } from '@/utils/datetime/formatter';
+import type { IOverride, IStandardOptions, IValueMapping } from '@/pages/dashboard/types';
 import getOverridePropertiesByName from '../../utils/getOverridePropertiesByName';
-import { getSerieTextObj, getMappedTextObj } from '../../utils/getCalculatedValuesBySeries';
+import { getSerieTextObj } from '../../utils/getCalculatedValuesBySeries';
 
 export function transformColumns(columns: any[], transformations?: any[]): any[] {
   let newColumns: any[] = columns;
@@ -88,36 +89,40 @@ export function isRawData(data: any[]) {
   return false;
 }
 
+export function formatTableTimestamp(value: string | number, timezone?: string) {
+  if (value == null || value === '') return '';
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds)) return String(value);
+  return dateTimeFormat(seconds * 1000, { timeZone: timezone, format: 'YYYY-MM-DD HH:mm:ss' });
+}
+
 export function ajustFiledValue(
   record: {
     stat?: number;
     text?: string;
     color?: string;
   },
-  overrides: any[],
+  overrides: IOverride[],
   match: {
-    type: string;
+    type: 'byName' | 'byFrameRefID';
     value: string;
+    forExport?: boolean;
   },
+  timezone?: string,
 ) {
-  let textObj = {
-    text: record?.text,
-    color: record?.color,
-  };
-  if (match.type === 'byFrameRefID') {
-    const overrideProps = getOverridePropertiesByName(overrides, 'byFrameRefID', match.value);
-    if (!_.isEmpty(overrideProps)) {
-      textObj = getSerieTextObj(record?.stat, overrideProps?.standardOptions as IStandardOptions | undefined, overrideProps?.valueMappings as IValueMapping[] | undefined);
-    }
-    return textObj;
-  }
-  if (match.type === 'byName') {
-    const overrideProps = getOverridePropertiesByName(overrides, 'byName', match.value);
-    if (!_.isEmpty(overrideProps)) {
-      textObj = getSerieTextObj(textObj.text, overrideProps?.standardOptions as IStandardOptions | undefined, overrideProps?.valueMappings as IValueMapping[] | undefined);
-    }
-    return textObj;
-  }
-
-  return textObj;
+  const override = getOverridePropertiesByName(overrides, match.type, match.value);
+  if (_.isEmpty(override)) return { text: record?.text ?? '', color: record?.color };
+  const standardOptions = override.standardOptions as IStandardOptions | undefined;
+  const isValue = match.type === 'byFrameRefID';
+  const isTimestamp = standardOptions?.unit === 'datetimeSeconds' || standardOptions?.unit === 'datetimeMilliseconds';
+  // 普通标签只在 CSV 导出时转换数值单位，日期单位在表格与导出中均生效。
+  const formatNumericLabel = (isTimestamp || match.forExport) && Number.isFinite(Number(record?.text));
+  return getSerieTextObj(
+    isValue ? record?.stat : record?.text,
+    { ...standardOptions, timezone },
+    override.valueMappings as IValueMapping[] | undefined,
+    undefined,
+    undefined,
+    isValue || !!formatNumericLabel,
+  );
 }

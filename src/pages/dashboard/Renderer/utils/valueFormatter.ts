@@ -16,6 +16,7 @@
  */
 import _ from 'lodash';
 import moment from 'moment';
+import { dateTimeFormat } from '@/utils/datetime/formatter';
 import i18next from 'i18next';
 import { getUnitSymbol, getUnitFn } from '@/pages/dashboard/Components/UnitPicker/utils';
 import { utilValMap } from '../config';
@@ -60,9 +61,10 @@ interface ValueFormatterOptions {
   unit?: string;
   decimals?: number | null;
   dateFormat?: string;
+  timezone?: string;
 }
 
-const valueFormatter = ({ unit, decimals = 6, dateFormat = 'YYYY-MM-DD HH:mm:ss' }: ValueFormatterOptions, val: number | string | null | undefined) => {
+const valueFormatter = ({ unit, decimals = 6, timezone, dateFormat = 'YYYY-MM-DD HH:mm:ss' }: ValueFormatterOptions, val: number | string | null | undefined) => {
   if (val === null || val === '' || val === undefined) {
     return {
       value: '',
@@ -171,21 +173,10 @@ const valueFormatter = ({ unit, decimals = 6, dateFormat = 'YYYY-MM-DD HH:mm:ss'
     if (_.includes(['seconds', 'milliseconds', 'microseconds', 'nanoseconds'], unit)) {
       return timeFormatter(valNum, unit as 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds', decimals);
     }
-    if (unit === 'datetimeSeconds') {
-      return {
-        value: moment.unix(valNum).format(dateFormat),
-        unit: '',
-        text: moment.unix(valNum).format(dateFormat),
-        stat: valNum,
-      };
-    }
-    if (unit === 'datetimeMilliseconds') {
-      return {
-        value: moment(valNum).format(dateFormat),
-        unit: '',
-        text: moment(valNum).format(dateFormat),
-        stat: valNum,
-      };
+    if (unit === 'datetimeSeconds' || unit === 'datetimeMilliseconds') {
+      const timestamp = unit === 'datetimeSeconds' ? valNum * 1000 : valNum;
+      const formatted = dateTimeFormat(timestamp, { timeZone: timezone, format: dateFormat });
+      return { value: formatted, unit: '', text: formatted, stat: valNum };
     }
     if (
       _.includes(
