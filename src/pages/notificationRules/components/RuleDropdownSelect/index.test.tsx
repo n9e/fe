@@ -42,3 +42,21 @@ it('limits previews in the dropdown and selected rule while retaining all detail
   expect(within(container).getByText('+95')).toBeTruthy();
   expect(within(container).getAllByAltText('chat')).toHaveLength(5);
 });
+
+it('shows extra content for both options and selections without changing rule IDs', async () => {
+  const rules = [{ id: 42, name: 'mail' }];
+  const onRulesLoaded = jest.fn();
+  const onChange = jest.fn();
+  const { container } = render(
+    <MemoryRouter>
+      <Form onValuesChange={onChange}>
+        <RuleDropdownSelect notificationRules={rules} onRulesLoaded={onRulesLoaded} renderRuleExtra={(rule) => <span>status-{rule.id}</span>} />
+      </Form>
+    </MemoryRouter>,
+  );
+  expect(onRulesLoaded).toHaveBeenCalledWith(rules);
+  fireEvent.click(screen.getByText('rule_select.select'));
+  fireEvent.click(await screen.findByText('status-42'));
+  expect(onChange.mock.calls[0][0]).toEqual({ notify_rule_ids: [42] });
+  expect(within(container).getByText('status-42')).toBeTruthy();
+});
