@@ -512,8 +512,6 @@ const pt_BR = {
     triggers_nodata_desc: 'Dispara quando os dados que existiam antes deixam de ser encontrados, e se recupera quando voltam a aparecer',
     triggers_anomaly_desc: 'Detecta anomalias a partir de uma linha de base histórica, sem precisar definir limiares manualmente',
     threshold_judgment: 'Avaliação de limiar',
-    collapse_expand_all: 'Expandir tudo',
-    collapse_collapse_all: 'Recolher tudo',
     collapse_sidebar: 'Recolher barra lateral',
     expand_sidebar: 'Expandir barra lateral',
     test_fire: {

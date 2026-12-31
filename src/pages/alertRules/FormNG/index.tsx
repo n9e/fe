@@ -363,7 +363,7 @@ export default function FormNG(props: IProps) {
         type,
       }}
     >
-      <Form form={form} layout='vertical' disabled={disabled} className='h-full n9e-alert-rule-form-ng-container' onValuesChange={onValuesChange}>
+      <Form form={form} layout='vertical' disabled={disabled} className='h-full n9e-section-form n9e-alert-rule-form-ng-container' onValuesChange={onValuesChange}>
         <FormNGDataProvider configuredTeams={initialValues?.notify_groups_obj}>
           <div className='flex h-full min-h-0 overflow-hidden bg-fc-50'>
             <div

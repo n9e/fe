@@ -4,7 +4,6 @@ import { useMemoizedFn, useRequest } from 'ahooks';
 import { Form, Card, Space, Input, Select, Switch, Button, Row, Col } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import AffixWrapper from '@/components/AffixWrapper';
-import { ChevronsUpDown, ChevronsDownUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -36,8 +35,6 @@ interface Props {
   onCancel?: () => void;
 }
 
-const MAIN_SECTION_KEYS = ['notify', 'basic', 'pipeline'];
-
 // 根据第 1 条通知配置生成规则名称：媒介名-接收团队（最多 2 个），无团队时仅媒介名
 function buildAutoName(channelName: string | undefined, notifyConfig: any, teams: { id: number; name: string }[], separator: string) {
   if (!channelName) return undefined;
@@ -66,6 +63,7 @@ export default function FormCpt(props: Props) {
         title: t('notification_configuration.title'),
         description: t('notification_configuration.section_desc'),
         tag: 'core',
+        compact: true,
         helpDoc: {
           documentPath: 'https://flashcat.cloud/docs/content/flashcat-monitor/nightingale-v9/quickstart/notify-rules/',
         },
@@ -75,12 +73,14 @@ export default function FormCpt(props: Props) {
         title: t('basic_configuration'),
         description: t('basic_configuration_desc'),
         tag: 'default',
+        compact: true,
       },
       {
         key: 'pipeline',
         title: t('pipeline_configuration.title'),
         description: t('pipeline_configuration.section_desc'),
         tag: 'optional',
+        compact: true,
       },
     ];
     return items;
@@ -97,7 +97,6 @@ export default function FormCpt(props: Props) {
   const [toggleAllSignal, setToggleAllSignal] = useState<{ action: 'expand' | 'collapse'; ts: number } | null>(null);
   // 校验失败时通知对应通知配置展开筛选条件面板，否则 display:none 的错误项无法被滚动定位
   const [expandFiltersSignal, setExpandFiltersSignal] = useState<{ indices: number[]; ts: number } | null>(null);
-  const allExpanded = MAIN_SECTION_KEYS.every((key) => sectionCollapsed[key] === false);
 
   // 备注默认收起，编辑已有备注时展开
   const [noteVisible, setNoteVisible] = useState(() => !!initialValues?.description);
@@ -219,40 +218,18 @@ export default function FormCpt(props: Props) {
     if (filterIndices.length) {
       setExpandFiltersSignal({ indices: _.uniq(filterIndices), ts: Date.now() });
     }
-    // 升级/聚合分区在 plus 侧内部管理折叠状态，借助展开全部信号展开
+    // 升级/聚合分区在 plus 侧内部管理折叠状态，通过 toggleAllSignal 通知其展开
     if (hasExtraConfigError) {
       setToggleAllSignal({ action: 'expand', ts: Date.now() });
     }
   };
 
   return (
-    <Form form={form} layout='vertical' initialValues={initialValues ?? DEFAULT_VALUES} disabled={disabled}>
+    <Form form={form} layout='vertical' className='n9e-section-form' initialValues={initialValues ?? DEFAULT_VALUES} disabled={disabled}>
       <Form.Item name='id' hidden>
         <Input />
       </Form.Item>
       <div className='w-full max-w-[1200px] mx-auto'>
-        <div className='flex items-center justify-end mb-4'>
-          <Button
-            onClick={() => {
-              const anyCollapsed = MAIN_SECTION_KEYS.some((key) => sectionCollapsed[key] === true);
-              const action = anyCollapsed ? 'expand' : 'collapse';
-              setSectionCollapsed((prev) => {
-                const next = { ...prev };
-                for (const key of MAIN_SECTION_KEYS) {
-                  next[key] = action === 'collapse';
-                }
-                return next;
-              });
-              setToggleAllSignal({ action, ts: Date.now() });
-            }}
-            className='flex items-center gap-1'
-            size='small'
-            icon={allExpanded ? <ChevronsDownUp size={12} /> : <ChevronsUpDown size={12} />}
-          >
-            {allExpanded ? t('alertRules:form_ng.collapse_collapse_all') : t('alertRules:form_ng.collapse_expand_all')}
-          </Button>
-        </div>
-
         <SectionCard item={sections[0]} index={0} collapsed={sectionCollapsed.notify} setCollapsed={(collapsed) => setSectionCollapsed((prev) => ({ ...prev, notify: collapsed }))}>
           <Form.List name='notify_configs'>
             {(fields, { add, remove, move }) => (
@@ -282,13 +259,7 @@ export default function FormCpt(props: Props) {
           </Form.List>
         </SectionCard>
 
-        <SectionCard
-          className='mt-4'
-          item={sections[1]}
-          index={1}
-          collapsed={sectionCollapsed.basic}
-          setCollapsed={(collapsed) => setSectionCollapsed((prev) => ({ ...prev, basic: collapsed }))}
-        >
+        <SectionCard item={sections[1]} index={1} collapsed={sectionCollapsed.basic} setCollapsed={(collapsed) => setSectionCollapsed((prev) => ({ ...prev, basic: collapsed }))}>
           <Row gutter={SIZE}>
             <Col flex='auto'>
               <Row gutter={SIZE}>

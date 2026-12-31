@@ -511,8 +511,6 @@ const id_ID = {
     triggers_nodata_desc: 'Memicu alert bila data yang sebelumnya ada kini tidak ditemukan, dan pulih begitu data muncul kembali',
     triggers_anomaly_desc: 'Deteksi anomali berdasarkan baseline historis, tanpa perlu menetapkan ambang batas secara manual',
     threshold_judgment: 'Penilaian ambang batas',
-    collapse_expand_all: 'Bentangkan semua',
-    collapse_collapse_all: 'Ciutkan semua',
     collapse_sidebar: 'Ciutkan panel samping',
     expand_sidebar: 'Bentangkan panel samping',
     test_fire: {

@@ -143,9 +143,7 @@ export default function NotifyConfig(props: Props) {
   const title = (
     <div className='flex items-center gap-2 min-w-0 cursor-pointer select-none' onClick={() => setCollapsed((prev) => !prev)}>
       <DownOutlined className='text-soft text-[10px] transition-transform duration-200' style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)' }} />
-      <Tag color='purple' className='mr-0'>
-        {field.name + 1}
-      </Tag>
+      <Tag className='mr-0'>{field.name + 1}</Tag>
       <span className='font-medium shrink-0'>{typeLabel}</span>
       {collapsed && summaryText && <span className='text-soft text-[12px] truncate'>{summaryText}</span>}
     </div>
@@ -199,6 +197,7 @@ export default function NotifyConfig(props: Props) {
               {!isRestrictedAiProcessor && documentPathMap[processorType] && (
                 <UsageDocs>
                   <a
+                    className='n9e-alert-rule-muted-link'
                     onClick={(event) => {
                       event.stopPropagation();
                       DocumentDrawer({

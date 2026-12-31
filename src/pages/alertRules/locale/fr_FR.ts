@@ -512,8 +512,6 @@ const fr_FR = {
     triggers_nodata_desc: 'Déclenche une alerte lorsque des données auparavant présentes disparaissent, et se résout dès leur retour',
     triggers_anomaly_desc: "Détecte les anomalies à partir d'une ligne de base historique, sans seuil à définir",
     threshold_judgment: 'Évaluation du seuil',
-    collapse_expand_all: 'Tout déplier',
-    collapse_collapse_all: 'Tout replier',
     collapse_sidebar: 'Replier le panneau latéral',
     expand_sidebar: 'Déplier le panneau latéral',
     test_fire: {
