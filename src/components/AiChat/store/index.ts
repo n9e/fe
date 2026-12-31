@@ -226,6 +226,7 @@ export interface IParamsAiAction {
 
   custom?: {
     content?: string;
+    displayContent?: string;
     references?: PromptReference[];
     action?: { key: string; param?: any };
     /** true: 只填到输入框；false/缺省: 自动发送 */

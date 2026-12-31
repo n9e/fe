@@ -9,6 +9,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
+import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import { OnValueFilterParams } from '@/pages/logExplorer/components/LogsViewer/types';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
@@ -127,6 +128,7 @@ export default function Raw(props: Props) {
     }
   };
 
+  const analysis = useLogAnalysis('victorialogs', datasourceValue, refreshFlag);
   const service = () => {
     const latestQueryValues = form.getFieldValue('query');
     if (refreshFlag && datasourceValue && latestQueryValues?.range) {
@@ -143,7 +145,7 @@ export default function Raw(props: Props) {
       }
       rangeRef.current = timeParams;
       const queryStart = Date.now();
-      return logsQuery({
+      const request = {
         cate: DatasourceCateEnum.victorialogs,
         datasource_id: datasourceValue,
         query: [
@@ -157,7 +159,9 @@ export default function Raw(props: Props) {
             reverse: serviceParams.reverse,
           },
         ],
-      })
+      };
+      const bind = analysis.capture(request.query[0]);
+      return logsQuery(request)
         .then((res) => {
           if (fixedRangeRef.current === false) {
             loadTimeRef.current = Date.now() - queryStart;
@@ -169,6 +173,7 @@ export default function Raw(props: Props) {
               __n9e_id_n9e__: _.uniqueId('log_id_'),
             };
           });
+          bind?.(newData);
           if (appendRef.current) {
             appendRef.current = false;
             const mergedList = _.concat(data?.list || [], newData);
@@ -317,10 +322,13 @@ export default function Raw(props: Props) {
     refreshFlag,
   );
 
+  const ai = analysis.viewerProps({ logs: data?.list || [], loading, loaded: pageLoadMode === 'infiniteScroll', total: data?.total });
+
   return refreshFlag ? (
     <>
       {!_.isEmpty(data?.list) || !_.isEmpty(histogramData?.data) ? (
         <LogsViewer
+          {...ai}
           fieldConfig={currentFieldConfig}
           indexData={indexData}
           range={queryValues?.range}

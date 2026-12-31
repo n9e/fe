@@ -208,7 +208,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
         };
       }
     }
-    if (data_source_name === DatasourceCateEnum.elasticsearch) {
+    if (data_source_name === DatasourceCateEnum.elasticsearch || data_source_name === DatasourceCateEnum.opensearch) {
       // @deprecated 2024-11-26 标准参数名为 index 同时兼容 index_name
       const index = _.get(params, 'index') || _.get(params, 'index_name');
       const index_pattern = _.get(params, 'index_pattern');
@@ -422,6 +422,7 @@ export default function getFormValuesBySearchParams(params: { [index: string]: s
         return {
           ...formValues,
           query: {
+            range,
             region,
             log_group_names: Array.isArray(log_group_names) ? log_group_names : [log_group_names],
             stackByField,
@@ -524,7 +525,7 @@ export function getLocationSearchByFormValues(formValues: FormValue) {
     }
     return queryString.stringify(query);
   }
-  if (data_source_name === DatasourceCateEnum.elasticsearch) {
+  if (data_source_name === DatasourceCateEnum.elasticsearch || data_source_name === DatasourceCateEnum.opensearch) {
     query.mode = formValues.query?.mode;
     query.index = formValues.query?.index;
     query.index_pattern = formValues.query?.index_pattern;
