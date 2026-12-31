@@ -10,6 +10,7 @@
       "@/store/eventWallInterface": ["src/Packages/EventWall/interface/index.ts"],
       "@/*": ["src/*"],
       "plus:/*": ["src/plus/*"],
+      "@flashcatcloud/meow-ui/charts": ["node_modules/@flashcatcloud/meow-ui/dist/advanced/Charts/charts"],
       "class-variance-authority/types": ["node_modules/class-variance-authority/dist/types"]
     },
     "skipLibCheck": true,
