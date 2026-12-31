@@ -59,6 +59,8 @@ interface IProps {
   onImportPanel: (panel: IPanel) => void;
   isPreview: boolean;
   isBuiltin: boolean;
+  /** 详情页启用 iframe URL 同步时，由 Detail 统一写入 __from/__to 并清理非原生变量的遗留 from/to。 */
+  isIframeSyncEnabled?: boolean;
   /** 供特定入口在右侧操作区最左侧扩展操作，通用详情不承载其业务逻辑。 */
   headerLeadingActions?: React.ReactNode;
   isAuthorized: boolean;
@@ -99,6 +101,7 @@ export default function Title(props: IProps) {
     onImportPanel,
     isPreview,
     isBuiltin,
+    isIframeSyncEnabled = false,
     headerLeadingActions,
     isAuthorized,
     editable,
@@ -162,15 +165,17 @@ export default function Title(props: IProps) {
       dateFormat='YYYY-MM-DD HH:mm:ss'
       value={range}
       onChange={(val) => {
-        // 更改时间范围后同步到 URL
-        history.replace({
-          pathname: location.pathname,
-          search: querystring.stringify({
-            ...querystring.parse(window.location.search),
-            __from: moment.isMoment(val.start) ? val.start.valueOf() : val.start,
-            __to: moment.isMoment(val.end) ? val.end.valueOf() : val.end,
-          }),
-        });
+        if (!isIframeSyncEnabled) {
+          // 非详情同步模式（分享预览、内置模板等）保持原有 URL 时间参数写入逻辑
+          history.replace({
+            pathname: location.pathname,
+            search: querystring.stringify({
+              ...querystring.parse(window.location.search),
+              __from: moment.isMoment(val.start) ? val.start.valueOf() : val.start,
+              __to: moment.isMoment(val.end) ? val.end.valueOf() : val.end,
+            }),
+          });
+        }
         setRange(val);
       }}
       intervalSeconds={intervalSeconds}
