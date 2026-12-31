@@ -76,6 +76,7 @@ describe('panel chart adapters', () => {
   });
 
   it('forwards the export refs and the raw series to the table renderers', () => {
+    const timezone = 'Asia/Shanghai';
     const tableRef = { current: null };
     const tableNGRef = { current: null };
     const onOverridesChange = jest.fn();
@@ -83,8 +84,8 @@ describe('panel chart adapters', () => {
 
     render(
       <>
-        <TablePanel {...createPanelChartProps({ tableRef })} />
-        <TablePanelNG {...createPanelChartProps({ tableNGRef, rawSeries, onOverridesChange })} />
+        <TablePanel {...createPanelChartProps({ tableRef, timezone })} />
+        <TablePanelNG {...createPanelChartProps({ tableNGRef, rawSeries, onOverridesChange, timezone, dataRevision: 2 })} />
       </>,
     );
 
@@ -93,7 +94,9 @@ describe('panel chart adapters', () => {
     expect(mockForwardedRefs.table).toBe(tableRef);
     expect(mockForwardedRefs.tableNG).toBe(tableNGRef);
     // TableNG 消费原始 DashboardSeries，而不是计算后的序列
-    expect(mockChartProps.tableNG).toMatchObject({ series: rawSeries });
+    expect(mockChartProps.table).toMatchObject({ timezone });
+    // 同一日志切换时区后 ID 不变，TableNG 依靠数据版本刷新格式化后的值。
+    expect(mockChartProps.tableNG).toMatchObject({ series: rawSeries, timezone, dataRevision: 2 });
     // 列宽调整需要 onOverridesChange 才能写回配置，适配层不得漏传
     expect(mockChartProps.tableNG?.onOverridesChange).toBe(onOverridesChange);
   });

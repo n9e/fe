@@ -1,3 +1,4 @@
+import { isElasticsearchLike } from '@/plugins/elasticsearch/queryNormalization';
 import { getESIndexPatterns } from '@/pages/log/IndexPatterns/services';
 import type { IndexPattern } from '@/pages/log/IndexPatterns/types';
 import type { JsonObject } from '@/pages/dashboard/types';
@@ -25,30 +26,74 @@ export function findIndexPatterns(value: string | string[] | number | undefined,
   return selected;
 }
 
-function usesNamedPattern(target: DashboardQueryRequest['queries'][number]): target is DatasourceQuery<JsonObject & { index_pattern: string | string[] }> {
-  if (target.kind !== 'query' || !['elasticsearch', 'opensearch'].includes(target.datasource.cate)) return false;
+type RequestQuery = DashboardQueryRequest['queries'][number];
+
+function usesIndexPattern(target: RequestQuery): target is DatasourceQuery<JsonObject> {
+  if (target.kind !== 'query' || !isElasticsearchLike(target.datasource.cate)) return false;
   const query = target.query;
-  if (!isJsonObject(query) || query.syntax === 'sql' || query.index_type !== 'index_pattern') return false;
-  const value = query.index_pattern;
+  return isJsonObject(query) && query.syntax !== 'sql' && query.index_type === 'index_pattern';
+}
+
+function usesNamedPattern(target: RequestQuery): target is DatasourceQuery<JsonObject & { index_pattern: string | string[] }> {
+  if (!usesIndexPattern(target)) return false;
+  const value = target.query.index_pattern;
   return typeof value === 'string' || (Array.isArray(value) && value.every((name) => typeof name === 'string'));
 }
 
-/** The dashboard keeps variable references. ES expects the selected saved pattern's numeric ID. */
+function needsDateFormat(target: DatasourceQuery<JsonObject>) {
+  return target.result_type === 'logs' && typeof target.query.date_format === 'string' && !!target.query.date_format.trim();
+}
+
+function usesIndexPatternTimeField(target: RequestQuery): target is DatasourceQuery<JsonObject & { index_pattern: number }> {
+  return usesIndexPattern(target) && typeof target.query.index_pattern === 'number' && !target.query.date_field && needsDateFormat(target);
+}
+
 export async function resolveDashboardIndexPatterns(request: DashboardQueryRequest): Promise<DashboardQueryRequest> {
-  const datasourceIds = new Set(request.queries.filter(usesNamedPattern).map((target) => target.datasource.id));
-  if (!datasourceIds.size) return request;
-  const patternsByDatasource = new Map(await Promise.all(Array.from(datasourceIds, async (id) => [id, await getESIndexPatterns(id)] as const)));
+  return (await resolvePatterns(request, false)).request;
+}
+
+export function resolveDashboardIndexPatternsWithMeta(request: DashboardQueryRequest) {
+  return resolvePatterns(request, true);
+}
+
+/** Named patterns require a lookup for the request. Numeric IDs only need optional display metadata. */
+async function resolvePatterns(request: DashboardQueryRequest, withMeta: boolean) {
+  const dateFieldsByRef: Record<string, string> = {};
+  const required = new Set(request.queries.filter(usesNamedPattern).map((target) => target.datasource.id));
+  const datasourceIds = new Set(required);
+  if (withMeta) {
+    for (const target of request.queries) {
+      if (usesIndexPatternTimeField(target)) datasourceIds.add(target.datasource.id);
+    }
+  }
+  if (!datasourceIds.size) return { request, dateFieldsByRef };
+  const patternsByDatasource = new Map(
+    await Promise.all(
+      Array.from(datasourceIds, async (id) => {
+        const patterns = getESIndexPatterns(id);
+        return [id, await (required.has(id) ? patterns : patterns.catch(() => []))] as const;
+      }),
+    ),
+  );
   const queries = request.queries.map((target) => {
+    if (withMeta && usesIndexPatternTimeField(target)) {
+      const pattern = patternsByDatasource.get(target.datasource.id)?.find((item) => item.id === target.query.index_pattern);
+      if (pattern?.time_field) dateFieldsByRef[target.ref_id] = pattern.time_field;
+      return target;
+    }
     if (!usesNamedPattern(target)) return target;
     const { index_pattern, ...query } = target.query;
     const patterns = findIndexPatterns(index_pattern, patternsByDatasource.get(target.datasource.id) ?? []);
     if (!patterns.length) throw new Error(`Query ${target.ref_id}: index pattern "${index_pattern}" not found in datasource ${target.datasource.id}`);
-    if (patterns.length === 1) return { ...target, query: { ...query, index_pattern: patterns[0].id } };
+    if (patterns.length === 1) {
+      if (withMeta && needsDateFormat(target) && patterns[0].time_field) dateFieldsByRef[target.ref_id] = patterns[0].time_field;
+      return { ...target, query: { ...query, index_pattern: patterns[0].id } };
+    }
     const dateField = patterns[0].time_field;
     if (!dateField || patterns.some((pattern) => pattern.time_field !== dateField)) {
       throw new Error(`Query ${target.ref_id}: selected index patterns must use the same time field`);
     }
     return { ...target, query: { ...query, index_type: 'index', index: patterns.map((pattern) => pattern.name).join(','), date_field: dateField } };
   });
-  return { ...request, queries };
+  return { request: required.size ? { ...request, queries } : request, dateFieldsByRef };
 }
