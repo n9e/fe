@@ -68,6 +68,7 @@ function index(props: IProps) {
     panelWidth,
     id,
     time,
+    timezone,
     targets: values.targets,
     inViewPort,
     datasourceCate: values.datasourceCate || 'prometheus',

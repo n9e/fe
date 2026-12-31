@@ -24,21 +24,20 @@ import { useSize } from 'ahooks';
 import { useAntdResizableHeader } from '@fc-components/use-antd-resizable-header';
 import '@fc-components/use-antd-resizable-header/dist/style.css';
 import { useTranslation } from 'react-i18next';
-import moment from 'moment';
 
 import { useReplaceTemplateVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 
-import { IPanel, IStandardOptions, IValueMapping, ILink } from '../../../types';
-import getCalculatedValuesBySeries, { getSerieTextObj, getMappedTextObj } from '../../utils/getCalculatedValuesBySeries';
-import getOverridePropertiesByName from '../../utils/getOverridePropertiesByName';
+import { IPanel, ILink } from '../../../types';
+import getCalculatedValuesBySeries, { getMappedTextObj } from '../../utils/getCalculatedValuesBySeries';
 import localeCompare from '../../utils/localeCompare';
 import formatToTable from '../../utils/formatToTable';
 import { useGlobalState } from '../../../globalState';
-import { transformColumns, downloadCsv, useDeepCompareWithRef, isRawData, ajustFiledValue } from './utils';
+import { transformColumns, downloadCsv, useDeepCompareWithRef, isRawData, ajustFiledValue, formatTableTimestamp } from './utils';
 import Cell from './Cell';
 import './style.less';
 
 interface IProps {
+  timezone?: string;
   values: IPanel;
   series: any[];
   themeMode?: 'dark';
@@ -92,7 +91,7 @@ function TableCpt(props: IProps, ref: any) {
   const replaceTemplateVariables = useReplaceTemplateVariables();
   const eleRef = useRef<HTMLDivElement>(null);
   const size = useSize(eleRef);
-  const { values, themeMode, isPreview, series } = props;
+  const { values, themeMode, isPreview, series, timezone } = props;
   const { custom, options, overrides } = values;
   // custom 为 JsonObject（宽类型），按表格面板实际使用的结构收窄
   const {
@@ -144,6 +143,7 @@ function TableCpt(props: IProps, ref: any) {
         unit: options?.standardOptions?.unit,
         decimals: options?.standardOptions?.decimals,
         dateFormat: options?.standardOptions?.dateFormat,
+        timezone,
       },
       options?.valueMappings,
     );
@@ -171,7 +171,7 @@ function TableCpt(props: IProps, ref: any) {
       setTableFields(getColumnsKeys(data));
     }
     setCalculatedValues(data);
-  }, [isPreview, useDeepCompareWithRef(series), calc, useDeepCompareWithRef(options), displayMode, aggrDimension, useDeepCompareWithRef(columns)]);
+  }, [isPreview, timezone, useDeepCompareWithRef(series), calc, useDeepCompareWithRef(options), displayMode, aggrDimension, useDeepCompareWithRef(columns)]);
 
   const searchInput = useRef<any>(null);
   const handleSearch = (confirm: (param?: FilterConfirmProps) => void) => {
@@ -214,6 +214,14 @@ function TableCpt(props: IProps, ref: any) {
     },
   });
 
+  const formatValue = (record, refId = record?.fields?.refId) => ajustFiledValue(record, overrides, { type: 'byFrameRefID', value: refId }, timezone);
+  const formatTime = (value: string | number) => getMappedTextObj(formatTableTimestamp(value, timezone), options?.valueMappings);
+  const formatLabel = (record, key: string, forExport = false) => {
+    const value = record.metric?.[key] ?? record.fields?.[key];
+    const mapped = key === '__time__' ? formatTime(value) : getMappedTextObj(value, options?.valueMappings);
+    return ajustFiledValue(mapped, overrides, { type: 'byName', value: key, forExport }, timezone);
+  };
+
   let tableDataSource = calculatedValues;
   let tableColumns: any[] = [];
   if (!_.isEmpty(calculatedValues) && size?.width && size?.height) {
@@ -244,14 +252,7 @@ function TableCpt(props: IProps, ref: any) {
         sortOrder: getSortOrder('value', sortObj),
         className: 'renderer-table-td-content-value-container',
         render: (_val, record) => {
-          let textObj = {
-            text: record.text,
-            color: record.color,
-          };
-          const overrideProps = getOverridePropertiesByName(overrides, 'byFrameRefID', record.fields?.refId);
-          if (!_.isEmpty(overrideProps)) {
-            textObj = getSerieTextObj(record?.stat, overrideProps?.standardOptions as IStandardOptions | undefined, overrideProps?.valueMappings as IValueMapping[] | undefined);
-          }
+          const textObj = formatValue(record);
           const colorObj = getColor(textObj.color, colorMode, themeMode);
           return <Cell {...textObj} style={colorObj} panel={values} record={record} />;
         },
@@ -269,7 +270,7 @@ function TableCpt(props: IProps, ref: any) {
           },
           sortOrder: getSortOrder('__time__', sortObj),
           render: (text, record) => {
-            const textObj = getMappedTextObj(moment.unix(text).format('YYYY-MM-DD HH:mm:ss'), options?.valueMappings);
+            const textObj = formatTime(text);
             return <Cell {...textObj} panel={values} record={record} />;
           },
           ...getColumnSearchProps(['__time__']),
@@ -301,37 +302,11 @@ function TableCpt(props: IProps, ref: any) {
           className: key === 'value' ? 'renderer-table-td-content-value-container' : '',
           render: (_val, record) => {
             if (key === 'value') {
-              let textObj = {
-                text: record?.text,
-                color: record.color,
-              };
-              const overrideProps = getOverridePropertiesByName(overrides, 'byFrameRefID', record.fields?.refId);
-              if (!_.isEmpty(overrideProps)) {
-                textObj = getSerieTextObj(
-                  record?.stat,
-                  overrideProps?.standardOptions as IStandardOptions | undefined,
-                  overrideProps?.valueMappings as IValueMapping[] | undefined,
-                );
-              }
+              const textObj = formatValue(record);
               const colorObj = getColor(textObj.color, colorMode, themeMode);
               return <Cell {...textObj} style={colorObj} panel={values} record={record} />;
             }
-            let text = record.metric?.[key] || record.fields?.[key]; // TODO metric or fields
-            if (key === '__time__') {
-              text = moment.unix(text).format('YYYY-MM-DD HH:mm:ss');
-            }
-            let textObj = getMappedTextObj(text, options?.valueMappings);
-            const overrideProps = getOverridePropertiesByName(overrides, 'byName', key);
-            if (!_.isEmpty(overrideProps)) {
-              textObj = getSerieTextObj(
-                textObj.text,
-                overrideProps?.standardOptions as IStandardOptions | undefined,
-                overrideProps?.valueMappings as IValueMapping[] | undefined,
-                undefined,
-                undefined,
-                false,
-              );
-            }
+            const textObj = formatLabel(record, key);
             return <Cell {...textObj} panel={values} record={record} />;
           },
           ...getColumnSearchProps(key === 'value' ? ['text'] : ['metric', key]),
@@ -360,10 +335,7 @@ function TableCpt(props: IProps, ref: any) {
           },
           sortOrder: getSortOrder(aggrDimension, sortObj),
           render: (text, record) => {
-            if (aggrDimension === '__time__') {
-              text = moment.unix(text).format('YYYY-MM-DD HH:mm:ss');
-            }
-            const textObj = getMappedTextObj(text, options?.valueMappings);
+            const textObj = aggrDimension === '__time__' ? formatTime(text) : getMappedTextObj(text, options?.valueMappings);
             return <Cell {...textObj} panel={values} record={record} />;
           },
           ...getColumnSearchProps([aggrDimension as string]),
@@ -385,14 +357,7 @@ function TableCpt(props: IProps, ref: any) {
           sortOrder: getSortOrder(name, sortObj),
           className: 'renderer-table-td-content-value-container',
           render: (record) => {
-            let textObj = {
-              text: record?.text,
-              color: record?.color,
-            };
-            const overrideProps = getOverridePropertiesByName(overrides, 'byFrameRefID', name);
-            if (!_.isEmpty(overrideProps)) {
-              textObj = getSerieTextObj(record?.stat, overrideProps?.standardOptions as IStandardOptions | undefined, overrideProps?.valueMappings as IValueMapping[] | undefined);
-            }
+            const textObj = formatValue(record, name);
             const colorObj = getColor(textObj.color, colorMode, themeMode);
             return <Cell {...textObj} style={colorObj} panel={values} record={record} />;
           },
@@ -455,7 +420,7 @@ function TableCpt(props: IProps, ref: any) {
         tableColumns = transformColumns(tableColumns, values.transformations);
       }
       return tableColumns;
-    }, [useDeepCompareWithRef(columns), displayMode, useDeepCompareWithRef(calculatedValues), sortObj, themeMode, aggrDimension, overrides, size, tableLayout]),
+    }, [useDeepCompareWithRef(columns), displayMode, useDeepCompareWithRef(calculatedValues), sortObj, themeMode, timezone, calc, aggrDimension, overrides, size, tableLayout]),
     columnsState: {
       persistenceType: 'localStorage',
       persistenceKey: `dashboard-table2.1-resizable-${values.id}`,
@@ -468,40 +433,12 @@ function TableCpt(props: IProps, ref: any) {
     () => {
       return {
         exportCsv() {
-          let data: (string | undefined)[][] = _.map(tableDataSource, (item) => {
-            return [
-              item.name,
-              ajustFiledValue(item, overrides, {
-                type: 'byFrameRefID',
-                value: item.fields?.refId,
-              })?.text,
-            ];
-          });
-          data.unshift(['name', 'value']);
+          let data: (string | undefined)[][] = [];
           if (displayMode === 'labelsOfSeriesToRows') {
             const keys = _.isEmpty(columns) ? _.concat(getColumnsKeys(tableDataSource), 'value') : (columns as string[]);
-            data = _.map(tableDataSource, (item) => {
-              return _.map(keys, (key) => {
-                if (key === 'value') {
-                  return ajustFiledValue(item, overrides, {
-                    type: 'byFrameRefID',
-                    value: item.fields?.refId,
-                  })?.text;
-                }
-                let text = item.metric?.[key] || item.fields?.[key]; // TODO metric or fields
-                if (key === '__time__') {
-                  text = moment.unix(text).format('YYYY-MM-DD HH:mm:ss');
-                }
-                const textObj = getMappedTextObj(text, options?.valueMappings);
-                return ajustFiledValue(textObj, overrides, {
-                  type: 'byName',
-                  value: key,
-                })?.text;
-              });
-            });
+            data = _.map(tableDataSource, (item) => _.map(keys, (key) => (key === 'value' ? formatValue(item).text : formatLabel(item, key, true).text)));
             data.unshift(keys);
-          }
-          if (displayMode === 'labelValuesToRows' && aggrDimension) {
+          } else if (displayMode === 'labelValuesToRows' && aggrDimension) {
             const aggrDimensions = Array.isArray(aggrDimension) ? aggrDimension : [aggrDimension];
             const groupNames = _.reduce(
               tableDataSource,
@@ -511,15 +448,9 @@ function TableCpt(props: IProps, ref: any) {
               [],
             );
             data = _.map(tableDataSource, (item) => {
-              const row = _.map(aggrDimensions, (key) => _.get(item, key));
-              _.map(groupNames, (name) => {
-                const record = item?.[name];
-                row.push(
-                  ajustFiledValue(record, overrides, {
-                    type: 'byFrameRefID',
-                    value: name,
-                  })?.text,
-                );
+              const row = _.map(aggrDimensions, (key) => (key === '__time__' ? formatTime(item[key]).text : _.get(item, key)));
+              _.forEach(groupNames, (name) => {
+                row.push(formatValue(item?.[name], name).text);
               });
               return row;
             });
@@ -529,6 +460,10 @@ function TableCpt(props: IProps, ref: any) {
                 _.map(groupNames, (name) => _.get(tableDataSource[0], name)?.name),
               ),
             );
+          } else {
+            const origin = calc === 'origin';
+            data = _.map(tableDataSource, (item) => [...(origin ? [formatTime(item.__time__).text] : []), item.name, formatValue(item).text]);
+            data.unshift(origin ? ['__time__', 'name', 'value'] : ['name', 'value']);
           }
           const organizeOptions = values.transformations?.[0]?.options;
           if (organizeOptions) {
@@ -547,7 +482,17 @@ function TableCpt(props: IProps, ref: any) {
         },
       };
     },
-    [useDeepCompareWithRef(tableDataSource), useDeepCompareWithRef(aggrDimension), displayMode, useDeepCompareWithRef(values.transformations), useDeepCompareWithRef(columns)],
+    [
+      timezone,
+      calc,
+      overrides,
+      options?.valueMappings,
+      useDeepCompareWithRef(tableDataSource),
+      useDeepCompareWithRef(aggrDimension),
+      displayMode,
+      useDeepCompareWithRef(values.transformations),
+      useDeepCompareWithRef(columns),
+    ],
   );
 
   return (

@@ -15,20 +15,22 @@ import { useReportQueryLoading } from '@/components/TimeRangePicker/RefreshScope
  * limitations under the License.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import isEqual from 'lodash/isEqual';
 import { useDebounceFn, useDeepCompareEffect } from 'ahooks';
 
 import { CommonStateContext } from '@/App';
 import { IRawTimeRange } from '@/components/TimeRangePicker';
 import { useGlobalState } from '@/pages/dashboard/globalState';
 import { getErrorMessage, isJsonValue } from '@/pages/dashboard/utils/json';
+import { isElasticsearchLike } from '@/plugins/elasticsearch/queryNormalization';
 import { N9E_PATHNAME } from '@/utils/constant';
 
 import type { ITarget } from '../../types';
 import type { JsonObject, ScopedVariables } from '../../types';
 import { buildDashboardQueryRequest, normalizeDashboardQueryResponse } from './contract';
-import { resolveDashboardIndexPatterns } from './elasticsearch/indexPatterns';
+import { resolveDashboardIndexPatternsWithMeta } from './elasticsearch/indexPatterns';
 import { fetchDashboardQuery } from './service';
-import type { DashboardQueryHookResult, DashboardQueryState } from './types';
+import type { DashboardQueryHookResult, DashboardQueryState, DashboardQueryRequest, DashboardQueryResponse } from './types';
 import { acceptDashboardQueryState, DashboardRequestSequence } from './requestState';
 
 interface IProps {
@@ -37,6 +39,7 @@ interface IProps {
   datasourceCate?: string;
   datasourceValue?: number | string;
   time: IRawTimeRange;
+  timezone?: string;
   targets: ITarget[];
   inViewPort?: boolean;
   spanNulls?: boolean;
@@ -60,7 +63,7 @@ function getInspectErrorResponse(error: unknown, message: string) {
 }
 
 export default function useQuery(props: IProps): DashboardQueryHookResult {
-  const { time, targets, inViewPort, datasourceCate, datasourceValue, maxDataPoints, queryOptionsTime } = props;
+  const { time, timezone, targets, inViewPort, datasourceCate, datasourceValue, maxDataPoints, queryOptionsTime } = props;
   const { datasourceList } = React.useContext(CommonStateContext);
   const [variablesWithOptions] = useGlobalState('variablesWithOptions');
   const [variableExecution] = useGlobalState('variableExecution');
@@ -75,6 +78,16 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
     revision: 0,
   });
 
+  const timezoneRef = useRef(timezone);
+  timezoneRef.current = timezone;
+  // 仅缓存 ES / OpenSearch 原始日志查询的上次成功响应，时区变化时复用原值，不影响请求参数和刷新状态。
+  const latestRawResultRef = useRef<{
+    response: DashboardQueryResponse;
+    targets: ITarget[];
+    request: DashboardQueryRequest;
+    spanNulls?: boolean;
+    dateFieldsByRef: Record<string, string>;
+  } | null>(null);
   const hasRequestedRef = useRef(false);
   useReportQueryLoading(state.loading);
   const requestSequenceRef = useRef(new DashboardRequestSequence());
@@ -128,12 +141,13 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
             id: datasourceValue,
           },
         });
-        const builtRequest = await resolveDashboardIndexPatterns(request);
+        const { request: builtRequest, dateFieldsByRef } = await resolveDashboardIndexPatternsWithMeta(request);
         if (controller.signal.aborted) return;
         // 供 catch 判断请求是否已构建完成；闭包内无法使用 const 的收窄结果，故显式保留。
         requestData = builtRequest;
         if (!builtRequest.queries.length) {
           if (!mountedRef.current || !requestSequenceRef.current.isLatest(sequence)) return;
+          latestRawResultRef.current = null;
           setState((previous) => ({
             ...previous,
             // Keep the latest request for inspection without making drawer visibility a query dependency.
@@ -153,7 +167,12 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
         if (!mountedRef.current || !requestSequenceRef.current.isLatest(sequence)) return;
         const normalized = normalizeDashboardQueryResponse(response, targets, builtRequest, {
           spanNulls: props.spanNulls,
+          timezone: timezoneRef.current,
+          dateFieldsByRef,
         });
+        latestRawResultRef.current = builtRequest.queries.some((item) => item.kind === 'query' && item.result_type === 'logs' && isElasticsearchLike(item.datasource.cate))
+          ? { response, targets, request: builtRequest, spanNulls: props.spanNulls, dateFieldsByRef }
+          : null;
         const error = Object.entries(normalized.errorsByRef)
           .map(([refId, item]) => `${refId}: ${item.message}${item.dependency_ref_ids?.length ? ` (${item.dependency_ref_ids.join(', ')})` : ''}`)
           .join('; ');
@@ -241,6 +260,7 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
     }
 
     if (!targets?.length) {
+      latestRawResultRef.current = null;
       hasRequestedRef.current = false;
       loadedKeyRef.current = undefined;
       requestSequenceRef.current.invalidate();
@@ -295,6 +315,14 @@ export default function useQuery(props: IProps): DashboardQueryHookResult {
     queryOptionsTime,
     inViewPort,
   ]);
+
+  useEffect(() => {
+    const cached = latestRawResultRef.current;
+    if (!cached) return;
+    const { response, targets, request, spanNulls, dateFieldsByRef } = cached;
+    const { series } = normalizeDashboardQueryResponse(response, targets, request, { spanNulls, dateFieldsByRef, timezone });
+    setState((previous) => (isEqual(previous.series, series) ? previous : acceptDashboardQueryState(previous, { ...previous, series })));
+  }, [timezone]);
 
   useEffect(() => {
     if (!variableExecution.isExecuting && inViewPort && !hasRequestedRef.current && loadedKeyRef.current !== getQueryKey()) {

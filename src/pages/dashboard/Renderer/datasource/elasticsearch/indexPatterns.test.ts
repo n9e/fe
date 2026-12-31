@@ -3,7 +3,7 @@ import type { ITarget, JsonObject } from '@/pages/dashboard/types';
 import type { IVariable } from '@/pages/dashboard/Variables/types';
 import { getESIndexPatterns } from '@/pages/log/IndexPatterns/services';
 import { buildDashboardQueryRequest, BuildDashboardQueryRequestOptions } from '../contract';
-import { resolveDashboardIndexPatterns } from './indexPatterns';
+import { resolveDashboardIndexPatterns, resolveDashboardIndexPatternsWithMeta } from './indexPatterns';
 
 jest.mock('@/utils/constant', () => ({ DatasourceCateEnum: { prometheus: 'prometheus', elasticsearch: 'elasticsearch' } }));
 jest.mock('@/utils/momentLocale', () => ({}));
@@ -121,4 +121,28 @@ it('skips empty selections and still runs unrelated queries', async () => {
 it('identifies missing patterns and incompatible time fields', async () => {
   await expect(resolveDashboardIndexPatterns(build([target('A', query)], ['logs-*', 'missing']))).rejects.toThrow(/Query A.*not found/);
   await expect(resolveDashboardIndexPatterns(build([target('B', query)], ['logs-*', 'events-*']))).rejects.toThrow(/Query B.*same time field/);
+});
+
+const rawQuery = { ...query, values: [{ func: 'rawData' }], date_format: 'YYYY-MM-DD' };
+it('shares pattern metadata across named and numeric log queries without sending it to ES', async () => {
+  const request = build([target('A', rawQuery), target('B', { ...rawQuery, index_pattern: 13, date_field: 'stale' })]);
+  const resolved = await resolveDashboardIndexPatternsWithMeta(request);
+  expect(resolved.dateFieldsByRef).toEqual({ A: '@timestamp', B: 'created_at' });
+  expect(loadPatterns).toHaveBeenCalledTimes(1);
+  expect(resolved.request.queries[0]).toMatchObject({ query: { index_pattern: 11 } });
+  for (const item of resolved.request.queries) expect(item).not.toHaveProperty('query.date_field');
+});
+
+it('keeps numeric pattern requests usable when optional time-field lookup fails', async () => {
+  const request = build([target('A', { ...rawQuery, index_pattern: 11 }, 8, 'opensearch')]);
+  loadPatterns.mockRejectedValueOnce(new Error('unavailable'));
+  const resolved = await resolveDashboardIndexPatternsWithMeta(request);
+  expect(loadPatterns).toHaveBeenCalledTimes(1);
+  expect(resolved.request).toBe(request);
+  expect(resolved.dateFieldsByRef).toEqual({});
+});
+it('skips numeric pattern metadata for blank formats and time series', async () => {
+  const request = build([target('A', { ...rawQuery, index_pattern: 11, date_format: '  ' }), target('B', { ...rawQuery, index_pattern: 11, values: [{ func: 'count' }] })]);
+  expect((await resolveDashboardIndexPatternsWithMeta(request)).request).toBe(request);
+  expect(loadPatterns).not.toHaveBeenCalled();
 });
