@@ -1,5 +1,4 @@
 const en_US = {
-  invalidMetricSource: 'Cannot resolve the data source. Check the link and your access permissions.',
   title: 'Explorer',
   log_title: 'Logs explorer',
   add_btn: 'Add a query panel',

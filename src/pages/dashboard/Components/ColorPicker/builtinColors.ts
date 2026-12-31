@@ -91,23 +91,15 @@ export function resolveColor(value: string, darkMode: boolean) {
 type ColorEntry = { color: string };
 type ValueMappingColorEntry = Pick<IValueMapping, 'result'>;
 
-function resolveThresholdColors(thresholds: { steps?: unknown } | undefined, darkMode: boolean) {
-  if (!thresholds || typeof thresholds !== 'object' || thresholds.steps == null) return;
-  // Some saved panels wrap the steps array in another thresholds object.
-  // Repair the cloned config itself so the renderer also receives an array.
-  const raw = thresholds.steps;
-  const steps = !Array.isArray(raw) && typeof raw === 'object' && 'steps' in raw ? raw.steps : raw;
-  const normalized: ColorEntry[] = Array.isArray(steps) ? steps.filter((step) => step && typeof step === 'object' && !Array.isArray(step)) : [];
-  thresholds.steps = normalized;
-  normalized.forEach((step) => {
+function resolveThresholdColors(steps: ColorEntry[] | undefined, darkMode: boolean) {
+  steps?.forEach((step) => {
     step.color = resolveColor(step.color, darkMode);
   });
 }
 
 function resolveValueMappingColors(mappings: ValueMappingColorEntry[] | undefined, darkMode: boolean) {
-  if (!Array.isArray(mappings)) return;
-  mappings.forEach((mapping) => {
-    if (mapping?.result && typeof mapping.result === 'object') {
+  mappings?.forEach((mapping) => {
+    if (mapping.result) {
       mapping.result.color = resolveColor(mapping.result.color, darkMode);
     }
   });
@@ -117,11 +109,10 @@ function resolveValueMappingColors(mappings: ValueMappingColorEntry[] | undefine
 export function resolvePanelColors<T extends IPanel>(values: T, darkMode: boolean): T {
   const resolvedValues = _.cloneDeep(values);
 
-  resolveThresholdColors(resolvedValues.options?.thresholds, darkMode);
-  resolveThresholdColors(resolvedValues.options?.xThresholds, darkMode);
+  resolveThresholdColors(resolvedValues.options?.thresholds?.steps, darkMode);
+  resolveThresholdColors(resolvedValues.options?.xThresholds?.steps, darkMode);
   resolveValueMappingColors(resolvedValues.options?.valueMappings, darkMode);
 
-  if (resolvedValues.overrides != null && !Array.isArray(resolvedValues.overrides)) resolvedValues.overrides = [];
   resolvedValues.overrides?.forEach((override) => {
     if (!override || typeof override !== 'object') {
       return;
@@ -137,12 +128,10 @@ export function resolvePanelColors<T extends IPanel>(values: T, darkMode: boolea
 
     const properties = rawProperties as {
       thresholds?: { steps?: ColorEntry[] };
-      xThresholds?: { steps?: ColorEntry[] };
       valueMappings?: ValueMappingColorEntry[];
     };
 
-    resolveThresholdColors(properties.thresholds, darkMode);
-    resolveThresholdColors(properties.xThresholds, darkMode);
+    resolveThresholdColors(properties.thresholds?.steps, darkMode);
     resolveValueMappingColors(properties.valueMappings, darkMode);
   });
 
