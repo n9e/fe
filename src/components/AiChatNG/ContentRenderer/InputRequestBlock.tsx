@@ -33,7 +33,15 @@ export default function InputRequestBlock({
       {!!request?.options?.length && (
         <div className='mt-2 flex flex-wrap gap-1.5'>
           {request.options.map((option) => (
-            <Button key={option.id || option.label} size='small' disabled={answered} onClick={() => onAnswer(option.label)}>
+            <Button
+              key={option.id || option.label}
+              size='small'
+              type={answered ? 'default' : 'primary'}
+              ghost={!answered}
+              className={answered ? undefined : 'border-primary text-primary'}
+              disabled={answered}
+              onClick={() => onAnswer(option.label)}
+            >
               {option.label}
             </Button>
           ))}

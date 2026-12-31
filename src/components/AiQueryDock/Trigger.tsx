@@ -11,14 +11,17 @@ interface AiQueryDockTriggerProps {
 
 /** The FlashAI mark inside a query box that opens and closes its dock. Kept to the
  *  box's own content height so it never makes the box taller than its neighbours. */
-export function AiQueryDockTrigger({ open, onClick }: AiQueryDockTriggerProps) {
+export const AiQueryDockTrigger = React.forwardRef<HTMLButtonElement, AiQueryDockTriggerProps>(function AiQueryDockTrigger({ open, onClick }, ref) {
   const { t } = useTranslation(NAME_SPACE);
+  const label = t(open ? 'dock.close' : 'dock.open');
+  // No tip while open: it would pop up over the toolbar right after the click that opened the dock.
   return (
-    <Tooltip title={t('dock.open')}>
+    <Tooltip title={open ? '' : label}>
       <button
+        ref={ref}
         type='button'
-        aria-label={t('dock.open')}
-        aria-pressed={open}
+        aria-label={label}
+        aria-expanded={open}
         className={`inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
           open ? 'bg-fc-200/80' : 'bg-transparent hover:bg-fc-200/80'
         }`}
@@ -28,4 +31,4 @@ export function AiQueryDockTrigger({ open, onClick }: AiQueryDockTriggerProps) {
       </button>
     </Tooltip>
   );
-}
+});

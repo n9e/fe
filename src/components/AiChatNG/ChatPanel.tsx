@@ -1,30 +1,35 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import _ from 'lodash';
 import { Button, Input, Spin, Tooltip } from 'antd';
 import type { TextAreaRef } from 'antd/lib/input/TextArea';
 import { LoadingOutlined, PauseCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { CornerDownLeft, SendHorizontal, Square } from 'lucide-react';
+import type { ActionResponse } from '@flashcatcloud/ai-kit/actions';
 
 import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
 import IconFont from '@/components/IconFont';
 
 import { cancelMessage, createChat, getMessageDetail, getMessageHistory, sendMessage } from './services';
-import { NAME_SPACE } from './constants';
+import { NAME_SPACE, PAGE_RUNTIME } from './constants';
 import { EmptyConversation, MessageItem } from './MessageBlocks';
 import {
-  AiChatPageActionOutcomes,
+  AiChatPageActionStates,
   EAiChatContentType,
   IAiChatAction,
   IAiChatHistoryItem,
   IAiChatMessage,
   IAiChatMessageLocator,
+  IAiChatMessageQuery,
   IAiChatPageActionRequest,
+  IAiChatPageObserveRequest,
+  IAiChatPageResult,
   IAiChatProps,
   IAiChatStreamSegment,
   IAiChatTurnScope,
 } from './types';
 import { uiActionRuntime } from './uiActionRuntime';
-import { applyStreamChunk, buildStreamingMessage, cn, findStreamResponse, upsertMessage, useAutoScroll } from './utils';
+import { applyStreamChunk, buildStreamingMessage, cn, findStreamResponse, upsertMessage, useAutoScroll, reportedPageActions } from './utils';
 import { useAiChatStream } from './useStream';
 import { useAiChatContext } from './context';
 import { normalizeError } from '@/utils/appError';
@@ -33,6 +38,8 @@ import { reportPageError } from '@/utils/pageError';
 import './query-dock.less';
 
 const POLLING_INTERVAL = 3000;
+// About half a minute of failing reads in a row.
+const MAX_POLLING_FAILURES = 10;
 const STREAM_RENDER_INTERVAL = 50;
 
 export default function ChatPanel(props: IAiChatProps) {
@@ -65,6 +72,7 @@ function ChatPanelContent(props: IAiChatProps) {
     prepareTurn,
     onConversationInteract,
     onBusyChange,
+    attachPageActions = false,
     active = true,
   } = props;
   const slim = variant === 'slim';
@@ -78,6 +86,19 @@ function ChatPanelContent(props: IAiChatProps) {
   const currentPageFrom = () => {
     const source = queryPageFromRef.current;
     return typeof source === 'function' ? source() : source;
+  };
+  const attachPageActionsRef = useRef(attachPageActions);
+  attachPageActionsRef.current = attachPageActions;
+  // What every request of a turn says about the page: the protocol version when
+  // the page has actions, so the model is given page tools at all, and the
+  // actions themselves when this entry was opened to operate the page.
+  // `continuation` is false only for the user's own message: that is the turn
+  // boundary that expires confirm approvals, while the page results sent back
+  // inside the turn keep them.
+  const pageQuery = (continuation: boolean): Pick<IAiChatMessageQuery, 'page_runtime' | 'page_actions'> => {
+    const actions = uiActionRuntime.manifest({ continuation });
+    if (!actions.length) return {};
+    return { page_runtime: PAGE_RUNTIME, page_actions: attachPageActionsRef.current ? actions : undefined };
   };
   const [activeChat, setActiveChat] = useState<IAiChatHistoryItem>();
   const [messages, setMessages] = useState<IAiChatMessage[]>([]);
@@ -96,7 +117,13 @@ function ChatPanelContent(props: IAiChatProps) {
     }
   }, [slim, active]);
   const turnGenerationRef = useRef(0);
-  const pendingTurnRef = useRef<{ scope?: IAiChatTurnScope; locator?: IAiChatMessageLocator; content: string }>();
+  const pendingTurnRef = useRef<{
+    endScope: (how: 'cancel' | 'finish') => void;
+    scope?: IAiChatTurnScope;
+    locator?: IAiChatMessageLocator;
+    content: string;
+    actionOutcome?: ActionResponse;
+  }>();
   const finishingTurnsRef = useRef(new Set<string>());
   const [inputValue, setInputValue] = useState('');
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -107,6 +134,9 @@ function ChatPanelContent(props: IAiChatProps) {
   const [pendingContent, setPendingContent] = useState<string>();
   // Which suggestion the arrow keys have moved to; Tab fills it, Enter sends it.
   const [highlight, setHighlight] = useState(0);
+  // Several docks can be mounted on one page.
+  const [promptListId] = useState(() => _.uniqueId('ai-query-dock-prompts-'));
+  const [composerFocused, setComposerFocused] = useState(false);
   useEffect(() => {
     onBusyChange?.(submitting);
     if (!submitting) setDraftHint(false);
@@ -122,7 +152,7 @@ function ChatPanelContent(props: IAiChatProps) {
   const activeChatRef = useRef<IAiChatHistoryItem>();
   const visibleChatIdRef = useRef<string | undefined>(chatId);
   const messageLoadRequestRef = useRef(0);
-  const [pageActionOutcomes, setPageActionOutcomes] = useState<AiChatPageActionOutcomes>({});
+  const [pageActionStates, setPageActionStates] = useState<AiChatPageActionStates>({});
   // Turns this panel sent in this session. Only these may run a page action:
   // a message loaded from history was written for a page that may no longer
   // be on screen, and a reload must not replay a write.
@@ -131,23 +161,36 @@ function ChatPanelContent(props: IAiChatProps) {
   // The chat this panel created itself. A parent that hands it back as
   // `chatId` is confirming, not switching: nothing to stop, nothing to load.
   const ownChatIdRef = useRef<string>();
+  const stopRef = useRef<() => void>(() => undefined);
+  const abandonTurnRef = useRef<(locator: IAiChatMessageLocator, error: Error) => void>(() => undefined);
   const onTurnRef = useRef(onTurn);
   onTurnRef.current = onTurn;
 
-  const runPageAction = useCallback(async (message: IAiChatMessage) => {
+  // Answers the page request a live turn ended on: runs the action, or reports
+  // what the page can do right now.
+  const runPageRequest = useCallback(async (message: IAiChatMessage): Promise<IAiChatPageResult | undefined> => {
     if (!liveTurnsRef.current.has(`${message.chat_id}:${message.seq_id}`)) return;
     const last = message.response?.[message.response.length - 1];
+    if (last?.content_type === EAiChatContentType.PageObserve) {
+      const request = last.param as IAiChatPageObserveRequest | undefined;
+      if (!request?.call_id || executedCallsRef.current.has(request.call_id)) return;
+      executedCallsRef.current.add(request.call_id);
+      if (!activeRef.current) return;
+      return { call_id: request.call_id, content: { page: uiActionRuntime.pageContext(), actions: uiActionRuntime.manifest({ continuation: true }) } };
+    }
     if (last?.content_type !== EAiChatContentType.PageAction) return;
     const request = last.param as IAiChatPageActionRequest | undefined;
     if (!request?.call_id || !request.name || executedCallsRef.current.has(request.call_id)) return;
     executedCallsRef.current.add(request.call_id);
     if (!activeRef.current) return;
+    setPageActionStates((previous) => ({ ...previous, [request.call_id]: 'running' }));
     const outcome = pendingTurnRef.current?.scope
       ? await pendingTurnRef.current.scope.executePageAction(request)
       : await uiActionRuntime.execute({ callId: request.call_id, name: request.name, args: request.args ?? {} });
-    setPageActionOutcomes((previous) => ({ ...previous, [request.call_id]: outcome }));
-    return outcome;
+    setPageActionStates((previous) => ({ ...previous, [request.call_id]: outcome }));
+    return { call_id: request.call_id, content: outcome };
   }, []);
+  const continueTurnRef = useRef<(previous: IAiChatMessage, result: IAiChatPageResult) => Promise<void>>();
 
   // 在会话切换提交后、异步回调执行前同步更新 ref，避免旧会话回包写回当前界面。
   useLayoutEffect(() => {
@@ -271,18 +314,34 @@ function ChatPanelContent(props: IAiChatProps) {
           locator: undefined,
           segments: [],
         };
-        const actionOutcome = detail.err_code ? undefined : await runPageAction(detail);
+        const pageResult = detail.err_code ? undefined : await runPageRequest(detail);
         if (!isCurrentTurn()) return false;
+        const pending = pendingTurnRef.current;
+        const outcome = pageResult && 'status' in pageResult.content ? pageResult.content : undefined;
+        if (pending && outcome) pending.actionOutcome = outcome;
+        // The result goes back to the model, which carries the same turn on. A
+        // declined action is the user's decision — they stopped it, refused it,
+        // or changed the panel under it — and the turn ends there instead.
+        if (pageResult && outcome?.status !== 'declined') {
+          // The host learns of the step now, not when the model has finished writing about it.
+          onTurnRef.current?.({ phase: 'running', message: detail, actionOutcome: outcome });
+          void continueTurnRef.current?.(detail, pageResult);
+          return false;
+        }
         setSubmitting(false);
         setPendingContent(undefined);
-        pendingTurnRef.current?.scope?.finish?.();
-        pendingTurnRef.current = undefined;
-        onTurnRef.current?.({ phase: 'done', message: detail, actionOutcome, reason: detail.err_code === -2 ? 'stopped' : detail.err_code ? 'error' : undefined });
+        pending?.endScope('finish');
+        onTurnRef.current?.({
+          phase: 'done',
+          message: detail,
+          actionOutcome: pending?.actionOutcome,
+          reason: detail.err_code === -2 ? 'stopped' : detail.err_code ? 'error' : undefined,
+        });
       }
 
       return !detail.is_finish;
     },
-    [cleanupPolling, isCurrentChat, mergeMessage, runPageAction],
+    [cleanupPolling, isCurrentChat, mergeMessage, runPageRequest],
   );
 
   const { start: startStream, stop: stopStream } = useAiChatStream({
@@ -340,12 +399,21 @@ function ChatPanelContent(props: IAiChatProps) {
     (locator: IAiChatMessageLocator) => {
       if (!isCurrentChat(locator.chat_id)) return;
       cleanupPolling();
+      let failures = 0;
       pollingTimerRef.current = window.setInterval(() => {
         if (!isCurrentChat(locator.chat_id)) {
           cleanupPolling();
           return;
         }
-        syncMessageDetail(locator).catch((error) => handleError(error instanceof Error ? error : new Error('poll message failed')));
+        syncMessageDetail(locator)
+          .then(() => {
+            failures = 0;
+          })
+          .catch((error) => {
+            // A dropped connection or a restarting server comes back by itself; past that the turn is lost.
+            failures += 1;
+            if (failures === MAX_POLLING_FAILURES) abandonTurnRef.current(locator, error instanceof Error ? error : new Error('poll message failed'));
+          });
       }, POLLING_INTERVAL);
     },
     [cleanupPolling, handleError, isCurrentChat, syncMessageDetail],
@@ -353,6 +421,22 @@ function ChatPanelContent(props: IAiChatProps) {
   useEffect(() => {
     startPollingRef.current = startPolling;
   }, [startPolling]);
+
+  // Follows a message the server has accepted. Failing to read it once does not
+  // undo it, so polling takes over from there and reports what keeps failing.
+  const followMessage = useCallback(
+    async (locator: IAiChatMessageLocator) => {
+      let running = true;
+      try {
+        running = await syncMessageDetail(locator, { startStream: true });
+      } catch (error) {
+        // Read, but its ending could not be handled: there is nothing left to poll for.
+        if (finishingTurnsRef.current.has(`${locator.chat_id}:${locator.seq_id}`)) throw error;
+      }
+      if (running) startPolling(locator);
+    },
+    [startPolling, syncMessageDetail],
+  );
 
   const loadMessages = useCallback(
     async (targetChatId: string) => {
@@ -525,15 +609,19 @@ function ChatPanelContent(props: IAiChatProps) {
       if (!content) return;
 
       const generation = ++turnGenerationRef.current;
-      const pending = { scope: prepareTurn?.(), content, locator: undefined as IAiChatMessageLocator | undefined };
+      // Hoisted, so the host can be handed it while the turn is being set up.
+      function stopThisTurn() {
+        if (pendingTurnRef.current === pending) stopRef.current();
+      }
+      const pending = { endScope, scope: prepareTurn?.(stopThisTurn), content, locator: undefined as IAiChatMessageLocator | undefined };
       pendingTurnRef.current = pending;
       // Ends this turn's scope at most once: paths that bump the generation
       // (reset, stop, unmount) have already cancelled it and cleared the ref.
-      const endScope = (how: 'cancel' | 'finish') => {
+      function endScope(how: 'cancel' | 'finish') {
         if (pendingTurnRef.current !== pending) return;
         pendingTurnRef.current = undefined;
         pending.scope?.[how]?.();
-      };
+      }
       const pageFrom = currentPageFrom();
       setSubmitting(true);
       setPendingContent(content);
@@ -570,15 +658,7 @@ function ChatPanelContent(props: IAiChatProps) {
           page_from: pageFrom || chat.page_from,
         };
 
-        // What the page can do right now. Read at send time: registrations
-        // come and go with the page, and this is also what closes a confirm
-        // scope of 'turn' in the runtime.
-        const pageActions = uiActionRuntime.manifest();
-        const result = await sendMessage({
-          chat_id: chat.chat_id,
-          query,
-          page_actions: pageActions.length ? pageActions : undefined,
-        });
+        const result = await sendMessage({ chat_id: chat.chat_id, query: { ...query, ...pageQuery(false) } });
         // Acceptance survives closing the dock before the response arrives.
         acceptedChatIdsRef.current.add(chat.chat_id);
         if (generation !== turnGenerationRef.current || !activeRef.current) {
@@ -616,9 +696,7 @@ function ChatPanelContent(props: IAiChatProps) {
           seq_id: result.seq_id,
         };
 
-        if (await syncMessageDetail(locator, { startStream: true })) {
-          startPolling(locator);
-        }
+        await followMessage(locator);
       } catch (error) {
         if (generation !== turnGenerationRef.current || !activeRef.current) {
           endScope('cancel');
@@ -645,12 +723,57 @@ function ChatPanelContent(props: IAiChatProps) {
       prepareTurn,
       scrollToBottom,
       shareReadonly,
-      startPolling,
+      followMessage,
       submitting,
-      syncMessageDetail,
       t,
     ],
   );
+
+  // Sends the page's result back as the answer to the call the model made,
+  // then follows the turn on. It carries no user text, so it shows no bubble.
+  const continueTurn = useCallback(
+    async (previous: IAiChatMessage, pageResult: IAiChatPageResult) => {
+      const pending = pendingTurnRef.current;
+      const generation = turnGenerationRef.current;
+      const isCurrent = () => generation === turnGenerationRef.current && activeRef.current && pendingTurnRef.current === pending;
+      if (!pending || !isCurrent()) return;
+      // The result answers a call this protocol made, so it carries the version
+      // even when the page has since lost its actions (an action that navigated away).
+      const query: IAiChatMessageQuery = {
+        content: '',
+        page_from: currentPageFrom() || previous.query.page_from,
+        ...pageQuery(true),
+        page_runtime: PAGE_RUNTIME,
+        page_result: pageResult,
+      };
+      try {
+        const result = await sendMessage({ chat_id: previous.chat_id, query });
+        const locator = { chat_id: result.chat_id, seq_id: result.seq_id };
+        if (!isCurrent()) {
+          void cancelMessage(locator).catch(handleError);
+          return;
+        }
+        pending.locator = locator;
+        liveTurnsRef.current.add(`${locator.chat_id}:${locator.seq_id}`);
+        const message: IAiChatMessage = { ...locator, query, response: [], cur_step: t('message.generating'), is_finish: false, recommend_action: [], err_code: 0 };
+        mergeMessage(message);
+        onTurnRef.current?.({ phase: 'running', message });
+        await followMessage(locator);
+      } catch (error) {
+        if (!isCurrent()) return;
+        pending.endScope('finish');
+        setSubmitting(false);
+        const failure = error instanceof Error ? error : new Error('send page result failed');
+        // Marked on the step itself, so the way to try again sits under it.
+        const lost = { ...previous, err_code: -1, err_msg: error instanceof Error ? error.message : undefined };
+        mergeMessage(lost);
+        onTurnRef.current?.({ phase: 'done', message: lost, actionOutcome: pending.actionOutcome, reason: 'error' });
+        handleError(failure);
+      }
+    },
+    [followMessage, handleError, mergeMessage, t],
+  );
+  continueTurnRef.current = continueTurn;
 
   useEffect(() => {
     if (initialMessage && !initialMessageSentRef.current) {
@@ -714,13 +837,42 @@ function ChatPanelContent(props: IAiChatProps) {
     if (locator) void cancelMessage(locator).catch((error) => handleError(error instanceof Error ? error : new Error('cancel message failed')));
   }, [cancelScheduledStreamRender, cleanupPolling, handleError, mergeMessage, stopStream]);
 
-  const stopRef = useRef(handleStop);
   stopRef.current = handleStop;
+  // The reply cannot be read any more: end the turn so the user can ask again.
+  abandonTurnRef.current = (locator, error) => {
+    const pending = pendingTurnRef.current;
+    const message = messagesRef.current.find((item) => item.chat_id === locator.chat_id && item.seq_id === locator.seq_id);
+    // It may still be generating, which would refuse the retry offered below.
+    void cancelMessage(locator).catch(() => undefined);
+    pending?.endScope('finish');
+    // As with stop: a read that comes back after this belongs to nobody.
+    turnGenerationRef.current += 1;
+    pendingTurnRef.current = undefined;
+    liveTurnsRef.current.clear();
+    cancelScheduledStreamRender();
+    cleanupPolling();
+    stopStream();
+    setSubmitting(false);
+    setStreamingLocator(undefined);
+    streamBufferRef.current = { locator: undefined, segments: [] };
+    if (message) {
+      const lost = { ...message, is_finish: true, err_code: -1, err_msg: error.message };
+      mergeMessage(lost);
+      onTurnRef.current?.({ phase: 'done', message: lost, actionOutcome: pending?.actionOutcome, reason: 'error' });
+    }
+    handleError(error);
+  };
   useEffect(() => {
     if (!active) stopRef.current();
   }, [active]);
 
   const messageItems = useMemo(() => {
+    const states = { ...reportedPageActions(messages), ...pageActionStates };
+    const last = messages[messages.length - 1];
+    // A turn can span several messages; the question is in the one the user sent.
+    const asked = _.findLast(messages, (item) => !!item.query.content?.trim())?.query;
+    const question = asked?.content.replace(/<@[^>]+>/g, '').trim();
+    const retry = question && !submitting && !shareReadonly && last?.is_finish ? () => void sendUserMessage(asked?.action, question) : undefined;
     return messages.map((messageItem) => (
       <MessageItem
         variant={variant}
@@ -730,10 +882,12 @@ function ChatPanelContent(props: IAiChatProps) {
         onActionClick={sendUserMessage}
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
-        pageActionOutcomes={pageActionOutcomes}
+        pageActionStates={states}
+        isLatest={messageItem === last}
+        onRetry={messageItem === last ? retry : undefined}
       />
     ));
-  }, [maybeScrollToBottom, messages, pageActionOutcomes, sendUserMessage, streamingLocator?.chat_id, streamingLocator?.seq_id]);
+  }, [maybeScrollToBottom, messages, pageActionStates, sendUserMessage, shareReadonly, streamingLocator?.chat_id, streamingLocator?.seq_id, submitting]);
 
   const welcomeContent = typeof welcomeSlot === 'function' ? welcomeSlot((prompt) => sendUserMessage(undefined, prompt)) : welcomeSlot;
 
@@ -751,8 +905,8 @@ function ChatPanelContent(props: IAiChatProps) {
       <Button
         type='text'
         size='small'
-        className={cn('flex h-6 w-6 items-center justify-center p-0', submitting ? 'text-main' : 'text-primary')}
-        disabled={shareReadonly}
+        className={cn('flex h-6 w-6 items-center justify-center p-0', submitting ? 'text-main' : inputValue.trim() && 'text-primary')}
+        disabled={shareReadonly || (!submitting && !inputValue.trim())}
         aria-label={submitting ? t('input.stop') : t('input.send')}
         icon={submitting ? <Square size={14} strokeWidth={1.75} fill='currentColor' /> : <SendHorizontal size={14} strokeWidth={1.75} />}
         onClick={onSendClick}
@@ -780,16 +934,17 @@ function ChatPanelContent(props: IAiChatProps) {
         onActionClick={sendUserMessage}
         onOKForFormSelectContent={sendUserMessage}
         maybeScrollToBottom={maybeScrollToBottom}
-        pageActionOutcomes={pageActionOutcomes}
+        pageActionStates={pageActionStates}
       />
     ) : null;
   const hasConversation = messagesLoading || messageItems.length > 0 || !!welcomeContent || !!pendingItem;
   const listHidden = slim && (collapsed || !hasConversation);
   // Empty slim: the suggestions float under the bar the way the conversation
-  // will, one per row. They go away as soon as the user types or sends —
+  // will, one per row. They go away when the user turns to the page behind
+  // them, and as soon as the user types or sends —
   // otherwise a cancelled first turn flashes them back under a "stopped"
   // status and looks like the send did nothing useful.
-  const suggestionsOpen = slim && !collapsed && !hasConversation && !submitting && prompts.length > 0 && !inputValue.trim();
+  const suggestionsOpen = slim && composerFocused && !collapsed && !hasConversation && !submitting && prompts.length > 0 && !inputValue.trim();
   const highlighted = prompts[Math.min(highlight, prompts.length - 1)];
   // The host's suggested next message, offered while the composer is empty and
   // idle: the placeholder carries it in primary and a Tab key beside it fills it
@@ -800,12 +955,18 @@ function ChatPanelContent(props: IAiChatProps) {
     void sendUserMessage(undefined, value);
   };
   const suggestionSheet = suggestionsOpen ? (
-    <div role='listbox' aria-label={t('dock.try')} className='ai-query-dock-sheet absolute left-0 right-0 top-full z-20 overflow-hidden rounded-b-lg rounded-t-none border'>
+    <div
+      id={promptListId}
+      role='listbox'
+      aria-label={t('dock.try')}
+      className='ai-query-dock-sheet absolute left-0 right-0 top-full z-20 overflow-hidden rounded-b-lg rounded-t-none border'
+    >
       <div className='px-3 pb-1 pt-2 text-xs text-primary'>{t('dock.try')}</div>
       <div className='pb-1'>
         {prompts.map((prompt, index) => (
           <button
             key={prompt.value}
+            id={`${promptListId}-${index}`}
             type='button'
             role='option'
             aria-selected={index === highlight}
@@ -838,50 +999,53 @@ function ChatPanelContent(props: IAiChatProps) {
     </div>
   ) : null;
 
+  const conversation = (
+    <div
+      ref={chatBodyRef}
+      onPointerDown={onConversationInteract}
+      onWheel={onConversationInteract}
+      onFocusCapture={onConversationInteract}
+      className={cn(
+        'min-h-0 w-full best-looking-scroll',
+        slim
+          ? cn(
+              'ai-query-dock-sheet ai-query-dock-conversation absolute left-0 right-0 top-full z-20 max-h-[52vh] overflow-y-auto overscroll-contain rounded-b-lg rounded-t-none border p-3',
+              draftHint && !listHidden && 'ai-query-dock-conversation-with-draft-hint',
+            )
+          : 'h-full flex-1',
+        listHidden && 'hidden',
+      )}
+    >
+      <div ref={chatContentRef} className={cn('flex w-full flex-col', slim ? 'max-w-[880px]' : 'mx-auto min-h-full max-w-[900px]')}>
+        {messagesLoading ? (
+          <div className='flex flex-1 items-center justify-center'>
+            <Spin indicator={<LoadingOutlined />} />
+          </div>
+        ) : (
+          <div className={cn('flex-1 flex flex-col', slim ? 'gap-3' : 'gap-8')}>
+            {pendingItem ||
+              (messageItems.length
+                ? messageItems
+                : welcomeContent
+                ? welcomeContent
+                : !slim && (
+                    <EmptyConversation
+                      prompts={promptList?.map((prompt) => (typeof prompt === 'string' ? prompt : prompt.value))}
+                      onPromptClick={(prompt) => {
+                        setInputValue(prompt);
+                      }}
+                    />
+                  ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className={cn('flex w-full min-h-0', slim ? 'relative' : 'h-full')} {...(slim ? { 'data-ai-surface': 'query-dock' } : {})}>
       <div className='flex w-full min-w-0 flex-1 flex-col'>
-        <div
-          ref={chatBodyRef}
-          onPointerDown={onConversationInteract}
-          onWheel={onConversationInteract}
-          onFocusCapture={onConversationInteract}
-          className={cn(
-            'min-h-0 w-full best-looking-scroll',
-            slim
-              ? cn(
-                  'ai-query-dock-sheet ai-query-dock-conversation absolute left-0 right-0 top-full z-20 max-h-[52vh] overflow-y-auto overscroll-contain rounded-b-lg rounded-t-none border p-3',
-                  draftHint && !listHidden && 'ai-query-dock-conversation-with-draft-hint',
-                )
-              : 'h-full flex-1',
-            listHidden && 'hidden',
-          )}
-        >
-          <div ref={chatContentRef} className={cn('flex w-full flex-col', slim ? 'max-w-[880px]' : 'mx-auto min-h-full max-w-[900px]')}>
-            {messagesLoading ? (
-              <div className='flex flex-1 items-center justify-center'>
-                <Spin indicator={<LoadingOutlined />} />
-              </div>
-            ) : (
-              <div className={cn('flex-1 flex flex-col', slim ? 'gap-3' : 'gap-8')}>
-                {pendingItem ||
-                  (messageItems.length
-                    ? messageItems
-                    : welcomeContent
-                    ? welcomeContent
-                    : !slim && (
-                        <EmptyConversation
-                          prompts={promptList?.map((prompt) => (typeof prompt === 'string' ? prompt : prompt.value))}
-                          onPromptClick={(prompt) => {
-                            setInputValue(prompt);
-                          }}
-                        />
-                      ))}
-              </div>
-            )}
-          </div>
-        </div>
-
+        {!slim && conversation}
         <div
           className={cn(
             slim
@@ -897,6 +1061,10 @@ function ChatPanelContent(props: IAiChatProps) {
           {slim && inputPrefix}
           <div className={slim ? 'ai-query-dock-composer' : 'contents'}>
             <Input.TextArea
+              aria-label={slim ? t('dock.open') : undefined}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              {...(suggestionsOpen && { 'aria-autocomplete': 'list' as const, 'aria-controls': promptListId, 'aria-activedescendant': `${promptListId}-${highlight}` })}
               ref={composerRef}
               autoSize={slim ? { minRows: 1, maxRows: 4 } : { minRows: 3, maxRows: 8 }}
               bordered={false}
@@ -955,10 +1123,11 @@ function ChatPanelContent(props: IAiChatProps) {
                 {offered && (
                   <button
                     type='button'
+                    aria-label={`${t('dock.key_fill')}: ${offered}`}
                     className='ai-query-dock-suggestion-key inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent px-0.5 text-xs text-main hover:text-title'
-                    // mousedown, not click: the composer keeps focus, as in the suggestion list.
-                    onMouseDown={(event) => {
-                      event.preventDefault();
+                    // Pressing it must not take the focus off the composer.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
                       setInputValue(offered);
                       composerRef.current?.focus();
                     }}
@@ -979,10 +1148,12 @@ function ChatPanelContent(props: IAiChatProps) {
           </div>
         </div>
         {slim && draftHint && (
-          <div className={cn('ai-query-dock-draft-hint text-hint opacity-70', !listHidden && 'ai-query-dock-draft-hint-bridge')} role='status'>
+          <div className={cn('ai-query-dock-draft-hint text-hint', !listHidden && 'ai-query-dock-draft-hint-bridge')} role='status'>
             {t('dock.wait_to_send')}
           </div>
         )}
+        {/* Under the bar on screen, so after it for the keyboard too. */}
+        {slim && conversation}
         {suggestionSheet}
       </div>
     </div>

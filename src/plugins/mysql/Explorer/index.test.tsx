@@ -109,7 +109,7 @@ describe('ai dock', () => {
     render(<Host />);
     act(() => control().fill('select 1', { start: 'now-6h', end: 'now' }));
     expect(screen.getByLabelText('sql')).toHaveValue('select 1');
-    expect(control().snapshot()).toEqual({ query: 'select 1', range: { start: 'now-6h', end: 'now' } });
+    expect(control().snapshot()).toEqual({ query: 'select 1', range: { start: 'now-6h', end: 'now' }, view: 'table', draft: true });
     let result!: Promise<{ empty: boolean; count?: number }>;
     act(() => {
       result = control().run();
@@ -173,6 +173,23 @@ describe('ai dock', () => {
     act(() => control().fill('select 2'));
     act(() => control().restore(previous));
     expect(screen.getByLabelText('sql')).toHaveValue('select 1');
+  });
+
+  it('returns to the graph on undo after two statements ran in the table', async () => {
+    render(<Host />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Graph' }));
+    const before = control().snapshot();
+    for (const statement of ['select 1', 'select 2']) {
+      act(() => control().fill(statement));
+      let result!: Promise<unknown>;
+      act(() => {
+        result = control().run();
+      });
+      await act(async () => void (await result));
+    }
+    expect(screen.getByTestId('table')).toBeInTheDocument();
+    act(() => control().restore(before));
+    expect(screen.getByTestId('graph')).toBeInTheDocument();
   });
 
   it('sends the data source, the statement and the window with each message', () => {

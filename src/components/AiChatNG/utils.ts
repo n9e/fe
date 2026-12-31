@@ -2,7 +2,7 @@ import { clsx, type ClassValue } from 'clsx';
 import moment from 'moment';
 import { twMerge } from 'tailwind-merge';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EAiChatContentType, IAiChatMessage, IAiChatMessageResponse, IAiChatStreamChunk, IAiChatStreamSegment } from './types';
+import { AiChatPageActionStates, EAiChatContentType, IAiChatMessage, IAiChatMessageResponse, IAiChatStreamChunk, IAiChatStreamSegment } from './types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -269,4 +269,32 @@ export function parseStreamEntry(entry: string): { finished: boolean; chunk?: IA
   const raw = JSON.parse(payload) as IAiChatStreamChunk | null;
   if (raw == null || typeof raw !== 'object') return { finished: false };
   return { finished: false, chunk: normalizeStreamChunk(raw) };
+}
+
+/**
+ * What a running message is doing, in one phrase with no trailing dots.
+ *
+ * A message that only carries a page result opens with the model reading that
+ * result; saying "understanding" again would look like the turn started over.
+ */
+export function runningStep(message: IAiChatMessage, t: (key: string) => string): string {
+  const idle = t(message.query.page_result ? 'dock.reviewing' : 'dock.understanding');
+  const started = message.response?.some((item) => item.content_type === EAiChatContentType.ToolGroup || !!item.content?.trim());
+  if (message.query.page_result && !started) return idle;
+  // Until the server names a step, the message carries this client's own placeholder.
+  const step = message.cur_step === t('message.generating') ? '' : message.cur_step?.replace(/[.…。\s]+$/, '');
+  return step || idle;
+}
+
+/**
+ * How the page actions in a conversation went, read back from the messages
+ * that reported them. This is all a reloaded or shared conversation has.
+ */
+export function reportedPageActions(messages: IAiChatMessage[]): AiChatPageActionStates {
+  const states: AiChatPageActionStates = {};
+  messages.forEach(({ query }) => {
+    const result = query.page_result;
+    if (result && result.content && 'status' in result.content) states[result.call_id] = result.content;
+  });
+  return states;
 }

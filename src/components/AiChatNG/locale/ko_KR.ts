@@ -52,8 +52,8 @@ const ko_KR = {
   "input": {
     "placeholder": "질문을 입력하세요. Enter로 전송하고 Shift + Enter로 줄을 바꿉니다",
     "share_readonly_placeholder": "읽기 전용 공유 모드입니다",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "보내기",
+    "stop": "중지"
   },
   "query": {
     "title": "쿼리문",
@@ -73,11 +73,11 @@ const ko_KR = {
     "no_llm_content": "<a>LLM 관리</a> 페이지에서 LLM 설정을 추가하세요",
     "stopped": "생성을 중단했습니다",
     "request_failed": "요청이 실패했습니다",
-    "cancelled": "이번 답변이 취소되었습니다.",
     "retry_later": "잠시 후 다시 시도하세요.",
     "empty_response": "답변 내용이 없습니다",
     "thinking": "사고 과정",
-    "unsupported_type": "지원하지 않는 콘텐츠 유형입니다: {{type}}"
+    "unsupported_type": "지원하지 않는 콘텐츠 유형입니다: {{type}}",
+    "retry": "다시 시도"
   },
   "form_select": {
     "title": "계속하기 전에 다음 정보를 입력하세요:",
@@ -125,22 +125,20 @@ const ko_KR = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
-  },
-  "action_frame": {
-    "updating_query": "AI가 현재 쿼리를 업데이트하고 있습니다",
-    "acting": "The assistant is working on this page",
-    "done": "Done",
-    "stop": "Stop"
+    "title": "확인이 필요합니다"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "적용되지 않음"
+    "title": "페이지 작업",
+    "malformed": "이 페이지 작업에 내용이 없어 실행할 수 없습니다",
+    "not_run": "이 페이지에서 실행되지 않음",
+    "done": "실행됨",
+    "failed": "실행 실패",
+    "declined": "적용되지 않음",
+    "running": "실행 중",
+    "done_count": "결과 {{count}}건",
+    "done_empty": "데이터 없음",
+    "time_range": "시간 범위",
+    "failed_reason": "실행 실패: {{message}}"
   },
   "dock": {
     "placeholder_draft": "다음 메시지를 작성하고 완료 후 전송하세요",
@@ -174,34 +172,38 @@ const ko_KR = {
     "prompt_search_service_query": "특정 서비스의 최근 로그를 찾아 주세요",
     "prompt_search_timeout": "timeout이 포함된 로그",
     "prompt_search_timeout_query": "timeout이 포함된 로그를 찾아 주세요",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "AI로 쿼리 작성",
+    "close": "닫기",
+    "expand": "펼치기",
+    "collapse": "접기",
+    "idle": "시작 전",
     "understanding": "쿼리 생성 중",
-    "stopped": "Stopped",
+    "stopped": "중지됨",
     "failed": "쿼리 실패",
     "asked": "추가 정보 필요",
-    "replied": "Replied",
+    "replied": "답변 완료",
     "applying": "쿼리 입력 중",
     "querying": "쿼리 실행 중",
     "success": "쿼리 완료",
     "success_count": "{{count}}개 시리즈",
     "success_rows": "{{count}}행을 찾았습니다",
-    "empty": "쿼리 완료, 데이터 없음",
+    "empty": "데이터 없음",
     "changed": "페이지가 변경되어 적용되지 않음",
     "undone": "이번 변경을 되돌렸습니다",
     "undo": "이번 변경 되돌리기",
     "stopped_unchanged": "중지됨, 변경 사항 없음",
-    "stopped_filled": "중지됨; 입력 완료, 실행 전",
-    "stopped_queried": "대기 중지됨; 쿼리는 전송됨",
+    "stopped_filled": "중지됨, 실행 전",
+    "stopped_queried": "중지됨, 쿼리는 전송됨",
     "turn_failed": "응답 실패",
     "timeout": "쿼리 시간이 초과되었습니다. 다시 시도하세요",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "원하는 쿼리를 설명하세요 (예: 호스트별 CPU 사용률)",
     "placeholder_first_sql": "원하는 쿼리를 설명해 주세요. 예: \"최근 1시간 분당 건수\"",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_follow_up": "계속 조정…",
+    "placeholder_answer": "답변 입력…",
+    "reviewing": "결과 확인 중",
+    "view_reply": "답변 보기",
+    "changed_touched": "페이지를 변경하여 어시스턴트가 중지됨",
+    "reply_failed": "쿼리 완료, 답변 생성 실패"
   },
   "empty": {
     "greeting_prefix": "안녕하세요, 저는"

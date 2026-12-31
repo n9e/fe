@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import _ from 'lodash';
+import queryString from 'query-string';
 
 import { timeRangeUnix } from '@/components/TimeRangePicker';
 import type { IRawTimeRange } from '@/components/TimeRangePicker';
-import { buildPageFrom } from '@/components/AiChatNG/recommend';
+import { buildPageFrom, getCurrentPageUrl } from '@/components/AiChatNG/recommend';
 import { NAME_SPACE } from '@/components/AiChatNG/constants';
 import { useCanAccessFlashAiChat } from '@/components/AiChat/hooks/useFlashAiAccess';
 import AiQueryDock from './index';
@@ -30,6 +32,9 @@ export interface AiQueryDockAdapter {
   placeholder?: string;
 }
 
+/** Address parameters the panel's own state stands in for. */
+const PANEL_PARAMS = ['data_source_id', 'data_source_name', 'prom_ql', 'query', 'start', 'end'];
+
 type DockSnapshot = QueryDockSnapshot & { range?: IRawTimeRange };
 
 export interface AiQueryDockOptions<S extends DockSnapshot> {
@@ -55,6 +60,7 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
   const { t } = useTranslation(NAME_SPACE);
   const canAccess = useCanAccessFlashAiChat();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const latest = useRef({ adapter, options });
   latest.current = { adapter, options };
   const actions = useQueryDockActions({
@@ -78,7 +84,12 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
     const { adapter: current, options: now } = latest.current;
     const snapshot = now.getControl()?.snapshot();
     const range = snapshot?.range?.start && snapshot.range.end ? timeRangeUnix(snapshot.range) : undefined;
+    // A deep link names the panel it opened, not the one on screen now, and the
+    // backend lets the address win: what the panel reports itself leaves the URL.
+    const [path, search] = getCurrentPageUrl().split('?');
+    const query = queryString.stringify(_.omit(queryString.parse(search ?? ''), PANEL_PARAMS));
     return buildPageFrom({
+      url: query ? `${path}?${query}` : path,
       param: {
         datasource_type: current.datasourceType,
         datasource_id: now.datasourceValue,
@@ -100,7 +111,7 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
 
   return {
     open: open && canAccess,
-    trigger: canAccess ? <AiQueryDockTrigger open={open} onClick={toggle} /> : null,
+    trigger: canAccess ? <AiQueryDockTrigger ref={triggerRef} open={open} onClick={toggle} /> : null,
     dock: canAccess ? (
       <AiQueryDock
         open={open}
@@ -116,6 +127,9 @@ export function useAiQueryDock<S extends DockSnapshot>(adapter: AiQueryDockAdapt
         onClose={() => {
           cancel();
           setOpen(false);
+          // Closed from inside: hand the keyboard back to what opened it. Another
+          // panel's dock taking over has already put the focus where it belongs.
+          if (document.activeElement?.closest("[data-ai-surface='query-dock']")) triggerRef.current?.focus();
         }}
       />
     ) : null,

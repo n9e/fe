@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import _ from 'lodash';
 import type { FormInstance } from 'antd/lib/form/Form';
 import type { NamePath } from 'antd/lib/form/interface';
@@ -23,6 +23,10 @@ export interface FormQuerySnapshot extends QueryDockSnapshot {
   range?: IRawTimeRange;
   settings?: Record<string, unknown>;
   extra?: Record<string, unknown>;
+  /** Which result view was showing, for a panel that keeps it off the form. */
+  view?: string;
+  /** The statement was a draft nobody had run; an undo brings it back without running it. */
+  draft?: true;
 }
 
 export interface FormQueryControlOptions {
@@ -40,10 +44,16 @@ export interface FormQueryControlOptions {
    * it out when it would only repeat the guard: the run then stays synchronous.
    */
   validate?: () => Promise<Record<string, unknown>>;
+  /** Changes whenever the panel sends its query, whoever asked for it. */
+  refreshFlag?: string;
+  /** The result view, for a panel that keeps it off the form. */
+  view?: { get: () => string; set: (view: string) => void };
   /** Send the panel's query the way its button does. Synchronous: the fetch must go out in this block. */
   commit: (values: Record<string, unknown>) => void;
-  /** Run again after a restore, no validation. */
-  refresh: () => void;
+  /** Whatever else narrowed the run besides the statement and the window, for the model to read next to the count. */
+  describeRun?: () => Record<string, unknown>;
+  /** After a restore: run the statement again, no validation, or with `false` drop the run on screen because the statement is a draft. */
+  refresh: (run: boolean) => void;
   queryInput: () => Element | null;
   queryButton: () => Element | null;
   /** The user took the panel back; the page drops what the assistant could still undo. */
@@ -68,6 +78,13 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
   const pending = usePendingQuery();
   const controlRef = useRef<QueryDockControl<FormQuerySnapshot> | null>(null);
 
+  // What the results on screen answer: tells a statement that ran from a draft.
+  const sentRef = useRef<string>();
+  const { refreshFlag } = options;
+  useEffect(() => {
+    if (refreshFlag) sentRef.current = latest.current.form.getFieldValue(latest.current.paths().statement) || '';
+  }, [refreshFlag]);
+
   /** The user took the panel back: bumps the revision and drops any run in flight. */
   const invalidate = useCallback(() => {
     revisionRef.current += 1;
@@ -90,14 +107,17 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
     controlRef.current = {
       snapshot: () => {
         const paths = latest.current.paths();
+        const query = read(paths.statement) || '';
         // A panel that declares no settings or extras gets a snapshot without
         // those keys, the shape it had before this factory.
         return _.omitBy(
           {
-            query: read(paths.statement) || '',
+            query,
             range: _.cloneDeep(read(paths.range)),
             settings: _.isEmpty(paths.settings) ? undefined : _.mapValues(paths.settings, (path) => read(path)),
             extra: _.isEmpty(paths.extra) ? undefined : _.mapValues(paths.extra, (path) => read(path)),
+            view: latest.current.view?.get(),
+            draft: query === sentRef.current ? undefined : true,
           },
           _.isUndefined,
         ) as FormQuerySnapshot;
@@ -134,17 +154,21 @@ export function useFormQueryControl(options: FormQueryControlOptions) {
           throw new Error('The page rejected the query form');
         });
       },
+      describeRun: () => ({ unit: 'rows', time_range: read(latest.current.paths().range), ...latest.current.describeRun?.() }),
       restore: (snapshot) => {
         pending.abort();
         lastFilledRef.current = snapshot.query;
         const paths = latest.current.paths();
+        // Before the draft is in the box: a panel still loading would send it on.
+        if (snapshot.draft) latest.current.refresh(false);
         writeAll([
           fromPath(paths.statement, snapshot.query),
           paths.range ? fromPath(paths.range, snapshot.range) : undefined,
           ...Object.entries(snapshot.settings ?? {}).map(([name, value]) => (paths.settings?.[name] ? fromPath(paths.settings[name], value) : undefined)),
           ...Object.entries(snapshot.extra ?? {}).map(([name, value]) => (paths.extra?.[name] ? fromPath(paths.extra[name], value) : undefined)),
         ]);
-        latest.current.refresh();
+        if (snapshot.view) latest.current.view?.set(snapshot.view);
+        if (!snapshot.draft) latest.current.refresh(true);
       },
       queryInput: () => latest.current.queryInput(),
       queryButton: () => latest.current.queryButton(),

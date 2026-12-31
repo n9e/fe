@@ -52,8 +52,8 @@ const id_ID = {
   "input": {
     "placeholder": "Ketik pertanyaan Anda. Enter untuk mengirim, Shift + Enter untuk baris baru",
     "share_readonly_placeholder": "Mode berbagi hanya-baca",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Kirim",
+    "stop": "Hentikan"
   },
   "query": {
     "title": "Kueri",
@@ -73,11 +73,11 @@ const id_ID = {
     "no_llm_content": "Buka halaman <a>Manajemen LLM</a> untuk menambahkan konfigurasi model",
     "stopped": "Pembuatan dihentikan",
     "request_failed": "Permintaan gagal",
-    "cancelled": "Balasan ini dibatalkan.",
     "retry_later": "Coba lagi nanti.",
     "empty_response": "Belum ada balasan",
     "thinking": "Proses berpikir",
-    "unsupported_type": "Jenis konten belum didukung: {{type}}"
+    "unsupported_type": "Jenis konten belum didukung: {{type}}",
+    "retry": "Coba lagi"
   },
   "form_select": {
     "title": "Lengkapi data berikut untuk melanjutkan:",
@@ -125,22 +125,20 @@ const id_ID = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
-  },
-  "action_frame": {
-    "updating_query": "AI sedang memperbarui kueri saat ini",
-    "acting": "The assistant is working on this page",
-    "done": "Done",
-    "stop": "Stop"
+    "title": "Perlu konfirmasi"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "Belum diterapkan"
+    "title": "Tindakan halaman",
+    "malformed": "Tindakan ini tidak memiliki isi dan tidak dapat dijalankan",
+    "not_run": "Tidak dijalankan di halaman ini",
+    "done": "Selesai",
+    "failed": "Gagal",
+    "declined": "Belum diterapkan",
+    "running": "Berjalan",
+    "done_count": "Hasil: {{count}}",
+    "done_empty": "Tidak ada data",
+    "time_range": "Rentang waktu",
+    "failed_reason": "Gagal: {{message}}"
   },
   "dock": {
     "placeholder_draft": "Tulis pesan berikutnya, kirim setelah selesai",
@@ -174,34 +172,38 @@ const id_ID = {
     "prompt_search_service_query": "Cari log terbaru dari satu layanan",
     "prompt_search_timeout": "Log yang menyebut timeout",
     "prompt_search_timeout_query": "Cari log yang menyebut timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Minta kueri ke AI",
+    "close": "Tutup",
+    "expand": "Tampilkan",
+    "collapse": "Sembunyikan",
+    "idle": "Belum ada",
     "understanding": "Membuat kueri",
-    "stopped": "Stopped",
+    "stopped": "Dihentikan",
     "failed": "Kueri gagal",
     "asked": "Perlu informasi tambahan",
-    "replied": "Replied",
+    "replied": "Sudah dijawab",
     "applying": "Mengisi kueri",
     "querying": "Menjalankan kueri",
     "success": "Kueri selesai",
     "success_count": "{{count}} seri ditemukan",
     "success_rows": "Ditemukan {{count}} baris",
-    "empty": "Kueri selesai, tidak ada data",
+    "empty": "Data tidak ditemukan",
     "changed": "Halaman berubah, kueri belum diterapkan",
     "undone": "Perubahan dibatalkan",
     "undo": "Batalkan perubahan ini",
     "stopped_unchanged": "Dihentikan, belum ada perubahan",
-    "stopped_filled": "Dihentikan; kueri diisi, belum dijalankan",
-    "stopped_queried": "Berhenti menunggu; kueri telah dikirim",
+    "stopped_filled": "Dihentikan sebelum dijalankan",
+    "stopped_queried": "Dihentikan; kueri terkirim",
     "turn_failed": "Balasan gagal",
     "timeout": "Waktu kueri habis, coba lagi",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "Jelaskan kueri, mis. \"penggunaan CPU per host\"",
     "placeholder_first_sql": "Jelaskan kueri yang Anda inginkan, mis. \"baris per menit selama satu jam terakhir\"",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_follow_up": "Lanjut sesuaikan…",
+    "placeholder_answer": "Jawab…",
+    "reviewing": "Memeriksa hasil",
+    "view_reply": "Lihat jawaban",
+    "changed_touched": "Halaman Anda ubah; asisten berhenti",
+    "reply_failed": "Kueri selesai; jawaban gagal"
   },
   "empty": {
     "greeting_prefix": "Halo, saya"

@@ -32,7 +32,6 @@ export default function Graph(props: Props) {
   const [errorContent, setErrorContent] = useState('');
   const range = Form.useWatch(['query', 'range'], form);
   const keys = Form.useWatch(['query', 'keys'], form);
-  const query = Form.useWatch(['query', 'query'], form);
   const [highLevelConfig, setHighLevelConfig] = useState({
     shared: true,
     sharedSortDirection: 'desc',
@@ -62,10 +61,14 @@ export default function Graph(props: Props) {
   };
 
   useEffect(() => {
+    // Read when the query is sent: typing while one is running must not send the half-typed text.
+    const query = form.getFieldValue(['query', 'query']);
     if (datasourceValue && refreshFlag && query && keys?.valueKey && range) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
       const end = moment(parsedRange.end).unix();
+      // Clearing the flag after the panel moved on would cancel the run that replaced this one.
+      let superseded = false;
       setLoading(true);
       getDsQuery({
         cate: DatasourceCateEnum.mysql,
@@ -83,6 +86,7 @@ export default function Graph(props: Props) {
         ],
       })
         .then((res) => {
+          if (superseded) return;
           const series = _.map(res, (item) => {
             return {
               id: _.uniqueId('series_'),
@@ -96,16 +100,22 @@ export default function Graph(props: Props) {
           setLocalQueryHistory(`${CACHE_KEY}-${datasourceValue}`, query);
         })
         .catch((err) => {
+          if (superseded) return;
           const msg = _.get(err, 'message');
           setErrorContent(`Error executing query: ${msg}`);
           setData([]);
         })
         .finally(() => {
+          if (superseded) return;
           setRefreshFlag();
           setLoading(false);
         });
+      return () => {
+        superseded = true;
+      };
     }
-  }, [JSON.stringify(range), JSON.stringify(keys), query, refreshFlag]);
+    setLoading(false);
+  }, [JSON.stringify(range), JSON.stringify(keys), refreshFlag]);
 
   return (
     <div className='explorer-graph-container'>

@@ -52,8 +52,8 @@ const fr_FR = {
   "input": {
     "placeholder": "Saisissez votre question ; Entrée pour envoyer, Maj + Entrée pour aller à la ligne",
     "share_readonly_placeholder": "Mode partage en lecture seule",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Envoyer",
+    "stop": "Arrêter"
   },
   "query": {
     "title": "Requête",
@@ -73,11 +73,11 @@ const fr_FR = {
     "no_llm_content": "Ajoutez une configuration LLM depuis la page <a>Gestion des LLM</a>",
     "stopped": "Génération interrompue",
     "request_failed": "La requête a échoué",
-    "cancelled": "Cette réponse a été annulée.",
     "retry_later": "Réessayez plus tard.",
     "empty_response": "Aucune réponse",
     "thinking": "Raisonnement",
-    "unsupported_type": "Type de contenu non pris en charge : {{type}}"
+    "unsupported_type": "Type de contenu non pris en charge : {{type}}",
+    "retry": "Réessayer"
   },
   "form_select": {
     "title": "Complétez les informations suivantes pour continuer :",
@@ -125,22 +125,20 @@ const fr_FR = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
-  },
-  "action_frame": {
-    "updating_query": "L’IA met à jour la requête actuelle",
-    "acting": "The assistant is working on this page",
-    "done": "Done",
-    "stop": "Stop"
+    "title": "Une précision est nécessaire"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "Non appliqué"
+    "title": "Action sur la page",
+    "malformed": "Cette action est vide et ne peut pas être exécutée",
+    "not_run": "Non exécutée sur cette page",
+    "done": "Exécutée",
+    "failed": "Échec",
+    "declined": "Non appliqué",
+    "running": "En cours",
+    "done_count": "Résultats : {{count}}",
+    "done_empty": "Aucune donnée",
+    "time_range": "Période",
+    "failed_reason": "Échec : {{message}}"
   },
   "dock": {
     "placeholder_draft": "Rédigez le prochain message, puis envoyez-le une fois terminé",
@@ -174,34 +172,38 @@ const fr_FR = {
     "prompt_search_service_query": "Trouve les logs récents d'un service",
     "prompt_search_timeout": "Logs mentionnant timeout",
     "prompt_search_timeout_query": "Trouve les logs qui mentionnent timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Demander une requête à l’IA",
+    "close": "Fermer",
+    "expand": "Afficher",
+    "collapse": "Masquer",
+    "idle": "Aucune activité",
     "understanding": "Génération de la requête",
-    "stopped": "Stopped",
+    "stopped": "Arrêté",
     "failed": "Échec de la requête",
-    "asked": "Informations complémentaires nécessaires",
-    "replied": "Replied",
+    "asked": "En attente de réponse",
+    "replied": "Réponse reçue",
     "applying": "Saisie de la requête",
     "querying": "Exécution de la requête",
     "success": "Requête terminée",
     "success_count": "{{count}} séries trouvées",
     "success_rows": "{{count}} lignes trouvées",
-    "empty": "Requête terminée, aucune donnée",
+    "empty": "Aucune donnée trouvée",
     "changed": "La page a changé, requête non appliquée",
     "undone": "Modification annulée",
     "undo": "Annuler cette modification",
     "stopped_unchanged": "Arrêté, aucune modification",
-    "stopped_filled": "Arrêté ; requête saisie, non exécutée",
-    "stopped_queried": "Attente arrêtée ; requête envoyée",
+    "stopped_filled": "Arrêté avant exécution",
+    "stopped_queried": "Arrêté, requête envoyée",
     "turn_failed": "Échec de la réponse",
     "timeout": "La requête a expiré. Veuillez réessayer",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "placeholder_first": "Décrivez la requête, ex. « utilisation CPU par hôte »",
     "placeholder_first_sql": "Décrivez la requête voulue, p. ex. « lignes par minute sur la dernière heure »",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_follow_up": "Continuer à ajuster…",
+    "placeholder_answer": "Répondez…",
+    "reviewing": "Lecture des résultats",
+    "view_reply": "Lire la réponse",
+    "changed_touched": "Page modifiée, assistant arrêté",
+    "reply_failed": "Requête exécutée, réponse indisponible"
   },
   "empty": {
     "greeting_prefix": "Bonjour, je suis"

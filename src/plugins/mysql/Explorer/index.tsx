@@ -35,7 +35,9 @@ export default function Prometheus(props: IProps) {
       setMode('table');
       refresh();
     },
-    refresh,
+    refresh: (run) => (run ? refresh() : setRefreshFlag(undefined)),
+    refreshFlag,
+    view: { get: getMode, set: setMode },
   });
   // Every hand the user lays on the panel: a dock turn that started earlier may not write.
   const invalidate = ai.invalidate;

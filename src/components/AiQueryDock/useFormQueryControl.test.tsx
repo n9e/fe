@@ -1,12 +1,13 @@
 /** @jest-environment jsdom */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Form, Input } from 'antd';
 
 import type { QueryDockControl } from './useQueryDockActions';
 import { useFormQueryControl, FormQuerySnapshot } from './useFormQueryControl';
 
-const captured: { control?: () => QueryDockControl<FormQuerySnapshot> | null; onUserEdit?: (v?: string) => void; invalidate?: () => void; request?: unknown } = {};
+const captured: { control?: () => QueryDockControl<FormQuerySnapshot> | null; onUserEdit?: (v?: string) => void; invalidate?: () => void; request?: unknown; send?: () => void } =
+  {};
 const page = {
   commit: jest.fn(),
   refresh: jest.fn(),
@@ -18,6 +19,7 @@ const page = {
 
 function Host() {
   const [form] = Form.useForm();
+  const [sends, setSends] = useState(0);
   const bound = useFormQueryControl({
     form,
     datasourceValue: 7,
@@ -30,6 +32,7 @@ function Host() {
     fillExtras: () => ({ query: { viz: 'table' } }),
     guard: (statement) => page.guard?.(statement),
     validate: page.checks ? () => form.validateFields() : undefined,
+    refreshFlag: sends ? String(sends) : undefined,
     commit: () => page.commit(),
     refresh: page.refresh,
     queryInput: () => document.body,
@@ -40,6 +43,7 @@ function Host() {
     captured.onUserEdit = bound.onUserEdit;
     captured.invalidate = bound.invalidate;
     captured.request = bound.queryRequest;
+    captured.send = () => setSends((count) => count + 1);
   });
   return (
     <Form form={form} initialValues={{ query: { syntax: page.mode, range: { start: 'now-1h', end: 'now' } } }}>
@@ -77,6 +81,7 @@ beforeEach(() => {
 it('fills the statement, the window, the settings and the extras', () => {
   render(<Host />);
   act(() => control().fill('select 1', { start: 'now-6h', end: 'now' }, { table: 't' }));
+  act(() => captured.send!());
   expect(screen.getByLabelText('sql')).toHaveValue('select 1');
   expect(screen.getByLabelText('table')).toHaveValue('t');
   expect(control().snapshot()).toEqual({ query: 'select 1', range: { start: 'now-6h', end: 'now' }, settings: { table: 't' }, extra: { syntax: 'sql' } });
@@ -139,12 +144,13 @@ it('follows the statement field the page currently uses', () => {
 it('puts everything back on restore and runs again', () => {
   render(<Host />);
   act(() => control().fill('select 1', undefined, { table: 't1' }));
+  act(() => captured.send!());
   const previous = control().snapshot();
   act(() => control().fill('select 2', undefined, { table: 't2' }));
   act(() => control().restore(previous));
   expect(screen.getByLabelText('sql')).toHaveValue('select 1');
   expect(screen.getByLabelText('table')).toHaveValue('t1');
-  expect(page.refresh).toHaveBeenCalled();
+  expect(page.refresh).toHaveBeenCalledWith(true);
 });
 
 it('empties on restore a setting the panel did not have before', () => {
@@ -154,4 +160,16 @@ it('empties on restore a setting the panel did not have before', () => {
   expect(screen.getByLabelText('table')).toHaveValue('t');
   act(() => control().restore(before));
   expect(screen.getByLabelText('table')).toHaveValue('');
+});
+
+it('brings a draft back on restore without running it', () => {
+  render(<Host />);
+  fireEvent.change(screen.getByLabelText('sql'), { target: { value: 'select * from everything' } });
+  const previous = control().snapshot();
+  expect(previous.draft).toBe(true);
+  act(() => control().fill('select 1'));
+  act(() => captured.send!());
+  act(() => control().restore(previous));
+  expect(screen.getByLabelText('sql')).toHaveValue('select * from everything');
+  expect(page.refresh.mock.calls).toEqual([[false]]);
 });

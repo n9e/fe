@@ -6,7 +6,7 @@ import { Sparkles } from 'lucide-react';
 
 import { IS_ENT } from '@/utils/constant';
 import {
-  AiChatPageActionOutcomes,
+  AiChatPageActionStates,
   EAiChatContentType,
   IAiChatAction,
   IAiChatInputRequest,
@@ -74,13 +74,17 @@ interface IAiChatResponseBlocksProps {
   onActionClick: (action: IAiChatAction) => void;
   onOKForFormSelectContent: (action: IAiChatAction, overrideContent: string) => void;
   maybeScrollToBottom?: (behavior?: ScrollBehavior) => void;
-  /** What happened to the page actions in this message, by call id. */
-  pageActionOutcomes?: AiChatPageActionOutcomes;
+  /** Where the page actions in this message stand, by call id. */
+  pageActionStates?: AiChatPageActionStates;
   /**
    * The dock keeps the query on the left, next to the composer it was typed in,
    * and tells it from the answer by the tinted bubble alone; smaller copy.
    */
   variant?: 'full' | 'slim';
+  /** Nothing has been said after this message: what it offers still applies. */
+  isLatest?: boolean;
+  /** Asks the same question again, on a failed message that can be retried. */
+  onRetry?: () => void;
 }
 
 interface IThinkingBlockProps {
@@ -110,14 +114,14 @@ function ThinkingBlockComponent({ title, content, isFinish, isStreaming }: IThin
   return (
     <Collapse
       ghost
-      className='w-full rounded-lg border border-fc-200 bg-fc-50'
+      className='ai-chat-thinking w-full rounded-lg border border-fc-200 bg-fc-50'
       activeKey={activeKey}
       onChange={(keys) => {
         userInteractedRef.current = true;
         setActiveKey(Array.isArray(keys) ? (keys[0] as string) : undefined);
       }}
     >
-      <Collapse.Panel header={<span className='text-sm font-medium text-main'>{displayTitle}</span>} key='thinking'>
+      <Collapse.Panel header={<span className='ai-chat-thinking-title text-sm font-medium text-main'>{displayTitle}</span>} key='thinking'>
         <div className='max-h-60 overflow-y-auto'>
           <StreamingMarkdown content={content || ''} isStreaming={isStreaming && !isFinish} />
         </div>
@@ -170,11 +174,17 @@ export function CurStepBlock({ curStep }: { curStep: string }) {
   );
 }
 
+function StoppedNote() {
+  const { t } = useTranslation(NAME_SPACE);
+  return <div className='text-sm text-hint'>{t('message.stopped')}</div>;
+}
+
 export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
   const { t } = useTranslation(NAME_SPACE);
-  const { message, isStreaming, onActionClick, onOKForFormSelectContent, maybeScrollToBottom, pageActionOutcomes } = props;
+  const { message, isStreaming, onActionClick, onOKForFormSelectContent, maybeScrollToBottom, pageActionStates } = props;
   const curStep = message.cur_step?.trim() || t('message.generating');
-  const shouldShowCurStep = !message.is_finish && !message.err_code;
+  // The dock says what is going on once, under the latest content, where MessageItem puts it.
+  const shouldShowCurStep = !message.is_finish && !message.err_code && props.variant !== 'slim';
 
   const getActionDisplayLabel = React.useCallback(
     (action: IAiChatAction) => {
@@ -199,7 +209,16 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
     [t],
   );
 
-  if (message.err_code && message.err_code !== 0) {
+  // Stopping is the user's own doing: what was done so far stays, under a quiet note.
+  const stopped = message.err_code === -2;
+  const lastItem = message.response?.[message.response.length - 1];
+  const lastState =
+    lastItem?.content_type === EAiChatContentType.PageAction ? pageActionStates?.[(lastItem.param as IAiChatPageActionRequest | undefined)?.call_id ?? ''] : undefined;
+  const endsInDeclinedAction = typeof lastState === 'object' && lastState.status === 'declined';
+
+  // Failing half way does not take back what was already said and done; the error goes under it.
+  let errorCard: React.ReactNode = null;
+  if (message.err_code && message.err_code !== 0 && !stopped) {
     if (message.err_code === 409) {
       return (
         <div className='rounded-lg border border-error/20 bg-error/10 px-4 py-3'>
@@ -218,20 +237,24 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
         </div>
       );
     }
-    return (
+    errorCard = (
       <div className='rounded-lg border border-error/20 bg-error/10 px-4 py-3'>
-        <div className='text-sm font-medium text-title'>{message.err_title || (message.err_code === -2 ? t('message.stopped') : t('message.request_failed'))}</div>
-        <div className='mt-1 text-sm text-main'>{message.err_msg || (message.err_code === -2 ? t('message.cancelled') : t('message.retry_later'))}</div>
+        <div className='text-sm font-medium text-title'>{message.err_title || t('message.request_failed')}</div>
+        <div className='mt-1 text-sm text-main'>{message.err_msg || t('message.retry_later')}</div>
+        {props.onRetry && (
+          <Button size='small' className='mt-2' onClick={props.onRetry}>
+            {t('message.retry')}
+          </Button>
+        )}
       </div>
     );
+    if (!message.response?.length) return errorCard;
   }
 
   if (!message.response?.length) {
-    return shouldShowCurStep ? (
-      <CurStepBlock curStep={curStep} />
-    ) : (
-      <div className='rounded-lg border border-dashed border-fc-200 bg-fc-50 px-4 py-4 text-sm text-hint'>{t('message.empty_response')}</div>
-    );
+    if (!message.is_finish) return shouldShowCurStep ? <CurStepBlock curStep={curStep} /> : null;
+    if (stopped) return <StoppedNote />;
+    return <div className='rounded-lg border border-dashed border-fc-200 bg-fc-50 px-4 py-4 text-sm text-hint'>{t('message.empty_response')}</div>;
   }
 
   return (
@@ -249,7 +272,7 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
                 key={`${response.content_type}-${index}`}
                 title={t('message.thinking')}
                 content={response.content}
-                isFinish={response.is_finish}
+                isFinish={response.is_finish || stopped || !!errorCard}
                 isStreaming={isStreaming}
               />
             );
@@ -280,21 +303,30 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
           case EAiChatContentType.Dashboard:
             return <DashboardContentBlock key={`${response.content_type}-${index}`} responseContent={response.content} />;
           case EAiChatContentType.ToolGroup:
-            return <ToolGroupBlock key={`${response.content_type}-${index}`} group={response.param as IAiChatToolCallGroup | undefined} isFinish={response.is_finish} />;
+            return (
+              <ToolGroupBlock
+                key={`${response.content_type}-${index}`}
+                group={response.param as IAiChatToolCallGroup | undefined}
+                isFinish={response.is_finish || stopped || !!errorCard}
+              />
+            );
           case EAiChatContentType.InputRequest:
             return (
               <InputRequestBlock
                 key={`${response.content_type}-${index}`}
                 request={response.param as IAiChatInputRequest | undefined}
                 fallbackQuestion={response.content}
-                answered={index < (message.response?.length ?? 0) - 1}
+                answered={!props.isLatest || index < (message.response?.length ?? 0) - 1}
                 onAnswer={(text) => onOKForFormSelectContent({}, text)}
               />
             );
           case EAiChatContentType.PageAction: {
             const request = response.param as IAiChatPageActionRequest | undefined;
-            return <PageActionBlock key={`${response.content_type}-${index}`} request={request} outcome={request ? pageActionOutcomes?.[request.call_id] : undefined} />;
+            return <PageActionBlock key={`${response.content_type}-${index}`} request={request} state={request ? pageActionStates?.[request.call_id] : undefined} />;
           }
+          // Looking at the page changes nothing on it, so there is nothing to show.
+          case EAiChatContentType.PageObserve:
+            return null;
           default: {
             return (
               <div key={`${response.content_type}-${index}`} className='rounded-lg border border-dashed border-fc-200 px-4 py-3 text-sm text-hint'>
@@ -304,6 +336,10 @@ export function ResponseBlocks(props: IAiChatResponseBlocksProps) {
           }
         }
       })}
+
+      {/* An action card cut short already says it was stopped. */}
+      {stopped && !endsInDeclinedAction && <StoppedNote />}
+      {errorCard}
 
       {!!message.recommend_action?.length && (
         <div className='flex flex-wrap gap-2'>
@@ -368,7 +404,17 @@ function shouldShowRunningStatusAtMessageBottom(isFinish?: boolean, responseList
   return bottomStatusContentTypes.includes(lastResponse.content_type as EAiChatContentType);
 }
 
-function MessageItemComponent({ message, isStreaming, onActionClick, onOKForFormSelectContent, maybeScrollToBottom, pageActionOutcomes, variant }: IAiChatResponseBlocksProps) {
+function MessageItemComponent({
+  message,
+  isStreaming,
+  onActionClick,
+  onOKForFormSelectContent,
+  maybeScrollToBottom,
+  pageActionStates,
+  variant,
+  isLatest,
+  onRetry,
+}: IAiChatResponseBlocksProps) {
   const { t } = useTranslation(NAME_SPACE);
   const slim = variant === 'slim';
   const showInitialRunningStatus = shouldShowInitialRunningStatus(message.is_finish, message.response);
@@ -376,29 +422,44 @@ function MessageItemComponent({ message, isStreaming, onActionClick, onOKForForm
 
   return (
     <div className='ai-chat-message-item w-full space-y-3'>
-      <div className={cn('flex', !slim && 'justify-end')}>
-        <div className={cn('max-w-[85%] rounded-lg bg-primary/10 px-2 py-1', slim ? 'text-[13px] leading-[1.72]' : 'text-sm')}>
-          <div className='whitespace-pre-wrap break-words'>
-            {message.query.content.replace(/<@([^>]+)>/g, (token, id: string) => {
-              const reference = message.query.references?.find((item) => item.id === id);
-              return reference ? `@${reference.name || reference.skill.name}` : token;
-            })}
+      {/* A page result going back to the model has no user text to show. */}
+      {!message.query.page_result && (
+        <div className={cn('flex', !slim && 'justify-end')}>
+          <div className={cn('max-w-[85%] rounded-lg bg-primary/10 px-2 py-1', slim ? 'text-[13px] leading-[1.72]' : 'text-sm')}>
+            <div className='whitespace-pre-wrap break-words'>
+              {message.query.content
+                .replace(/<@([^>]+)>/g, (token, id: string) => {
+                  const reference = message.query.references?.find((item) => item.id === id);
+                  if (!reference) return token;
+                  // The dock attaches its skill itself; the user never typed it.
+                  return slim ? '' : `@${reference.name || reference.skill.name}`;
+                })
+                .trim()}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <div className={cn('space-y-3', slim && 'min-w-0 flex-1', isStreaming ? 'animate-in fade-in-50 duration-300' : '')}>
         <ResponseBlocks
+          variant={variant}
+          isLatest={isLatest}
+          onRetry={onRetry}
           message={message}
           isStreaming={isStreaming}
-          pageActionOutcomes={pageActionOutcomes}
+          pageActionStates={pageActionStates}
           onActionClick={onActionClick}
           onOKForFormSelectContent={onOKForFormSelectContent}
           maybeScrollToBottom={maybeScrollToBottom}
         />
         {!message.is_finish && (
           <div className='inline-flex items-center w-fit text-main text-sm'>
-            {!!showInitialRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.generating')}</span>}
-            {!!showBottomRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.processing')}</span>}
+            {/* The dock's bar names the step; saying it again right under would be noise. */}
+            {!slim && (
+              <>
+                {!!showInitialRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.generating')}</span>}
+                {!!showBottomRunningStatus && <span className='mr-1.5'>{message.cur_step ?? t('message.processing')}</span>}
+              </>
+            )}
             <span className='inline-flex items-center gap-[3px]' aria-hidden='true'>
               <span className='inline-block w-[5px] h-[5px] rounded-full bg-primary animate-dot-pulse' />
               <span className='inline-block w-[5px] h-[5px] rounded-full bg-primary animate-dot-pulse [animation-delay:160ms]' />

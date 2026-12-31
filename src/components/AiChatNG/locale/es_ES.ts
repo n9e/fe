@@ -52,8 +52,8 @@ const es_ES = {
   "input": {
     "placeholder": "Escribe tu pregunta. Enter envía, Shift + Enter añade un salto de línea",
     "share_readonly_placeholder": "Modo de compartición de solo lectura",
-    "send": "Send",
-    "stop": "Stop"
+    "send": "Enviar",
+    "stop": "Detener"
   },
   "query": {
     "title": "Consulta",
@@ -73,11 +73,11 @@ const es_ES = {
     "no_llm_content": "Ve a la página de <a>gestión de LLM</a> para añadir una configuración de modelo",
     "stopped": "Generación detenida",
     "request_failed": "La solicitud falló",
-    "cancelled": "Esta respuesta se canceló.",
     "retry_later": "Inténtalo de nuevo más tarde.",
     "empty_response": "No hay respuesta disponible",
     "thinking": "Razonamiento",
-    "unsupported_type": "Tipo de contenido no admitido: {{type}}"
+    "unsupported_type": "Tipo de contenido no admitido: {{type}}",
+    "retry": "Reintentar"
   },
   "form_select": {
     "title": "Completa los datos siguientes para continuar:",
@@ -125,22 +125,20 @@ const es_ES = {
     }
   },
   "input_request": {
-    "title": "It needs to check something first"
-  },
-  "action_frame": {
-    "updating_query": "La IA está actualizando la consulta actual",
-    "acting": "The assistant is working on this page",
-    "done": "Done",
-    "stop": "Stop"
+    "title": "Necesita confirmar algo"
   },
   "page_action": {
-    "title": "Page action",
-    "malformed": "This page action has no content and cannot run",
-    "not_run": "Not run on this page",
-    "unsupported": "The current page does not provide the action \"{{name}}\"",
-    "done": "Done",
-    "failed": "Failed",
-    "declined": "Sin aplicar"
+    "title": "Acción en la página",
+    "malformed": "Esta acción no tiene contenido y no se puede ejecutar",
+    "not_run": "No ejecutada en esta página",
+    "done": "Ejecutada",
+    "failed": "Error",
+    "declined": "Sin aplicar",
+    "running": "En ejecución",
+    "done_count": "Resultados: {{count}}",
+    "done_empty": "Sin datos",
+    "time_range": "Intervalo",
+    "failed_reason": "Error: {{message}}"
   },
   "dock": {
     "placeholder_draft": "Escribe el siguiente mensaje y envíalo al terminar",
@@ -174,34 +172,38 @@ const es_ES = {
     "prompt_search_service_query": "Busca los logs recientes de un servicio",
     "prompt_search_timeout": "Logs que mencionan timeout",
     "prompt_search_timeout_query": "Busca los logs que mencionan timeout",
-    "open": "Ask AI for a query",
-    "close": "Close",
-    "expand": "Show",
-    "collapse": "Hide",
-    "idle": "Nothing yet",
+    "open": "Pedir una consulta a la IA",
+    "close": "Cerrar",
+    "expand": "Mostrar",
+    "collapse": "Ocultar",
+    "idle": "Sin actividad",
     "understanding": "Generando la consulta",
-    "stopped": "Stopped",
+    "stopped": "Detenido",
     "failed": "Error en la consulta",
     "asked": "Se necesita más información",
-    "replied": "Replied",
+    "replied": "Respondido",
     "applying": "Introduciendo la consulta",
     "querying": "Ejecutando la consulta",
     "success": "Consulta completada",
     "success_count": "{{count}} series encontradas",
     "success_rows": "Se encontraron {{count}} filas",
-    "empty": "Consulta completada, sin datos",
-    "changed": "La página ha cambiado, consulta sin aplicar",
+    "empty": "No se encontraron datos",
+    "changed": "Página modificada, sin aplicar",
     "undone": "Cambio deshecho",
     "undo": "Deshacer este cambio",
     "stopped_unchanged": "Detenido, sin cambios",
-    "stopped_filled": "Detenido; consulta introducida, sin ejecutar",
-    "stopped_queried": "Espera detenida; consulta enviada",
+    "stopped_filled": "Detenido sin ejecutar",
+    "stopped_queried": "Detenido; consulta enviada",
     "turn_failed": "Error en la respuesta",
-    "timeout": "La consulta ha agotado el tiempo de espera. Inténtalo de nuevo",
-    "placeholder_first": "Describe the query you want, e.g. \"CPU usage per host\"",
+    "timeout": "Tiempo agotado, reintenta",
+    "placeholder_first": "Describe la consulta, p. ej. «uso de CPU por host»",
     "placeholder_first_sql": "Describe la consulta que quieres, p. ej. «filas por minuto en la última hora»",
-    "placeholder_follow_up": "Keep going…",
-    "placeholder_answer": "Answer it…"
+    "placeholder_follow_up": "Sigue ajustando…",
+    "placeholder_answer": "Responde…",
+    "reviewing": "Revisando resultados",
+    "view_reply": "Ver respuesta",
+    "changed_touched": "Página modificada; asistente detenido",
+    "reply_failed": "Consulta lista; falló la respuesta"
   },
   "empty": {
     "greeting_prefix": "Hola, soy"

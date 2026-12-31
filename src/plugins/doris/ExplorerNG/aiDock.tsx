@@ -7,6 +7,7 @@ import { useAiQueryDock } from '@/components/AiQueryDock/useAiQueryDock';
 import type { AiQueryDockAdapter } from '@/components/AiQueryDock/useAiQueryDock';
 import { useFormQueryControl } from '@/components/AiQueryDock/useFormQueryControl';
 import { NAME_SPACE } from '@/pages/logExplorer/constants';
+import { getEnabledFilters } from './utils/filters';
 import { Field } from './types';
 
 // How this panel's statement is named to the assistant, one action per
@@ -51,6 +52,7 @@ interface Options {
   syntax?: string;
   /** The columns the sidebar has loaded for the selected table. */
   indexData: Field[];
+  refreshFlag?: string;
   /** Send a validated query the way the query button does. */
   commit: (values: Record<string, unknown>) => void;
   onSqlFill?: () => void;
@@ -62,11 +64,16 @@ interface Options {
  * `queryButtonRef`, `queryRequest` and `onQueryEdit` to its query row and
  * calls `invalidate` whenever the user takes the panel back.
  */
-export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commit, onSqlFill }: Options) {
+export function useDorisAiDock({ form, datasourceValue, syntax, indexData, refreshFlag, commit, onSqlFill }: Options) {
   const { t } = useTranslation(NAME_SPACE);
   const queryBoxRef = useRef<HTMLDivElement>(null);
   const queryButtonRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<() => void>();
+  // The filter bar applies on top of the search expression, and nothing in the expression shows it.
+  const activeFilters = () => {
+    const filters = inSQL() ? undefined : getEnabledFilters(form.getFieldValue(['query', 'query_builder_filter']));
+    return filters?.length ? filters : undefined;
+  };
   const inSQL = () => form.getFieldValue(['query', 'syntax']) === 'sql';
   // SQL mode delivers a statement, search mode a filter plus the table it runs
   // against; the sidebar's choice stays unless the action names another.
@@ -77,7 +84,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
       statement: inSQL() ? ['query', 'sql'] : ['query', 'query'],
       range: ['query', 'range'],
       settings: { database: ['query', 'database'], table: ['query', 'table'], time_field: ['query', 'time_field'] },
-      extra: { syntax: ['query', 'syntax'] },
+      extra: { syntax: ['query', 'syntax'], sqlVizType: ['query', 'sqlVizType'] },
     }),
     guardFill: (statement, settings) => {
       // Leave expressions and the match-all wildcard to the Doris parser.
@@ -105,9 +112,11 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
       }
       return undefined;
     },
+    describeRun: () => _.pickBy({ also_filtered_by: activeFilters() }),
     validate: () => form.validateFields(),
+    refreshFlag,
     commit,
-    refresh: () => form.setFieldsValue({ refreshFlag: _.uniqueId('refreshFlag_') }),
+    refresh: (run) => form.setFieldsValue({ refreshFlag: run ? _.uniqueId('refreshFlag_') : undefined }),
     queryInput: () => queryBoxRef.current,
     queryButton: () => queryButtonRef.current,
     onInvalidate: () => undoRef.current?.(),
@@ -127,6 +136,7 @@ export function useDorisAiDock({ form, datasourceValue, syntax, indexData, commi
             database: query.database,
             table: query.table,
             time_field: query.time_field,
+            filters: activeFilters() ? JSON.stringify(activeFilters()) : undefined,
             defaultSearchField: inSQL() ? undefined : query.defaultSearchField,
             fields: indexData
               .slice(0, 100)

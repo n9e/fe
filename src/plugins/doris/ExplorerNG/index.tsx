@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import _ from 'lodash';
 import { Form, Modal, Button, Alert, Space } from 'antd';
@@ -46,7 +46,21 @@ export default function index(props: Props) {
   const [indexData, setIndexData] = useState<Field[]>([]);
   const [queryWarnModalVisible, setQueryWarnModalVisible] = useState(false);
   const syntax = Form.useWatch(['query', 'syntax']);
-  const ai = useDorisAiDock({ form, datasourceValue, syntax, indexData, commit: (values) => commitQuery(values), onSqlFill: () => workspace.enterManual() });
+  const refreshFlag = Form.useWatch('refreshFlag');
+  // The histogram bar the user zoomed into; it outranks the time range until a new query is sent.
+  const snapRangeRef = useRef<{ from?: number; to?: number }>({});
+  const ai = useDorisAiDock({
+    form,
+    datasourceValue,
+    syntax,
+    indexData,
+    refreshFlag,
+    commit: (values) => {
+      snapRangeRef.current = {};
+      commitQuery(values);
+    },
+    onSqlFill: () => workspace.enterManual(),
+  });
   const invalidate = ai.invalidate;
   const workspace = useDorisQueryWorkspace({ form, datasourceValue, execute: () => submitQuery(), onQueryEdit: ai.onQueryEdit });
 
@@ -252,8 +266,12 @@ export default function index(props: Props) {
               setStackByField={handleSetStackByField}
               defaultSearchField={defaultSearchField}
               setDefaultSearchField={handleSetDefaultSearchField}
-              onQueryContextChange={() => workspace.enterManual()}
+              onQueryContextChange={() => {
+                invalidate();
+                workspace.enterManual();
+              }}
               onGeneratedSql={() => {
+                invalidate();
                 // The sidebar wrote a statement from a field statistic: show it in the manual editor and forget
                 // the builder configuration it replaced.
                 workspace.enterManual();
@@ -290,6 +308,7 @@ export default function index(props: Props) {
               queryBoxRef={ai.queryBoxRef}
               queryButtonRef={ai.queryButtonRef}
               queryRequest={ai.queryRequest}
+              snapRangeRef={snapRangeRef}
               workspace={workspace}
               onQueryEdit={ai.onQueryEdit}
             />

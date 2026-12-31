@@ -31,7 +31,6 @@ export default function TableCpt(props: Props) {
   const [data, setData] = useState<any[]>([]);
   const [errorContent, setErrorContent] = useState('');
   const range = Form.useWatch(['query', 'range'], form);
-  const query = Form.useWatch(['query', 'query'], form);
   const columns: any[] = _.map(columnsKeys, (item, index) => {
     return {
       title: item,
@@ -60,10 +59,14 @@ export default function TableCpt(props: Props) {
   });
 
   useEffect(() => {
+    // Read when the query is sent: typing while one is running must not send the half-typed text.
+    const query = form.getFieldValue(['query', 'query']);
     if (datasourceValue && refreshFlag && query && range) {
       const parsedRange = parseRange(range);
       const start = moment(parsedRange.start).unix();
       const end = moment(parsedRange.end).unix();
+      // A newer run, or a panel that moved on, must not be painted over by a late answer.
+      let superseded = false;
       setLoading(true);
       getLogsQuery({
         queries: [
@@ -81,6 +84,7 @@ export default function TableCpt(props: Props) {
         ],
       })
         .then((res) => {
+          if (superseded) return;
           const data = _.flatten(
             _.map(res, (item) => {
               return _.map(item?.data, (subItem) => {
@@ -107,6 +111,7 @@ export default function TableCpt(props: Props) {
           if (!queryRequest?.signal.aborted) queryRequest?.complete({ empty: data.length === 0, count: data.length });
         })
         .catch((err) => {
+          if (superseded) return;
           const msg = _.get(err, 'message');
           setErrorContent(`Error executing query: ${msg}`);
           setData([]);
@@ -115,11 +120,17 @@ export default function TableCpt(props: Props) {
           if (!queryRequest?.signal.aborted) queryRequest?.complete(err instanceof Error ? err : new Error(String(msg)));
         })
         .finally(() => {
+          if (superseded) return;
           setRefreshFlag();
           setLoading(false);
         });
+      return () => {
+        superseded = true;
+      };
     }
-  }, [JSON.stringify(range), query, refreshFlag]);
+    // Nothing to wait for: the run was dropped or has reported.
+    setLoading(false);
+  }, [JSON.stringify(range), refreshFlag]);
 
   return (
     <div style={{ minHeight: 0 }}>

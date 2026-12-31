@@ -36,7 +36,15 @@ const turn = (over: Partial<IAiChatTurn['message']>, extra?: Partial<IAiChatTurn
   ...extra,
 });
 
-const pageAction = { content_type: 'page_action', content: 'fill', param: { call_id: 'k1', name: 'set_metric_query', description: 'fill', args: { promql: 'up' } } };
+// A delivery as the panel reports it: the action settles while the turn runs on, then the turn ends.
+function deliver(over: Partial<IAiChatTurn['message']> = { response: [pageAction] }, result: { empty: boolean } = { empty: false }) {
+  const actionOutcome = { ok: true, status: 'ok' as const, action: 'set_metric_query', result };
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, { phase: 'running', actionOutcome })));
+  act(() => panelProps!.onTurn!(turn(over, { actionOutcome })));
+}
+
+const pageAction = { content_type: 'page_action', content: '', param: { call_id: 'k1', name: 'set_metric_query', args: { promql: 'up' } } };
+const reply = { content_type: 'markdown', content: 'Nothing reported in the last hour.', is_finish: true };
 
 function renderDock(open = true) {
   const onClose = jest.fn();
@@ -58,7 +66,7 @@ describe('AiQueryDock', () => {
 
   it('names the step while the assistant works, without forcing the list open', () => {
     renderDock();
-    act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+    deliver();
     expect(screen.getByTestId('list').hidden).toBe(true);
     act(() => panelProps!.onTurn!(turn({ is_finish: false, cur_step: '查询指标序列' }, { phase: 'running' })));
     expect(screen.getByText(/查询指标序列/)).toBeTruthy();
@@ -68,15 +76,16 @@ describe('AiQueryDock', () => {
   it('closes the conversation only after the page query succeeds', () => {
     renderDock();
     act(() => panelProps!.onTurn!(turn({ is_finish: false }, { phase: 'running' })));
-    act(() => panelProps!.onTurn!(turn({ response: [{ content_type: 'tool_group', content: '', param: { items: [{ content: 'a' }, { content: 'b' }] } }, pageAction] })));
+    deliver({ response: [{ content_type: 'tool_group', content: '', param: { items: [{ content: 'a' }, { content: 'b' }] } }, pageAction] });
     expect(screen.getByTestId('list').hidden).toBe(true);
     expect(screen.getByText('dock.success')).toBeTruthy();
-    expect(screen.getByPlaceholderText('dock.placeholder_follow_up')).toBeTruthy();
+    // Nothing on record as written to the page: there is nothing to refine yet.
+    expect(screen.getByPlaceholderText('dock.placeholder_first')).toBeTruthy();
   });
 
   it("offers the model's follow-up hint as the next placeholder, and only after a delivery", () => {
     const { rerender } = render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={{ phase: 'success', followUp: '改成按 env 分组取平均' }} />);
-    act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+    deliver();
     expect(screen.getByPlaceholderText('改成按 env 分组取平均')).toBeTruthy();
 
     rerender(
@@ -95,7 +104,7 @@ describe('AiQueryDock', () => {
     render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} onNewConversation={onNewConversation} progress={{ phase: 'success' }} />);
     expect(screen.queryByRole('button', { name: 'dock.new_conversation' })).toBeNull();
     act(() => panelProps!.onChatChange!({ chat_id: 'chat-9', title: '', last_update: 0 }));
-    act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+    deliver();
     expect(panelProps!.chatId).toBe('chat-9');
     fireEvent.click(screen.getByRole('button', { name: 'dock.new_conversation' }));
     expect(onNewConversation).toHaveBeenCalledTimes(1);
@@ -119,7 +128,7 @@ describe('AiQueryDock', () => {
 
   it('opens the conversation when the status text is clicked', () => {
     renderDock();
-    act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+    deliver();
     expect(screen.getByTestId('list').hidden).toBe(true);
     fireEvent.click(screen.getByText('dock.success'));
     expect(screen.getByTestId('list').hidden).toBe(false);
@@ -164,7 +173,7 @@ describe('AiQueryDock', () => {
 
   it('lets the user reopen the conversation after it folded', () => {
     renderDock();
-    act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+    deliver();
     fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
     expect(screen.getByTestId('list').hidden).toBe(false);
     expect(screen.getByRole('button', { name: 'dock.collapse' })).toBeTruthy();
@@ -212,10 +221,46 @@ it('keeps the list open when a delivered action has not completed', () => {
   expect(screen.getByTestId('list').hidden).toBe(false);
   expect(screen.queryByText('dock.success')).toBeNull();
 });
-it('collapses after a successful action that returns no data', () => {
+it('collapses when the query the assistant ran returned data', () => {
   renderDock();
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, { actionOutcome: { ok: true, status: 'ok', action: 'set_metric_query', result: { empty: true } } })));
+  act(() =>
+    panelProps!.onTurn!(turn({ response: [pageAction] }, { phase: 'running', actionOutcome: { ok: true, status: 'ok', action: 'set_metric_query', result: { empty: false } } })),
+  );
+  // At once, while the assistant is still writing about it.
   expect(screen.getByTestId('list').hidden).toBe(true);
+  expect(screen.getByText(/dock.reviewing/)).toBeTruthy();
+});
+it('points at a reply that came in while the conversation was folded, until it is read', () => {
+  renderDock();
+  deliver({ response: [reply] });
+  fireEvent.click(screen.getByText('dock.view_reply'));
+  expect(screen.getByTestId('list').hidden).toBe(false);
+  expect(screen.queryByText('dock.view_reply')).toBeNull();
+});
+it('leaves a conversation the user reopened alone when the assistant finishes writing', () => {
+  renderDock();
+  const actionOutcome = { ok: true, status: 'ok' as const, action: 'set_metric_query', result: { empty: false } };
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, { phase: 'running', actionOutcome })));
+  fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
+  act(() => panelProps!.onTurn!(turn({ response: [reply] }, { actionOutcome })));
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it('brings the conversation back when a later step of the turn finds nothing', () => {
+  renderDock();
+  const step = (empty: boolean) => ({ phase: 'running' as const, actionOutcome: { ok: true, status: 'ok' as const, action: 'set_metric_query', result: { empty } } });
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step(false))));
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step(true))));
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it('stays open when the query came back empty, so the assistant can suggest the next step', () => {
+  renderDock();
+  deliver({ response: [reply] }, { empty: true });
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it('shows the assistant still working after the page reported back', () => {
+  render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={{ phase: 'empty', stage: 'queried' }} />);
+  act(() => panelProps!.onTurn!(turn({ is_finish: false, response: [] }, { phase: 'running' })));
+  expect(screen.queryByText('dock.empty')).toBeNull();
 });
 it.each([
   ['failed', { actionOutcome: { ok: false, status: 'failed' as const, action: 'set_metric_query', message: 'query unavailable' } }],
@@ -226,14 +271,22 @@ it.each([
   act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, extra)));
   expect(screen.getByTestId('list').hidden).toBe(false);
 });
-it('shows the actual question while preserving a collapsed list', () => {
+it('shows the actual question, reopening a conversation that folded over data', () => {
   renderDock();
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   act(() => panelProps!.onTurn!(turn({ response: [{ content_type: 'input_request', content: '', param: { question: 'Group by host or service?' } }] })));
   // The status stays one word; the question itself is the hover title.
   expect(screen.getByRole('status')).toHaveTextContent('dock.asked');
   expect(screen.getByRole('status')).toHaveAttribute('title', expect.stringContaining('Group by host or service'));
-  expect(screen.getByTestId('list').hidden).toBe(true);
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it.each(['success', 'empty'] as const)('lets a question outrank the %s result that led to it', (phase) => {
+  render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={{ phase, stage: 'queried', count: 3, followUp: 'group by env' }} />);
+  act(() => panelProps!.onTurn!(turn({ response: [{ content_type: 'input_request', content: '', param: { question: 'Group by host or service?' } }] })));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.asked');
+  expect(screen.getByRole('status')).toHaveAttribute('title', expect.stringContaining('Group by host or service'));
+  // Tab must not answer the question with the previous step's suggestion.
+  expect(panelProps!.suggestion).toBeUndefined();
 });
 it('runs a progress line under the status only while working with the conversation folded', () => {
   const { container } = render(<AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} />);
@@ -248,10 +301,10 @@ it('runs a progress line under the status only while working with the conversati
 
 it('collapses a successful action even when the user opened the conversation while it was working', () => {
   renderDock();
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   act(() => panelProps!.onTurn!(turn({ is_finish: false }, { phase: 'running' })));
   fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   expect(screen.getByTestId('list').hidden).toBe(true);
 });
 it('shows query failure details without collapsing', () => {
@@ -269,19 +322,19 @@ it('offers undo after a partial write and explains that no query ran', () => {
 
 it('collapses an explicitly expanded conversation after a successful follow-up action', () => {
   renderDock();
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
   act(() => {
     panelProps!.prepareTurn?.();
   });
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   expect(screen.getByTestId('list').hidden).toBe(true);
 });
 it('clears a recoverable transport error when the turn subsequently succeeds', () => {
   renderDock();
   act(() => panelProps!.onError!(new Error('Connection interrupted')));
   expect(screen.getByRole('status')).toHaveAttribute('title', expect.stringContaining('Connection interrupted'));
-  act(() => panelProps!.onTurn!(turn({ response: [pageAction] })));
+  deliver();
   expect(screen.getByRole('status').getAttribute('title') || '').not.toMatch(/Connection interrupted/);
   expect(screen.getByText('dock.success')).toBeTruthy();
 });
@@ -315,7 +368,7 @@ it('uses the explorer skill for each new dock conversation', () => {
   expect(panelProps!.initialSkill).toBe('explorer-query');
 });
 
-it('keeps icon-only sharing behind the more menu without collapsing', async () => {
+it('keeps sharing, named, behind the more menu without collapsing', async () => {
   renderDock();
   expect(screen.queryByRole('button', { name: 'history.more_actions' })).toBeNull();
   act(() => panelProps!.onChatChange!({ chat_id: 'share-chat', title: '', last_update: 0 }));
@@ -324,11 +377,46 @@ it('keeps icon-only sharing behind the more menu without collapsing', async () =
   expect(screen.queryByRole('menuitem', { name: 'history.share' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'history.more_actions' }));
   const share = await screen.findByRole('menuitem', { name: 'history.share' });
-  expect(share.textContent).toBe('');
+  expect(share).toHaveTextContent('history.share');
   expect(screen.getByTestId('list').hidden).toBe(false);
-  fireEvent.mouseEnter(screen.getByLabelText('history.share'));
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('history.share');
   fireEvent.click(share);
   expect(screen.getByTestId('list').hidden).toBe(false);
   await waitFor(() => expect(jest.requireMock('@/utils').copy2ClipBoard).toHaveBeenCalledWith(expect.stringContaining('ai_chat_share_id=share-chat&ai_chat_readonly=1'), true));
+});
+
+it('reports a follow-up as under way from the moment it is sent, not as the previous reply', () => {
+  renderDock();
+  act(() => panelProps!.onTurn!(turn({ response: [reply] })));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.replied');
+  act(() => {
+    panelProps!.prepareTurn?.();
+    panelProps!.onBusyChange!(true);
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('dock.understanding');
+});
+
+it('lets the user keep reading when a later step of the same turn also returns data', () => {
+  renderDock();
+  const step = { phase: 'running' as const, actionOutcome: { ok: true, status: 'ok' as const, action: 'set_metric_query', result: { empty: false } } };
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step)));
+  fireEvent.click(screen.getByRole('button', { name: 'dock.expand' }));
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, step)));
+  expect(screen.getByTestId('list').hidden).toBe(false);
+});
+it('keeps the query result apart from a reply that was lost, and an undo after it', () => {
+  const dock = (progress: React.ComponentProps<typeof AiQueryDock>['progress']) => (
+    <AiQueryDock open pageFrom={{ url: '/metric/explorer' }} onClose={jest.fn()} progress={progress} />
+  );
+  const { rerender } = render(dock({ phase: 'success', count: 5 }));
+  act(() => panelProps!.onTurn!(turn({ response: [pageAction] }, { reason: 'error' })));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.reply_failed');
+  rerender(dock({ phase: 'undone' }));
+  expect(screen.getByRole('status')).toHaveTextContent('dock.undone');
+});
+it('opens a folded conversation again when the reply fails, so the retry is in sight', () => {
+  renderDock();
+  deliver({}, { phase: 'running' });
+  expect(screen.getByTestId('list').hidden).toBe(true);
+  act(() => panelProps!.onTurn!(turn({ err_code: 500, err_msg: 'model timed out' }, { reason: 'error' })));
+  expect(screen.getByTestId('list').hidden).toBe(false);
 });

@@ -10,7 +10,7 @@ const mockSetExternalConfig = jest.fn();
 const mockSetParamsAiAction = jest.fn();
 
 jest.mock('@/utils/constant', () => ({ IS_ENT: true }));
-jest.mock('@/components/AiChat/AiBtn/LayoutHeaderAiBtn', () => () => null);
+jest.mock('@/components/AiChat/hooks/useFlashAiAccess', () => ({ useCanAccessFlashAiChat: () => true }));jest.mock('@/components/AiChat/AiBtn/LayoutHeaderAiBtn', () => () => null);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'zh_CN' } }) }));
 jest.mock('react-router-dom', () => ({ useLocation: () => ({ pathname: '/' }) }));
 jest.mock('./context', () => ({ useAiChatContext: () => ({ openAiChat: jest.fn(), cachedSessionId: 'nightingale-session' }) }));

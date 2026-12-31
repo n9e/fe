@@ -60,6 +60,8 @@ interface Props {
   setExecuteLoading: (loading: boolean) => void;
   /** Whoever asked for this run, told what it returned. */
   queryRequest?: QueryRequest;
+  /** The user narrowed the panel by hand. */
+  onQueryEdit?: () => void;
   executeQuery: () => void;
 
   stackByField?: string;
@@ -89,6 +91,7 @@ export default function index(props: Props) {
     handleValueFilter,
     setExecuteLoading,
     queryRequest,
+    onQueryEdit,
     executeQuery,
     stackByField,
     setStackByField,
@@ -581,6 +584,7 @@ export default function index(props: Props) {
                 // 这里只更新 serviceParams 从而只刷新日志数据，不刷新直方图
                 // 点击直方图某个柱子时设置时间范围
                 if (params.from && params.to) {
+                  onQueryEdit?.();
                   snapRangeRef.current = {
                     from: params.from * 1000,
                     to: params.to * 1000,
