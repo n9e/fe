@@ -455,7 +455,7 @@ export default function DetailNG(props: Props) {
                     </div>
                   );
                 })}
-              <EventNotifyRecords eventId={eventDetail.id} />
+              <EventNotifyRecords eventId={eventDetail.id} token={token} />
               <TaskTpls eventDetail={eventDetail} />
             </div>
           )}

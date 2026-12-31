@@ -38,12 +38,16 @@ export function getNotifyUsed(): Promise<{ used: boolean; last_at: number }> {
   });
 }
 
-export function getEventNotifyRecords(eventId): Promise<{
+export function getEventNotifyRecords(
+  eventId,
+  token?: string,
+): Promise<{
   sub_rules: AlertSubscribesRecord[];
   notifies: AlertRulesRecords;
 }> {
   return request(`/api/n9e/event-notify-records/${eventId}`, {
     method: RequestMethod.Get,
+    params: token ? { __token: token } : undefined,
   }).then((res) => {
     return (
       res.dat || {
