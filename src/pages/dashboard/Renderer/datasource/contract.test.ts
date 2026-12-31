@@ -1,6 +1,6 @@
 import moment from 'moment';
 
-import type { ITarget } from '@/pages/dashboard/types';
+import type { ITarget, JsonObject } from '@/pages/dashboard/types';
 import type { IVariable } from '@/pages/dashboard/Variables/types';
 
 import { buildDashboardQueryRequest, normalizeDashboardQueryResponse, validateDashboardQueryRequest } from './contract';
@@ -114,7 +114,7 @@ describe('dashboard unified query contract', () => {
       },
     });
 
-    const build = (query: Record<string, unknown>) =>
+    const build = (query: JsonObject) =>
       buildDashboardQueryRequest({
         time: {
           start: moment('2026-07-24T00:00:00.000Z'),
@@ -654,7 +654,7 @@ describe('dashboard unified query contract', () => {
   });
 
   it('silently skips targets that do not meet legacy datasource query prerequisites', () => {
-    const build = (cate: string, query: Record<string, unknown>) =>
+    const build = (cate: string, query: JsonObject) =>
       buildDashboardQueryRequest({
         time: {
           start: moment('2026-07-24T00:00:00.000Z'),
@@ -772,7 +772,7 @@ describe('dashboard unified query contract', () => {
         start: moment('2026-07-24T00:00:00.000Z'),
         end: moment('2026-07-24T01:00:00.000Z'),
       },
-      variables: [{ name: 'metrics', type: 'constant', value: 9, definition: '' }],
+      variables: [{ name: 'metrics', type: 'constant', value: 9, definition: '', datasource: { cate: 'prometheus' } }],
       targets,
       datasourceList: [],
       panelWidth: 800,
@@ -1444,5 +1444,44 @@ describe('dashboard unified query contract', () => {
         ],
       }),
     ).toThrow('cycle');
+  });
+});
+
+describe('ES raw log dates', () => {
+  const raw = '2026-12-31T02:30:40.000Z';
+  const date_format = ' YYYY-MM-DD HH:mm:ss.SSS ';
+  const target: ITarget = { refId: 'A', datasource: { cate: 'elasticsearch', id: 1 }, query: { date_field: '@timestamp', date_format } };
+  const logs = (values: unknown[]) => ({
+    results: [
+      { ref_id: 'A', status: 'success' as const, result_type: 'logs' as const, records: values.map((value) => ({ fields: { '@timestamp': value, nested: { time: raw } } })) },
+    ],
+  });
+
+  it.each(['elasticsearch', 'opensearch'])('formats %s dates without changing source records or log IDs', (cate) => {
+    const targets = [{ ...target, datasource: { cate, id: 1 } }];
+    const invalid = ['not-a-date', '2026-02-30T12:00:00Z', '', ' ', null, undefined, NaN, Infinity, false];
+    const response = logs([raw, '2026-12-31T10:30:40+08:00', '2026-12-31 02:30:40', 1798684240000, '1798684240000', ...invalid]);
+    const normalize = (timezone: string) => normalizeDashboardQueryResponse(response, targets, undefined, { timezone }).series;
+    const utc = normalize('utc');
+    const local = normalize('Asia/Shanghai');
+    expect(utc.map((s) => s.metric['@timestamp'])).toEqual([...Array(5).fill('2026-12-31 02:30:40.000'), ...invalid]);
+    expect(local.map((s) => s.metric['@timestamp'])).toEqual([...Array(5).fill('2026-12-31 10:30:40.000'), ...invalid]);
+    expect(local.map((s) => s.id)).toEqual(utc.map((s) => s.id));
+    expect(response.results[0].records[0].fields['@timestamp']).toBe(raw);
+  });
+
+  it('uses the resolved index pattern field and ignores stale fields, SQL and non-ES queries', () => {
+    const response = logs([raw]);
+    const pattern = { ...target, query: { ...target.query, index_type: 'index_pattern' } };
+    const options = { timezone: 'utc', dateFieldsByRef: { A: 'nested.time' } };
+    expect(normalizeDashboardQueryResponse(response, [pattern], undefined, options).series[0].metric).toEqual({ '@timestamp': raw, 'nested.time': '2026-12-31 02:30:40.000' });
+    for (const item of [
+      pattern,
+      { ...target, query: { ...target.query, syntax: 'sql' } },
+      { ...target, datasource: { cate: 'mysql', id: 1 } },
+      { ...target, query: { ...target.query, date_format: ' ' } },
+    ]) {
+      expect(normalizeDashboardQueryResponse(response, [item]).series[0].metric).toEqual({ '@timestamp': raw, 'nested.time': raw });
+    }
   });
 });

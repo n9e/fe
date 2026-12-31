@@ -59,14 +59,14 @@ const getValueAndToNumber = (value?: SeriesPoint) => {
 
 export const getSerieTextObj = (
   value: number | string | null | undefined,
-  standardOptions?: IStandardOptions,
+  standardOptions?: IStandardOptions & { timezone?: string },
   valueMappings?: IValueMapping[],
   thresholds?: IThresholds,
   valueRange?: [number, number],
   callValueFormatter = true,
   rangeMode: 'lcro' | 'lcrc' = 'lcrc', // lcro: 左闭右开； lcrc: 左闭右闭
 ) => {
-  const { decimals, dateFormat } = standardOptions || {};
+  const { decimals, dateFormat, timezone } = standardOptions || {};
   const unit = standardOptions?.unit;
   const matchedValueMapping = _.find(valueMappings, (item) => {
     const { type, match } = item;
@@ -136,7 +136,7 @@ export const getSerieTextObj = (
   // 2024-09-23 不配置单位或是小数位数时，用默认的单位和小数位数处理
   // TODO: 之前不清楚为什么关闭了默认处理
   const valueObj = callValueFormatter
-    ? valueFormatter({ unit, decimals, dateFormat }, value)
+    ? valueFormatter({ unit, decimals, dateFormat, timezone }, value)
     : {
         value: value,
         unit: unit || '',
@@ -186,11 +186,13 @@ const getCalculatedValuesBySeries = (
     unit,
     decimals,
     dateFormat,
+    timezone,
     valueField,
   }: {
     unit?: string;
     decimals?: number;
     dateFormat?: string;
+    timezone?: string;
     valueField?: string;
   },
   valueMappings?: IValueMapping[],
@@ -233,7 +235,7 @@ const getCalculatedValuesBySeries = (
     values = _.map(values, (item) => {
       return {
         ...item,
-        ...getSerieTextObj(item.stat, { unit, decimals, dateFormat }, valueMappings, thresholds, [minValue as number, maxValue as number]),
+        ...getSerieTextObj(item.stat, { unit, decimals, dateFormat, timezone }, valueMappings, thresholds, [minValue as number, maxValue as number]),
       };
     }) as typeof values;
     return values as CalculatedSeriesValue[];
@@ -291,7 +293,7 @@ const getCalculatedValuesBySeries = (
   values = _.map(values, (item) => {
     return {
       ...item,
-      ...getSerieTextObj(item.stat, { unit, decimals, dateFormat }, valueMappings, thresholds, [minValue as number, maxValue as number]),
+      ...getSerieTextObj(item.stat, { unit, decimals, dateFormat, timezone }, valueMappings, thresholds, [minValue as number, maxValue as number]),
     };
   }) as typeof values;
   return values as unknown as CalculatedSeriesValue[];

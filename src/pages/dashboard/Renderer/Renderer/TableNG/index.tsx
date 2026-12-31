@@ -60,6 +60,7 @@ const ROW_DETAIL_COLUMN_ID = '__table_ng_row_detail__';
 type TableGridRow = Record<string, TextObject>;
 
 interface Props {
+  timezone?: string;
   themeMode?: 'dark';
   isPreview?: boolean;
   id?: string; // dashboardID
@@ -94,6 +95,7 @@ function index(props: Props, ref: React.Ref<{ exportCsv: () => void }>) {
   const { siteInfo } = useContext(CommonStateContext);
   const {
     themeMode,
+    timezone,
     isPreview,
     id: dashboardId,
     values,
@@ -158,7 +160,7 @@ function index(props: Props, ref: React.Ref<{ exportCsv: () => void }>) {
     // 转换链可能合并/减少帧数（如 merge、organize），activeIndex 需收敛到有效范围，避免取到 undefined 帧。
     const safeActiveIndex = Math.min(activeIndex, Math.max(data.length - 1, 0));
     const activeData = data[safeActiveIndex];
-    const formattedData = getFormattedRowData(activeData, { cellOptions, options, overrides, rangeMode });
+    const formattedData = getFormattedRowData(activeData, { cellOptions, options, overrides, rangeMode, timezone });
     const sourceRowByFormattedRow = new WeakMap<object, RowDetailData>();
     _.forEach(formattedData, (formattedRow, index) => {
       const sourceRow = activeData?.rows[index];
@@ -175,7 +177,7 @@ function index(props: Props, ref: React.Ref<{ exportCsv: () => void }>) {
       sourceRowByFormattedRow,
       activeIndex: safeActiveIndex,
     };
-  }, [activeIndex, dataDependency, stableTransformations, stableCellOptions, stableOptions, stableOverrides]);
+  }, [activeIndex, dataDependency, stableTransformations, stableCellOptions, stableOptions, stableOverrides, timezone]);
 
   useEffect(() => {
     setTableFields(columns);

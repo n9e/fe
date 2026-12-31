@@ -4,6 +4,9 @@ import _ from 'lodash';
 import type { IRawTimeRange } from '@/components/TimeRangePicker/types';
 import { parseRange } from '@/components/TimeRangePicker/utils';
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
+import { dateTimeFormat } from '@/utils/datetime/formatter';
+import { isJsonObject } from '@/pages/dashboard/utils/json';
+import { isElasticsearchLike } from '@/plugins/elasticsearch/queryNormalization';
 import flatten from '@/utils/flatten';
 import replaceTemplateVariables, { getBuiltInVariables, replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 import { interpolateIndexPattern } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
@@ -368,11 +371,46 @@ function getAlignmentDatasourceCate(lineage: PrometheusLineage | undefined, targ
   return isExpressionTarget(target) ? undefined : target?.datasource?.cate;
 }
 
+function getElasticsearchRawDateConfig(refId: string, target?: ITarget, request?: DashboardQueryRequest, dateFieldsByRef?: Record<string, string>) {
+  const item = request?.queries.find((query) => query.ref_id === refId);
+  const source = item?.kind === 'query' ? item : undefined;
+  if (!isElasticsearchLike(source?.datasource.cate ?? target?.datasource?.cate)) return;
+  const query = source && isJsonObject(source.query) ? source.query : undefined;
+  const saved = target?.query;
+  if ((query?.syntax ?? saved?.syntax) === 'sql') return;
+  const format = query?.date_format ?? saved?.date_format;
+  if (typeof format !== 'string' || !format.trim()) return;
+  // 切换为索引模式后，编辑器中可能还保留着原索引的时间字段。
+  const isPattern = (query?.index_type ?? saved?.index_type) === 'index_pattern';
+  const dateField = dateFieldsByRef?.[refId] ?? query?.date_field ?? (isPattern ? undefined : saved?.date_field);
+  if (typeof dateField === 'string' && dateField) return { dateField, dateFormat: format.trim() };
+}
+
+function formatElasticsearchDateValue(value: unknown, dateFormat: string, timezone?: string) {
+  let parsed: moment.Moment;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    parsed = moment.utc(value);
+  } else if (typeof value === 'string' && value.trim()) {
+    const text = value.trim();
+    parsed = /^\d{13}$/.test(text) ? moment.utc(Number(text)) : moment.utc(text, [moment.ISO_8601, moment.RFC_2822], true);
+    if (!parsed.isValid()) {
+      // Date.parse 会把 2 月 30 日等越界日期自动进位，保留这类原值。
+      if (parsed.invalidAt() >= 0) return value;
+      const ms = Date.parse(text);
+      if (Number.isNaN(ms)) return value;
+      parsed = moment.utc(ms);
+    }
+  } else {
+    return value;
+  }
+  return parsed.isValid() ? dateTimeFormat(parsed, { timeZone: timezone, format: dateFormat }) : value;
+}
+
 export function normalizeDashboardQueryResponse(
   response: DashboardQueryResponse,
   targets: ITarget[],
   request?: DashboardQueryRequest,
-  options: { spanNulls?: boolean } = {},
+  options: { spanNulls?: boolean; timezone?: string; dateFieldsByRef?: Record<string, string> } = {},
 ): NormalizedDashboardQueryResponse {
   const series: DashboardSeries[] = [];
   const errorsByRef: NormalizedDashboardQueryResponse['errorsByRef'] = {};
@@ -414,13 +452,19 @@ export function normalizeDashboardQueryResponse(
       return;
     }
 
+    const dateConfig = getElasticsearchRawDateConfig(refId, target, request, options.dateFieldsByRef);
     result.records.forEach((record) => {
       const fields = record.fields ?? {};
       const locationKey = JSON.stringify(fields);
+      const metric = flatten(fields);
+      if (dateConfig && Object.prototype.hasOwnProperty.call(metric, dateConfig.dateField)) {
+        const { dateField, dateFormat } = dateConfig;
+        metric[dateField] = formatElasticsearchDateValue(metric[dateField], dateFormat, options.timezone);
+      }
       series.push({
         id: record.id || `${refId}:log:${stableIdentityHash(locationKey)}`,
         refId,
-        metric: flatten(fields),
+        metric,
         data: [],
         mode: 'raw',
         target,
