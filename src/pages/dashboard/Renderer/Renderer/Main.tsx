@@ -33,7 +33,6 @@ import CloneIcon from '../components/CloneIcon';
 import Markdown from '../../Components/Markdown';
 import getPanelCustomTimeDescribe from '../utils/getPanelCustomTimeDescribe';
 import Inspect from '../Inspect';
-import PanelErrorBoundary from '../registry/PanelErrorBoundary';
 import PanelRenderer from '../registry/PanelRenderer';
 import { NO_QUERY_PANEL_TYPES } from '../registry/panelTypes';
 import type { PanelChartProps } from '../registry/types';
@@ -114,7 +113,7 @@ function getLoadingBarDuration(width?: number) {
 }
 
 /** 渲染单个仪表盘面板的标题、查询状态、图表和操作入口。 */
-function PanelContent(
+function index(
   props: IProps & {
     controllersVisible: boolean;
     inViewPort?: boolean;
@@ -543,20 +542,7 @@ function PanelContent(
   );
 }
 
-// Keep configuration and header errors local too, before PanelRenderer mounts.
-function Panel(props: React.ComponentProps<typeof PanelContent>) {
-  return (
-    <PanelErrorBoundary
-      fallback={<PanelErrorIcon label={props.values.name} />}
-      resetConfig={props.values}
-      resetKey={JSON.stringify([props.values.id, props.values.type, props.queryResult.revision])}
-    >
-      <PanelContent {...props} />
-    </PanelErrorBoundary>
-  );
-}
-
-export default React.memo(Panel, (prevProps, nextProps) => {
+export default React.memo(index, (prevProps, nextProps) => {
   const omitKeys = [
     'setRange',
     'onCloneClick',
@@ -569,11 +555,5 @@ export default React.memo(Panel, (prevProps, nextProps) => {
     'setInspect',
     'setViewModalVisible',
   ];
-  try {
-    return _.isEqual(_.omit(prevProps, omitKeys), _.omit(nextProps, omitKeys));
-  } catch {
-    // Comparing a broken previous config runs outside the panel error boundary.
-    // Render the replacement inside the boundary so the panel can recover.
-    return false;
-  }
+  return _.isEqual(_.omit(prevProps, omitKeys), _.omit(nextProps, omitKeys));
 });

@@ -3,9 +3,7 @@ import { useLocation, useHistory } from 'react-router-dom';
 import queryString from 'query-string';
 import moment from 'moment';
 import _ from 'lodash';
-import { Space, Alert } from 'antd';
-import { useTranslation } from 'react-i18next';
-import { CommonStateContext } from '@/App';
+import { Space } from 'antd';
 import { FormInstance } from 'antd/lib/form/Form';
 
 import { SIZE } from '@/utils/constant';
@@ -15,7 +13,6 @@ import { IRawTimeRange, timeRangeUnix, isMathString } from '@/components/TimeRan
 import { getHistoryEventsById } from '@/services/warning';
 
 import { queryStringOptions } from '../constants';
-import { metricSource } from '../metricSource';
 import ProbeBanner from '../components/ProbeBanner';
 import HistoricalRecords, { setLocalQueryHistory } from './HistoricalRecords';
 import { usePrometheusAiDock } from './aiDock';
@@ -72,6 +69,7 @@ export default function Prometheus(props: IProps) {
   const { search } = useLocation();
   const query = queryString.parse(search, queryStringOptions);
   const defaultPromQL = promQL ? promQL : typeof query.prom_ql === 'string' ? query.prom_ql : '';
+  const [defaultTimeState, setDefaultTimeState] = useState<undefined | IRawTimeRange>();
   const [promql, setPromql] = useState<string>(defaultPromQL);
   // 体检落地横幅：仅 __from=ds_verify 进入且首个面板展示；用户接管（改查询/点查询）或点 × 后收起
   const [probeBannerVisible, setProbeBannerVisible] = useState<boolean>(query.__from === 'ds_verify' && panelIdx === 0);
@@ -81,59 +79,42 @@ export default function Prometheus(props: IProps) {
     onTakeOver: () => setProbeBannerVisible(false),
   });
 
-  const { t } = useTranslation('explorer');
-  const { datasourceList } = React.useContext(CommonStateContext);
-  const [invalidEvent, setInvalidEvent] = useState(false);
-  const sources = React.useRef(datasourceList);
-  sources.current = datasourceList;
-  const explicit = new URLSearchParams(search).has('data_source_id');
-  const eventId = new URLSearchParams(search).get('__event_id');
   useEffect(() => {
-    setInvalidEvent(false);
-    if (!eventId || defaultPromQL || explicit) {
-      setPromql(defaultPromQL);
-      return;
-    }
-    let current = true;
-    const original = form.getFieldValue?.('datasourceValue');
-    const active = () => current && form.getFieldValue?.('datasourceValue') === original;
-    getHistoryEventsById(Number(eventId))
-      .then(({ dat }) => {
-        if (!active()) return;
-        if (
-          dat?.cate !== 'prometheus' ||
-          !dat.prom_ql?.trim() ||
-          !Number.isSafeInteger(dat.datasource_id) ||
-          metricSource('?data_source_id=' + dat.datasource_id, sources.current || []) !== 'prometheus'
-        ) {
-          setInvalidEvent(true);
-          return;
+    if (query.__event_id) {
+      getHistoryEventsById(_.toNumber(query.__event_id)).then((res) => {
+        const dat = res.dat;
+        if (dat.cate === 'prometheus') {
+          form.setFieldsValue({
+            datasourceValue: dat.datasource_id,
+          });
+          setPromql(dat.prom_ql);
         }
-        form.setFieldsValue({ datasourceValue: dat.datasource_id });
-        setPromql(dat.prom_ql);
-      })
-      .catch(() => {
-        if (active()) setInvalidEvent(true);
       });
-    return () => {
-      current = false;
-    };
-  }, [eventId, defaultPromQL, form, explicit]);
-
-  // A history entry can change the drilldown window without changing the panel.
-  // Derive its initial range before PromGraph can query the previous window.
-  const defaultTimeState = React.useMemo<IRawTimeRange | undefined>(() => {
-    const controlled = externalRange ?? defaultTime;
-    if (controlled) return controlled;
-    if (typeof query.start === 'string' && typeof query.end === 'string') {
-      return {
-        start: isMathString(query.start) ? query.start : moment.unix(_.toNumber(query.start)),
-        end: isMathString(query.end) ? query.end : moment.unix(_.toNumber(query.end)),
-      };
+    } else {
+      setPromql(defaultPromQL);
     }
-  }, [externalRange, defaultTime, query.start, query.end]);
+  }, [query.__event_id, defaultPromQL]);
 
-  if (invalidEvent) return <Alert type='warning' showIcon message={t('invalidMetricSource')} />;
+  useEffect(() => {
+    const initialTime = externalRange ?? defaultTime;
+    if (!initialTime) {
+      if (typeof query.start === 'string' && typeof query.end === 'string') {
+        setDefaultTimeState({
+          start: isMathString(query.start) ? query.start : moment.unix(_.toNumber(query.start)),
+          end: isMathString(query.end) ? query.end : moment.unix(_.toNumber(query.end)),
+        });
+      }
+    } else {
+      setDefaultTimeState(initialTime);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (externalRange?.start && externalRange?.end) {
+      setDefaultTimeState(externalRange);
+    }
+  }, [externalRange]);
+
   return (
     <TooltipPinningContext.Provider value={false}>
       <PromGraph

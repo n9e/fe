@@ -1,5 +1,4 @@
 const pt_BR = {
-  invalidMetricSource: 'Não foi possível identificar a fonte de dados. Verifique o link e suas permissões.',
   title: 'Consulta instantânea',
   log_title: 'Busca de logs',
   add_btn: 'Adicionar um painel de consulta',

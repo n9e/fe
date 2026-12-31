@@ -142,15 +142,9 @@ export default function index(props: IProps) {
   const [queryStats, setQueryStats] = useState<QueryStats | null>(null);
   const [errorContent, setErrorContent] = useState('');
   const [tabActiveKey, setTabActiveKey] = useState(type || defaultType || 'table');
-  // The children query on mount. Supplying the selected window in a parent
-  // effect would send an extra request for the current time or the last hour.
-  const selectedRange = typeof defaultTime !== 'number' && defaultTime?.start && defaultTime.end ? defaultTime : undefined;
-  const [timestamp, setTimestamp] = useState<number | undefined>(() => {
-    if (typeof defaultTime === 'number') return tabActiveKey === 'table' ? defaultTime : undefined;
-    return selectedRange && !isMathString(selectedRange.end) ? timeRangeUnix(selectedRange).end : undefined;
-  });
+  const [timestamp, setTimestamp] = useState<number>(); // for table
   const [refreshFlag, setRefreshFlag] = useState(_.uniqueId('refreshFlag_')); // for table
-  const [range, setRange] = useState<IRawTimeRange>(() => (defaultRange?.start && defaultRange.end ? defaultRange : selectedRange || { start: 'now-1h', end: 'now' }));
+  const [range, setRange] = useState<IRawTimeRange>({ start: 'now-1h', end: 'now' }); // for graph
   const [minStep, setMinStep] = useState<number>(); // for graph
   const [maxDataPoints, setMaxDataPoints] = useState<number>(); // for graph
   const rangeRef = useRef(range);
@@ -207,10 +201,7 @@ export default function index(props: IProps) {
     setSeriesFilterText('');
   }, []);
 
-  const previousTime = useRef(defaultTime);
   useEffect(() => {
-    if (previousTime.current === defaultTime) return;
-    previousTime.current = defaultTime;
     if (typeof defaultTime === 'number') {
       if (tabActiveKey == 'table') {
         setRelativeRange(undefined);
