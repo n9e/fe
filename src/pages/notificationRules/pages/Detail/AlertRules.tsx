@@ -13,7 +13,7 @@ interface Props {
 export default function AlertRules(props: Props) {
   const { id } = props;
   const [refreshFlag, setRefreshFlag] = useState<string>(_.uniqueId('refresh_'));
-  const [data, setData] = useState<AlertRuleType<any>[]>([]);
+  const [data, setData] = useState<AlertRuleType<any>[]>();
   const [loading, setLoading] = useState(false);
   const fetchData = () => {
     setLoading(true);

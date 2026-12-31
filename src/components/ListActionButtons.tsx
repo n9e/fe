@@ -1,17 +1,16 @@
 import React from 'react';
 import { Button, Dropdown, Tooltip } from 'antd';
-import { Ellipsis, Import, Plus } from 'lucide-react';
+import { Ellipsis, Import } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const buttonClass = 'inline-flex items-center justify-center';
 
 export function ListAddButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
-  const label = t('common:btn.add');
   return (
-    <Tooltip title={label}>
-      <Button type='primary' aria-label={label} icon={<Plus size={16} />} className={buttonClass} onClick={onClick} />
-    </Tooltip>
+    <Button type='primary' onClick={onClick}>
+      {t('common:btn.add')}
+    </Button>
   );
 }
 

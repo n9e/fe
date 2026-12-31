@@ -14,6 +14,11 @@ const ja_JP = {
   group_id_placeholder: 'ビジネスグループを選択してください',
   note_placeholder: 'アラート発火時の処理提案、関連ドキュメントリンク、当直情報などを入力',
   search_placeholder: 'ID、名前、タグ、クエリで検索',
+  metrics: {
+    total: 'ルール総数',
+    firing: 'アラート中',
+    disabled: '無効',
+  },
   status_triggered: 'アラート中',
   status_normal: '正常',
   notify_rule_not_found: '対応する通知ルールが見つかりません',

@@ -15,6 +15,11 @@ const id_ID = {
   group_id_placeholder: 'Pilih grup bisnis',
   note_placeholder: 'Tempat menuliskan saran penanganan saat alert terpicu, tautan dokumen terkait, jadwal jaga, dan catatan tambahan lain',
   search_placeholder: 'Cari ID, nama, label, atau kueri',
+  metrics: {
+    total: 'Total aturan',
+    firing: 'Sedang alert',
+    disabled: 'Dinonaktifkan',
+  },
   status_triggered: 'Sedang alert',
   status_normal: 'Tidak ada alert',
   notify_rule_not_found: 'Aturan notifikasi yang cocok tidak ditemukan',

@@ -14,6 +14,11 @@ const zh_CN = {
   group_id_placeholder: '请选择业务组',
   note_placeholder: '可填写告警触发时的处理建议、关联文档链接或值班安排等补充信息',
   search_placeholder: '搜索 ID、名称、标签或查询语句',
+  metrics: {
+    total: '规则总数',
+    firing: '告警中',
+    disabled: '已停用',
+  },
   status_triggered: '告警中',
   status_normal: '无告警',
   notify_rule_not_found: '未找到对应的通知规则',

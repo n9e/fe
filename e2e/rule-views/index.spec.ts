@@ -132,14 +132,13 @@ for (const dark of [false, true]) {
           await select.click();
           await page.locator('.ant-select-item-option').getByText(name, { exact: true }).click();
         };
-        const actions = page.locator('.best-looking-scroll > .flex.items-start > .ant-space.shrink-0');
+        const actions = page.locator('.best-looking-scroll .flex.items-start > .shrink-0');
         if (alert || dashboard) {
           const buttons = actions.locator('button');
-          await expect(actions.locator('.ant-btn-group button')).toHaveCount(2);
           await expect(buttons).toHaveCount(4);
-          for (const [index, icon] of ['plus', 'ellipsis', 'import', 'settings-2'].entries()) {
+          for (const [index, icon] of [undefined, 'ellipsis', 'import', 'settings-2'].entries()) {
             const button = buttons.nth(index);
-            await expect(button.locator('svg.lucide-' + icon)).toBeVisible();
+            if (icon) await expect(button.locator('svg.lucide-' + icon)).toBeVisible();
             await expect(button).toHaveAccessibleName(/.+/);
             await expect(button).toHaveCSS('height', '32px');
           }
@@ -221,11 +220,13 @@ for (const dark of [false, true]) {
         await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         const groupCard = await page.locator('.n9e-biz-group-container').boundingBox();
         const viewBar = await toolbar.boundingBox();
-        const filtersBar = await panel.locator(':scope > .flex.items-start').boundingBox();
-        const ruleTable = await panel.locator(':scope > .fc-enhanced-table').boundingBox();
+        const filtersBar = await panel.locator('.flex.items-start').first().boundingBox();
+        const ruleTable = await panel.locator('.fc-enhanced-table').first().boundingBox();
+        // The alert rules page starts with its metrics, the others with the toolbar.
+        const firstRegion = alert ? await panel.locator('button[aria-pressed]').first().locator('..').boundingBox() : filtersBar;
         const groupGap = groupCard!.y - viewBar!.y - viewBar!.height;
         expect(groupGap).toBe(8);
-        expect(filtersBar!.y).toBe(viewBar!.y);
+        expect(firstRegion!.y).toBe(viewBar!.y);
         expect(ruleTable!.y - filtersBar!.y - filtersBar!.height).toBeCloseTo(groupGap, 1);
         expect(bounds.width).toBeGreaterThan(100);
         expect(bounds.height).toBe(32);

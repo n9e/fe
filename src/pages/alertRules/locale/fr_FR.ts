@@ -15,6 +15,11 @@ const fr_FR = {
   group_id_placeholder: 'Sélectionnez un groupe métier',
   note_placeholder: "Notez ici les consignes de traitement, les liens vers la documentation, le planning d'astreinte et toute autre information utile",
   search_placeholder: 'ID, nom, étiquette ou requête',
+  metrics: {
+    total: 'Total des règles',
+    firing: 'En alerte',
+    disabled: 'Désactivées',
+  },
   status_triggered: 'En alerte',
   status_normal: 'Aucune alerte',
   notify_rule_not_found: 'Aucune règle de notification correspondante',
