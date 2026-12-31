@@ -2,13 +2,6 @@
   .ant-picker {
     padding-bottom: 5px !important; // 原 6px 会导致高度大于 32px，导致表单项高度不一致
   }
-
-  // Recording rules reuse the per-datasource preview components, so their purple outline is neutralised here instead of in each component.
-  .ant-btn-primary.ant-btn-background-ghost:not([disabled]):not(:hover):not(:focus):not(:active) {
-    color: var(--fc-text-1);
-    border-color: var(--fc-antd-border-color);
-    background: transparent;
-  }
 }
 
 // The form scrolls by wheel, keyboard or the step list, so its own scrollbar is hidden.
@@ -30,34 +23,8 @@
   }
 }
 
-// The dark brand purple glares on near-black cards: secondary links stay grey until hovered, selected states use dimmer theme violets.
-// !important is needed where the element carries a Tailwind utility, which is compiled as important.
+// Data source type cards. !important is needed because they carry Tailwind utilities, which are compiled as important.
 .theme-dark .n9e-alert-rule-form-ng-container {
-  .n9e-alert-rule-muted-link:not(:hover) {
-    color: var(--fc-text-3) !important;
-  }
-
-  .ant-radio-checked:not(.ant-radio-disabled) .ant-radio-inner {
-    border-color: var(--fc-violet-7);
-
-    &::after {
-      background-color: var(--fc-violet-8);
-    }
-  }
-
-  .ant-switch-checked {
-    background: var(--fc-violet-7);
-  }
-
-  .ant-radio-group-solid .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-    background: var(--fc-violet-7);
-    border-color: transparent; // a translucent border would stack on the translucent background
-
-    &::before {
-      background-color: transparent;
-    }
-  }
-
   [role='radio'][aria-checked='true']:not(:disabled) {
     border-color: var(--fc-violet-7) !important;
 

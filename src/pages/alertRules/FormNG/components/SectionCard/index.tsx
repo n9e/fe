@@ -8,6 +8,8 @@ import { CommonStateContext } from '@/App';
 import DocumentDrawer from '@/components/DocumentDrawer';
 import UsageDocs from '@/components/UsageDocs';
 
+import './style.less';
+
 export interface SectionItem {
   key: string;
   title: string;
@@ -17,7 +19,7 @@ export interface SectionItem {
   helpDoc?: {
     documentPath: string;
   };
-  /** Neutral single-line header with tighter spacing. Set per item because other forms share this card and keep the original look. */
+  /** Neutral single-line header with tighter spacing. Set per item because the Pro collect and network device forms share this card and keep the original look. */
   compact?: boolean;
 }
 

@@ -17,7 +17,6 @@
 import React, { useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import { Form, Card, Select, Col, Button, Row, message, Checkbox, Radio, Modal, Space, InputNumber, Input, Switch, Tag, Alert } from 'antd';
 import { PlusCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
-import { ListFilter } from 'lucide-react';
 import _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router';
@@ -112,7 +111,7 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
         title: t('filter_configs'),
         description: t('filter_configs_desc'),
         tag: 'core',
-        icon: <ListFilter size={14} />,
+        compact: true,
         helpDoc: {
           documentPath: DOC_URL,
         },
@@ -122,12 +121,14 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
         title: t('notify_configs'),
         description: t('notify_configs_desc'),
         tag: 'core',
+        compact: true,
       },
       {
         key: 'basic',
         title: t('basic_configs'),
         description: t('basic_configs_desc'),
         tag: 'default',
+        compact: true,
       },
     ];
     return items;
@@ -334,6 +335,7 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
       <Form
         form={form}
         layout='vertical'
+        className='n9e-section-form'
         onFinish={onFinish}
         onFinishFailed={({ errorFields }) => {
           expandErrorSections(errorFields);
@@ -451,14 +453,13 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
                   <Space wrap>
                     {_.map(selectedRules, (item) => (
                       <Tag
-                        color='purple'
                         key={item.id}
                         closable
                         onClose={() => {
                           setSelectedRules(selectedRules.filter((row) => row.id !== item.id));
                         }}
                       >
-                        <Link to={`/alert-rules/edit/${item.id}`} target='_blank'>
+                        <Link className='hover:text-primary' to={`/alert-rules/edit/${item.id}`} target='_blank'>
                           {item.name}
                         </Link>
                       </Tag>
@@ -544,7 +545,6 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
             item={sectionMap.notify}
             index={sectionKeys.indexOf('notify')}
             summary={notifySummary}
@@ -675,7 +675,6 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
             item={sectionMap.basic}
             index={sectionKeys.indexOf('basic')}
             summary={basicSummary}
@@ -705,7 +704,7 @@ const OperateForm: React.FC<Props> = ({ detail = {} as subscribeItem, type }) =>
           <NotifyExtra />
         </div>
         <AffixWrapper>
-          <Card size='small' className='affix-bottom-shadow max-w-[1200px] mx-auto mt-4'>
+          <Card size='small' className='affix-bottom-shadow max-w-[1200px] mx-auto'>
             <Space>
               <Button type='primary' htmlType='submit'>
                 {type === 1 ? t('common:btn.save') : type === 2 ? t('common:btn.clone') : t('common:btn.create')}

@@ -79,7 +79,7 @@ export default function index(props: Props) {
 
   return (
     <>
-      <SectionCard className='mt-4' item={item} index={index} collapsed={collapsed} setCollapsed={setCollapsed}>
+      <SectionCard item={item} index={index} collapsed={collapsed} setCollapsed={setCollapsed}>
         <Form.List name='pipeline_configs'>
           {(fields, { add, remove }) => (
             <>

@@ -79,8 +79,6 @@ export default function TestButton(props: Props) {
   return (
     <>
       <Button
-        ghost
-        type='primary'
         onClick={() => {
           setVisible(true);
         }}

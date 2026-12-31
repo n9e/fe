@@ -24,7 +24,7 @@ export default function ScenarioTips() {
   if (!visible) return null;
 
   return (
-    <div className='relative mb-4 p-4 rounded-lg fc-border bg-fc-100'>
+    <div className='relative mb-2 px-4 py-3 rounded-lg fc-border bg-fc-100'>
       <CloseOutlined
         className='absolute right-3 top-3 text-[12px] text-soft hover:text-title cursor-pointer'
         onClick={() => {
@@ -33,13 +33,13 @@ export default function ScenarioTips() {
         }}
       />
       <div className='flex items-center gap-2 mb-2 pr-6 font-bold text-title'>
-        <Lightbulb size={14} className='text-primary shrink-0' />
+        <Lightbulb size={14} className='text-soft shrink-0' />
         {t('scenario_tips.title')}
       </div>
       <ScenarioList className='text-soft' />
       <UsageDocs>
         <a
-          className='inline-block mt-2 ml-[18px]'
+          className='n9e-alert-rule-muted-link inline-block mt-2 ml-[18px]'
           onClick={() => {
             DocumentDrawer({
               language: i18n.language,

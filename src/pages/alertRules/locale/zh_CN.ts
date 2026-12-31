@@ -511,8 +511,6 @@ const zh_CN = {
     triggers_nodata_desc: '之前查到过数据，现在查不到就告警；重新查到数据就恢复',
     triggers_anomaly_desc: '基于历史基线进行异常检测，无需人工设定阈值',
     threshold_judgment: '阈值判断',
-    collapse_expand_all: '展开全部',
-    collapse_collapse_all: '收起全部',
     collapse_sidebar: '收起侧边栏',
     expand_sidebar: '展开侧边栏',
     test_fire: {

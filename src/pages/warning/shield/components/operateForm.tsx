@@ -17,7 +17,6 @@
 import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import { Form, Input, Card, Select, Col, Button, Row, message, DatePicker, Tooltip, Space, Radio, TimePicker, Checkbox, Alert } from 'antd';
 import { PlusCircleOutlined, MinusCircleOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { ListFilter, BellOff, FileText } from 'lucide-react';
 import { useHistory } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
@@ -107,7 +106,7 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
         title: t('filter_configs'),
         description: t('filter_configs_desc'),
         tag: 'core',
-        icon: <ListFilter size={14} />,
+        compact: true,
         helpDoc: {
           documentPath: DOC_PATH,
         },
@@ -117,14 +116,14 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
         title: t('mute_configs'),
         description: t('mute_configs_desc'),
         tag: 'core',
-        icon: <BellOff size={14} />,
+        compact: true,
       },
       {
         key: 'basic',
         title: t('basic_configs'),
         description: t('basic_configs_desc'),
         tag: 'default',
-        icon: <FileText size={14} />,
+        compact: true,
       },
     ];
   }, [i18n.language]);
@@ -274,7 +273,7 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
       <Form
         form={form}
         layout='vertical'
-        className='operate-form'
+        className='operate-form n9e-section-form'
         onFinish={onFinish}
         initialValues={{
           ...detail,
@@ -386,7 +385,6 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
             item={sectionMap.mute!}
             index={sectionKeys.indexOf('mute')}
             collapsed={sectionCollapsed.mute}
@@ -619,7 +617,6 @@ const OperateForm: React.FC<Props> = ({ detail = {}, type }: any) => {
           </SectionCard>
 
           <SectionCard
-            className='mt-4'
             item={sectionMap.basic!}
             index={sectionKeys.indexOf('basic')}
             collapsed={sectionCollapsed.basic}
