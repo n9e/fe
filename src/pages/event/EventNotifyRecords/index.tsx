@@ -23,11 +23,12 @@ import { getEventNotifyRecords, DatasourceItem } from './services';
 
 interface Props {
   eventId: number;
+  token?: string;
 }
 
 export default function index(props: Props) {
   const { t } = useTranslation('AlertCurEvents');
-  const { eventId } = props;
+  const { eventId, token } = props;
   const [data, setData] = useState<{
     alertRulesRecords: DatasourceItem[];
     alertSubscribesRecords: DatasourceItem[];
@@ -102,7 +103,7 @@ export default function index(props: Props) {
 
   useEffect(() => {
     if (eventId && visible) {
-      getEventNotifyRecords(eventId)
+      getEventNotifyRecords(eventId, token)
         .then((res) => {
           const alertRulesRecords: DatasourceItem[] = [];
           _.forEach(res.notifies, (value, key) => {
@@ -136,7 +137,7 @@ export default function index(props: Props) {
     } else {
       setData(undefined);
     }
-  }, [eventId, visible]);
+  }, [eventId, token, visible]);
 
   return (
     <div>
