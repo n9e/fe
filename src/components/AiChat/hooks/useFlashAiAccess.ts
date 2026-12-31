@@ -13,3 +13,8 @@ export function useCanShowFlashAiIntroduction(surface: 'home' | 'empty'): boolea
   const { homeMode = 'show', emptyMode = 'show' } = useContext(CommonStateContext);
   return canAccess && (!IS_ENT || (surface === 'home' ? homeMode : emptyMode) === 'show');
 }
+
+// Enterprise integration replaces this file. The standalone shell has no FlashAI session host.
+export function useFlashAiLaunchGuard() {
+  return { canAccess: false, guard: () => false };
+}

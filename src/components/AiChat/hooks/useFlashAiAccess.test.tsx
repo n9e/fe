@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { CommonStateContext } from '@/App';
-import { useCanAccessFlashAiChat, useCanShowFlashAiIntroduction } from './useFlashAiAccess';
+import { useFlashAiLaunchGuard, useCanAccessFlashAiChat, useCanShowFlashAiIntroduction } from './useFlashAiAccess';
 
 jest.mock('@/App', () => ({ CommonStateContext: require('react').createContext({}) }));
 jest.mock('@/utils/constant', () => ({ IS_ENT: true }));
@@ -45,4 +45,10 @@ test.each([
     </CommonStateContext.Provider>,
   );
   expect(!!screen.queryByText('AI introduction')).toBe(allowed);
+});
+
+test('standalone shell cannot launch enterprise analysis even with the enterprise flag', () => {
+  const { result } = renderHook(() => useFlashAiLaunchGuard());
+  expect(result.current.canAccess).toBe(false);
+  expect(result.current.guard()).toBe(false);
 });
