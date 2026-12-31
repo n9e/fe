@@ -218,7 +218,7 @@ export default function FormCpt(props: Props) {
     if (filterIndices.length) {
       setExpandFiltersSignal({ indices: _.uniq(filterIndices), ts: Date.now() });
     }
-    // 升级/聚合分区在 plus 侧内部管理折叠状态，借助展开全部信号展开
+    // 升级/聚合分区在 plus 侧内部管理折叠状态，通过 toggleAllSignal 通知其展开
     if (hasExtraConfigError) {
       setToggleAllSignal({ action: 'expand', ts: Date.now() });
     }
