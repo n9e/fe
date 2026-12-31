@@ -24,6 +24,27 @@ const GRAFANA_DATE_MATH_RE = /^now(?:[+-]\d+[smhdwMyQ]|[+-][smhdwMyQ]|\/1?[smhdw
 const GRAFANA_EMBED_PATH_RE = /(?:^|\/)(?:d|d-solo)(?:\/|$)/;
 const GRAFANA_SOLO_PATH_RE = /(?:^|\/)d-solo(?:\/|$)/;
 const BUILTIN_TIME_TEMPLATE_RE = /^(?:\$__from|\$\{__from\}|\[\[__from\]\]|\$__to|\$\{__to\}|\[\[__to\]\])$/;
+const MAX_IFRAME_MESSAGE_URL_LENGTH = 65536;
+
+/**
+ * 判断当前仪表盘是否存在已挂载且配置了有效 src 的 iframe 视图（整页 mode === 'iframe' 或当前展开渲染的 type === 'iframe' 面板）。
+ * 仅在存在活动嵌入视图时才挂载 window message 监听，面板删除、行折叠或切换到纯原生看板时立即销毁监听。
+ */
+export function hasActiveDashboardIframe(configs?: { mode?: string; iframe_url?: unknown }, activePanels?: ReadonlyArray<{ type?: unknown; custom?: unknown }>): boolean {
+  if (configs?.mode === 'iframe') {
+    return typeof configs.iframe_url === 'string' && configs.iframe_url.trim().length > 0;
+  }
+  if (!Array.isArray(activePanels)) {
+    return false;
+  }
+  return activePanels.some((panel) => {
+    if (!panel || panel.type !== 'iframe') {
+      return false;
+    }
+    const src = panel.custom && typeof panel.custom === 'object' ? (panel.custom as { src?: unknown }).src : undefined;
+    return typeof src === 'string' && src.trim().length > 0;
+  });
+}
 
 export interface DashboardIframeSyncContextValue {
   drivenRouteSearch: string;
@@ -375,21 +396,42 @@ interface ExtractedIframeMessage {
   pathname?: string;
 }
 
-function extractInnerMessage(data: unknown): ExtractedIframeMessage | undefined {
-  if (data === null || typeof data !== 'object') {
+function isExpectedMessageEnvelope(data: unknown): data is Record<string, unknown> {
+  return data !== null && typeof data === 'object' && (data as Record<string, unknown>).type === IFRAME_VIEW_URL_MESSAGE_TYPE;
+}
+
+function isHttpOrHttpsProtocol(protocol: string): boolean {
+  return protocol === 'http:' || protocol === 'https:';
+}
+
+function extractInnerMessage(data: unknown, senderOrigin?: string): ExtractedIframeMessage | undefined {
+  if (!isExpectedMessageEnvelope(data)) {
     return undefined;
   }
-  const payload = data as Record<string, unknown>;
-  if (payload.type !== IFRAME_VIEW_URL_MESSAGE_TYPE) {
+  if (typeof data.pathname === 'string' && data.pathname.length > MAX_IFRAME_MESSAGE_URL_LENGTH) {
     return undefined;
   }
-  const pathname = typeof payload.pathname === 'string' ? payload.pathname : undefined;
-  if (typeof payload.search === 'string') {
-    return { search: payload.search, pathname };
+  const pathname = typeof data.pathname === 'string' ? data.pathname : undefined;
+  if (typeof data.search === 'string') {
+    if (data.search.length > MAX_IFRAME_MESSAGE_URL_LENGTH) {
+      return undefined;
+    }
+    return { search: data.search, pathname };
   }
-  if (typeof payload.url === 'string') {
+  if (typeof data.url === 'string') {
+    if (data.url.length > MAX_IFRAME_MESSAGE_URL_LENGTH) {
+      return undefined;
+    }
     try {
-      const parsed = new URL(payload.url, 'http://localhost');
+      const hasSenderOrigin = typeof senderOrigin === 'string' && senderOrigin.length > 0 && senderOrigin !== 'null';
+      const baseForUrl = hasSenderOrigin ? new URL(senderOrigin).origin : 'http://localhost';
+      const parsed = new URL(data.url, baseForUrl);
+      if (!isHttpOrHttpsProtocol(parsed.protocol)) {
+        return undefined;
+      }
+      if (hasSenderOrigin && !isCompatibleIframeOrigin(parsed.origin, senderOrigin!, baseForUrl)) {
+        return undefined;
+      }
       return {
         search: parsed.search,
         pathname: pathname ?? parsed.pathname,
@@ -504,6 +546,8 @@ export interface ApplyDashboardIframeMessageOptions {
   iframes: Iterable<DashboardIframeCandidate>;
   history: Pick<History, 'location' | 'replace'>;
   baseOrigin?: string;
+  /** 可选的显式受信源白名单；指定后，消息源除匹配已挂载 iframe src 外还必须命中白名单。 */
+  trustedOrigins?: Iterable<string>;
   isWholePageIframe?: boolean;
   protectedKeys?: ReadonlySet<string>;
   sourceOwnedVarKeys?: WeakMap<object, Set<string>>;
@@ -511,14 +555,21 @@ export interface ApplyDashboardIframeMessageOptions {
   onOuterSearchReplace?: (nextSearch: string) => void;
 }
 
-function isCompatibleIframeOrigin(expectedSrc: string, actualOrigin: string, baseOrigin: string): boolean {
+export function isCompatibleIframeOrigin(expectedSrc: string, actualOrigin: string, baseOrigin: string): boolean {
+  if (!expectedSrc || !actualOrigin || actualOrigin === 'null' || actualOrigin.endsWith('/')) {
+    return false;
+  }
   try {
     const expectedUrl = new URL(expectedSrc, baseOrigin);
-    if (expectedUrl.origin === actualOrigin) {
+    const actualUrl = new URL(actualOrigin);
+    const isBareActualOrigin = actualUrl.pathname === '/' && actualUrl.search === '' && actualUrl.hash === '' && actualUrl.username === '' && actualUrl.password === '';
+    if (!isHttpOrHttpsProtocol(expectedUrl.protocol) || !isHttpOrHttpsProtocol(actualUrl.protocol) || !isBareActualOrigin) {
+      return false;
+    }
+    if (expectedUrl.origin === actualUrl.origin) {
       return true;
     }
-    const actualUrl = new URL(actualOrigin);
-    if (expectedUrl.protocol === 'http:' && actualUrl.protocol === 'https:' && expectedUrl.hostname === actualUrl.hostname) {
+    if (expectedUrl.protocol === 'http:' && actualUrl.protocol === 'https:' && expectedUrl.hostname === actualUrl.hostname && expectedUrl.port === actualUrl.port) {
       return true;
     }
     const loopbackIpv4 = ['127', '0', '0', '1'].join('.');
@@ -533,14 +584,28 @@ function isCompatibleIframeOrigin(expectedSrc: string, actualOrigin: string, bas
 }
 
 export function applyDashboardIframeUrlMessage(event: MessageEvent, options: ApplyDashboardIframeMessageOptions): boolean {
-  const currentLocation = options.history.location;
-
-  const extracted = extractInnerMessage(event.data);
-  if (extracted === undefined || !event.source || (typeof event.source !== 'object' && typeof event.source !== 'function')) {
+  if (!event.source || (typeof event.source !== 'object' && typeof event.source !== 'function')) {
+    return false;
+  }
+  if (typeof window !== 'undefined' && event.source === window) {
     return false;
   }
 
+  const extracted = extractInnerMessage(event.data, event.origin);
+  if (extracted === undefined) {
+    return false;
+  }
+
+  const currentLocation = options.history.location;
   const baseOrigin = options.baseOrigin ?? (typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+
+  if (options.trustedOrigins) {
+    const allowedOrigins = Array.from(options.trustedOrigins);
+    if (!allowedOrigins.some((trusted) => isCompatibleIframeOrigin(trusted, event.origin, baseOrigin))) {
+      return false;
+    }
+  }
+
   const iframeList = Array.from(options.iframes);
   let matchedFrame: DashboardIframeCandidate | undefined;
 
@@ -609,13 +674,22 @@ export function useDashboardIframeUrlSync(options: {
   enabled: boolean;
   isWholePageIframe?: boolean;
   protectedKeys?: ReadonlySet<string>;
+  trustedOrigins?: Iterable<string>;
   containerRef: React.RefObject<HTMLElement | null>;
   history: Pick<History, 'location' | 'replace'>;
   onInnerTimeRangeChange?: (range: IRawTimeRange) => void;
   onOuterSearchReplace?: (nextSearch: string) => void;
 }): void {
-  const { enabled, isWholePageIframe = false, protectedKeys, containerRef, history, onInnerTimeRangeChange, onOuterSearchReplace } = options;
+  const { enabled, isWholePageIframe = false, protectedKeys, trustedOrigins, containerRef, history, onInnerTimeRangeChange, onOuterSearchReplace } = options;
   const sourceOwnedVarKeysRef = useRef<WeakMap<object, Set<string>>>(new WeakMap());
+  const isWholePageIframeRef = useRef(isWholePageIframe);
+  isWholePageIframeRef.current = isWholePageIframe;
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const protectedKeysRef = useRef(protectedKeys);
+  protectedKeysRef.current = protectedKeys;
+  const trustedOriginsRef = useRef(trustedOrigins);
+  trustedOriginsRef.current = trustedOrigins;
   const onInnerTimeRangeChangeRef = useRef(onInnerTimeRangeChange);
   onInnerTimeRangeChangeRef.current = onInnerTimeRangeChange;
   const onOuterSearchReplaceRef = useRef(onOuterSearchReplace);
@@ -627,21 +701,29 @@ export function useDashboardIframeUrlSync(options: {
     }
 
     const handleMessage = (event: MessageEvent) => {
+      if (!isExpectedMessageEnvelope(event.data) || !event.source || event.source === window) {
+        return;
+      }
       const container = containerRef.current;
       if (!container) {
         return;
       }
-      const iframeNodes = Array.from(container.querySelectorAll('iframe')).map((el) => ({
+      const iframeElements = container.querySelectorAll('iframe');
+      if (iframeElements.length === 0) {
+        return;
+      }
+      const iframeNodes = Array.from(iframeElements).map((el) => ({
         contentWindow: el.contentWindow,
-        src: el.getAttribute('src') || el.src || '',
+        src: el.getAttribute('src')?.trim() || '',
       }));
 
       applyDashboardIframeUrlMessage(event, {
         iframes: iframeNodes,
-        history,
+        history: historyRef.current,
         baseOrigin: window.location.origin,
-        isWholePageIframe,
-        protectedKeys,
+        trustedOrigins: trustedOriginsRef.current,
+        isWholePageIframe: isWholePageIframeRef.current,
+        protectedKeys: protectedKeysRef.current,
         sourceOwnedVarKeys: sourceOwnedVarKeysRef.current,
         onInnerTimeRangeChange: onInnerTimeRangeChangeRef.current,
         onOuterSearchReplace: onOuterSearchReplaceRef.current,
@@ -652,5 +734,5 @@ export function useDashboardIframeUrlSync(options: {
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [enabled, isWholePageIframe, protectedKeys, containerRef, history]);
+  }, [enabled, containerRef]);
 }

@@ -68,6 +68,7 @@ import {
   DashboardIframeSyncContext,
   formatTimeRangeBound,
   getIframeRelevantSearchSignature,
+  hasActiveDashboardIframe,
   parseIframeTimeRangeFromSearch,
   parseOuterTimeRangeFromSearch,
   replaceIframeDetailTimeSearch,
@@ -205,6 +206,7 @@ function DetailContent(props: IProps) {
   const effectiveIsPreview = isPreview || fullscreenDisplayOptions.readonly;
   const effectiveIsAuthorized = isAuthorized && !fullscreenDisplayOptions.readonly;
   const [dashboard, setDashboard] = useState<Dashboard>({} as Dashboard);
+  const [loadedRouteId, setLoadedRouteId] = useState<string>();
   const [dashboardLinks, setDashboardLinks] = useState<ILink[]>();
   const [panels, setPanels] = useState<IPanel[]>([]);
   const [annotations, setAnnotations] = useState<DashboardAnnotation[]>([]);
@@ -304,6 +306,7 @@ function DetailContent(props: IProps) {
     return names;
   }, [dashboard.configs?.mode, dashboard.configs?.var, variablesWithOptions]);
   const isDetailIframeSyncEnabled = !embedded && !isPreview && !isBuiltin;
+  const hasActiveIframeSyncTarget = isDetailIframeSyncEnabled && loadedRouteId === id && hasActiveDashboardIframe(dashboard.configs, panels);
   const resolvedIframeDrivenRange = iframeDrivenState.id === id ? iframeDrivenState.range : range;
   const resolvedIframeDrivenSearch = iframeDrivenState.id === id ? iframeDrivenState.search : initialRouteSearchRef.current.search;
   const iframeReloadKey = iframeDrivenState.reloadKey;
@@ -354,7 +357,7 @@ function DetailContent(props: IProps) {
     [isDetailIframeSyncEnabled, resolvedIframeDrivenSearch, resolvedIframeDrivenRange, iframeReloadKey, getLatestLiveSnapshot],
   );
   useDashboardIframeUrlSync({
-    enabled: isDetailIframeSyncEnabled,
+    enabled: hasActiveIframeSyncTarget,
     isWholePageIframe: dashboard.configs?.mode === 'iframe',
     protectedKeys: nativeVariableNames,
     containerRef,
@@ -548,6 +551,7 @@ function DetailContent(props: IProps) {
           configs,
         };
         setDashboard(newDashboard);
+        setLoadedRouteId(id);
         if (!embedded && !isPreview && !isBuiltin && !outerRangeModifiedRef.current.modified && !props.range) {
           const initialParams = new URLSearchParams(initialRouteSearchRef.current.search);
           const configVarNames = new Set((configs?.var ?? []).map((item: IVariable) => item?.name).filter(Boolean));
