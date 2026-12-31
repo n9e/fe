@@ -15,6 +15,11 @@ const es_ES = {
   group_id_placeholder: 'Selecciona el grupo de negocio',
   note_placeholder: 'Usa este campo para las pautas de respuesta a la alerta, enlaces de documentación, el turno de guardia y otra información complementaria',
   search_placeholder: 'ID, nombre, etiqueta o consulta',
+  metrics: {
+    total: 'Total de reglas',
+    firing: 'En alerta',
+    disabled: 'Desactivadas',
+  },
   status_triggered: 'En alerta',
   status_normal: 'Sin alertas',
   notify_rule_not_found: 'No se encontró ninguna regla de notificación correspondiente',

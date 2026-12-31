@@ -15,6 +15,11 @@ const ko_KR = {
   group_id_placeholder: '비즈니스 그룹을 선택하세요',
   note_placeholder: '알림이 발생했을 때의 대응 방법, 관련 문서 링크, 당직 일정 등 보충 정보를 적을 수 있습니다',
   search_placeholder: 'ID, 이름, 레이블 또는 쿼리 검색',
+  metrics: {
+    total: '전체 규칙',
+    firing: '알림 발생 중',
+    disabled: '비활성화됨',
+  },
   status_triggered: '알림 발생 중',
   status_normal: '알림 없음',
   notify_rule_not_found: '해당하는 통지 규칙을 찾지 못했습니다',

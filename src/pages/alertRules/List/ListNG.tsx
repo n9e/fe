@@ -2,7 +2,7 @@ import React, { useContext, useState, useEffect } from 'react';
 import { Space, Select, Input, Button, Tooltip, Tag, Modal, Switch, message } from 'antd';
 import { ColumnType } from 'antd/lib/table';
 import { SearchOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { TriangleAlert, CircleCheckBig } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDebounceFn } from 'ahooks';
 import _ from 'lodash';
@@ -10,6 +10,7 @@ import { Link, useHistory, useLocation } from 'react-router-dom';
 
 import useRowMutation from '@/components/EnhancedTable/useRowMutation';
 import { CommonStateContext } from '@/App';
+import ListPage, { NoMatch } from '@/components/ListPage';
 import { useCanAccessFiremap } from '@/components/FiremapAccess';
 import CopyableText from '@/components/CopyableText';
 import IconFont from '@/components/IconFont';
@@ -17,7 +18,6 @@ import { IS_ENT, IS_PLUS } from '@/utils/constant';
 import { openAuditHistory } from '@/utils/auditLink';
 import { updateAlertRules, deleteStrategy } from '@/services/warning';
 import { allCates, getCateDisplayLabel } from '@/components/AdvancedWrap/utils';
-import RefreshIcon from '@/components/RefreshIcon';
 import RuleViewSelect, { RuleViewGroup } from '@/pages/warning/components/RuleViewSelect';
 import { DatasourceSelectV3 } from '@/components/DatasourceSelect';
 import useVisibleColumns from '@/components/TableColumnSelect/useVisibleColumns';
@@ -46,7 +46,10 @@ interface Filter {
   severities?: number[];
   disabled?: 0 | 1;
   triggerType?: TriggerType;
+  firing?: boolean;
 }
+
+const isFiring = (rule: AlertRuleType<any>) => rule.cur_event_count > 0;
 
 const includesProm = (datasourceList: any[], ids?: number[]) => {
   return _.some(ids, (id) => {
@@ -61,8 +64,10 @@ interface Props {
   showRowSelection?: boolean;
   readonly?: boolean;
   headerExtra?: React.ReactElement;
-  data: AlertRuleType<any>[];
+  /** `undefined` until the rules of the current group are known. */
+  data?: AlertRuleType<any>[];
   loading: boolean;
+  error?: Error;
   setRefreshFlag?: (flag: string) => void;
   onStatusChange?: (ids: React.Key[], disabled: 0 | 1) => void;
   linkTarget?: string;
@@ -77,14 +82,15 @@ export default function AlertRules(props: Props) {
   const { busiGroups, datasourceList, datasourceCateOptions, feats, perms } = useContext(CommonStateContext);
   const canViewAudits = IS_PLUS && (perms?.includes('/system/audits') ?? false);
   const canAccessFiremap = useCanAccessFiremap();
-  const { hideBusinessGroupColumn, showRowSelection, readonly, headerExtra, data, loading, setRefreshFlag, linkTarget, emptyGuide, gids, groupSwitchCount } = props;
+  const { hideBusinessGroupColumn, showRowSelection, readonly, headerExtra, data, loading, error, setRefreshFlag, linkTarget, emptyGuide, gids, groupSwitchCount } = props;
   const { run: runMutation, pendingIds } = useRowMutation();
   const history = useHistory();
   const location = useLocation();
   let defaultFilter = {} as Filter;
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(FILTER_SESSION_STORAGE_KEY) || '{}');
-    defaultFilter = saved;
+    // 告警中筛选只能在指标条上取消，没有指标条的内嵌列表不沿用
+    defaultFilter = props.viewGroup ? saved : { ...saved, firing: undefined };
   } catch (e) {
     console.error(e);
   }
@@ -161,28 +167,29 @@ export default function AlertRules(props: Props) {
           </Space>
         ),
         dataIndex: 'cur_event_count',
-        width: 100,
+        width: 110,
         sorter: (a, b) => {
           return localeCompare(a.cur_event_count, b.cur_event_count);
         },
-        render: (val, record) => {
+        render: (_val, record) => {
+          const openEvents = () => setEventsDrawerProps({ ...eventsDrawerProps, visible: true, title: record.name, rid: record.id });
+          // 颜色只留给需要处理的规则，无告警用普通文字
+          if (!isFiring(record)) {
+            return (
+              <Button type='text' size='small' className='px-0 text-hint' onClick={openEvents}>
+                {t('status_normal')}
+              </Button>
+            );
+          }
           return (
             <Tags
               type='fill'
               borderRadius={6}
-              bgColor={val > 0 ? 'var(--fc-red-3)' : 'var(--fc-green-3)'}
-              fontColor={val > 0 ? 'var(--fc-red-11)' : 'var(--fc-green-11)'}
-              icon={() => (val > 0 ? <TriangleAlert size={14} /> : <CircleCheckBig size={14} />)}
-              hideLabel
-              onTagClick={() => {
-                setEventsDrawerProps({
-                  ...eventsDrawerProps,
-                  visible: true,
-                  title: record.name,
-                  rid: record.id,
-                });
-              }}
-              data={[val > 0 ? t('status_triggered') : t('status_normal')]}
+              bgColor='var(--fc-red-3)'
+              fontColor='var(--fc-red-11)'
+              icon={<TriangleAlert size={14} />}
+              onTagClick={openEvents}
+              data={[`${t('status_triggered')} ${record.cur_event_count}`]}
             />
           );
         },
@@ -399,7 +406,7 @@ export default function AlertRules(props: Props) {
               const productRule = isProductRule(record);
               return (
                 <Tooltip title={productRule ? t('product_rule_readonly_tip') : undefined}>
-                  <span className='inline-flex'>
+                  <span className='inline-flex align-middle'>
                     <Switch
                       loading={pendingIds.has(record.id)}
                       checked={disabled === AlertRuleStatus.Enable}
@@ -438,6 +445,16 @@ export default function AlertRules(props: Props) {
       wait: 500,
     },
   );
+  const filtered = !!filter.search || !!filter.datasourceIds?.length || !!filter.severities?.length || filter.disabled !== undefined || !!filter.triggerType || !!filter.firing;
+  const clearFilters = () => {
+    cancelSearch();
+    setQueryValue('');
+    // prod 没有对应的筛选控件，保持原值
+    handleFilterChange({ prod: filter.prod });
+  };
+  const blank = data?.length === 0;
+  // 创建引导只在确实没有规则时展示；筛选无结果时说明是筛选造成的，避免误导为「尚未创建规则」
+  const emptyText = data?.length === 0 ? emptyGuide : filtered && !loading ? <NoMatch onClear={clearFilters} /> : undefined;
   const filterData = () => {
     return _.filter(data, (item) => {
       const { datasourceIds, search, prod, severities, triggerType } = filter;
@@ -456,6 +473,7 @@ export default function AlertRules(props: Props) {
           // 如果数据源值包含 host (-999) 则以 prod 判断
           (_.includes(datasourceIds, -999) && item.prod === 'host')) &&
         (filter.disabled === undefined || item.disabled === filter.disabled) &&
+        (!filter.firing || isFiring(item)) &&
         matchTriggerType(item, triggerType)
       );
     });
@@ -465,6 +483,8 @@ export default function AlertRules(props: Props) {
       setRefreshFlag(_.uniqueId('refresh_'));
     }
   };
+
+  const failure = error && !loading ? { stale: !!data, message: error.message } : undefined;
 
   useEffect(() => {
     getNotificationRules().then((res) => {
@@ -497,6 +517,7 @@ export default function AlertRules(props: Props) {
             disabled: filter.disabled,
             severities: filter.severities,
             triggerType: filter.triggerType,
+            firing: filter.firing,
           }}
           onApply={({ keyword, ...values }) => {
             cancelSearch();
@@ -506,245 +527,267 @@ export default function AlertRules(props: Props) {
           }}
         />
       )}
-      <div className={props.viewGroup ? 'flex items-start justify-between gap-3' : 'flex justify-between flex-wrap gap-[8px]'}>
-        <Space wrap={!readonly} size={props.viewGroup ? 8 : undefined} className={props.viewGroup ? 'min-w-0 flex-1' : undefined}>
-          <RefreshIcon
-            onClick={() => {
-              fetchData();
-            }}
-          />
-          <DatasourceSelectV3
-            style={{ width: 100 }}
-            filterKey='alertRule'
-            showHost
-            mode='multiple'
-            maxTagCount='responsive'
-            placeholder={t('common:datasource.name')}
-            datasourceCateList={datasourceCateOptions}
-            value={filter.datasourceIds}
-            onChange={(val) => {
-              const newFilter = {
-                ...filter,
-                datasourceIds: val,
-              };
-              handleFilterChange(newFilter);
-            }}
-            onClear={() => {
-              handleFilterChange({
-                ...filter,
-                datasourceIds: undefined,
-              });
-            }}
-          />
-          <Select
-            mode='multiple'
-            placeholder={t('severity')}
-            optionFilterProp='children'
-            style={{ minWidth: 120 }}
-            value={filter.severities}
-            onChange={(val) => {
-              const newFilter = {
-                ...filter,
-                severities: val,
-              };
-              handleFilterChange(newFilter);
-            }}
-            dropdownMatchSelectWidth={false}
-          >
-            <Select.Option value={1}>{getCompactAlertSeverityName(1)}</Select.Option>
-            <Select.Option value={2}>{getCompactAlertSeverityName(2)}</Select.Option>
-            <Select.Option value={3}>{getCompactAlertSeverityName(3)}</Select.Option>
-          </Select>
-          <Input
-            placeholder={t('search_placeholder')}
-            style={{ width: 220 }}
-            value={queryValue}
-            onChange={(e) => {
-              setQueryValue(e.target.value);
-              searchChange(e.target.value);
-            }}
-            prefix={<SearchOutlined />}
-          />
-          <Select
-            allowClear
-            placeholder={t('filter_disabled.placeholder')}
-            options={[
-              {
-                label: t('filter_disabled.0'),
-                value: 0,
-              },
-              {
-                label: t('filter_disabled.1'),
-                value: 1,
-              },
-            ]}
-            value={filter.disabled}
-            onChange={(val) => {
-              const newFilter = {
-                ...filter,
-                disabled: val,
-              };
-              handleFilterChange(newFilter);
-            }}
-          />
-          <Select
-            allowClear
-            placeholder={t('filter_trigger_type.placeholder')}
-            style={{ minWidth: 112 }}
-            options={TRIGGER_TYPE_OPTIONS.filter((opt) => opt.value !== 'anomaly' || feats?.fcBrain === true).map((opt) => ({
-              label: t(`filter_trigger_type.${opt.value}`),
-              value: opt.value,
-            }))}
-            value={filter.triggerType}
-            onChange={(val) => {
-              const newFilter = {
-                ...filter,
-                triggerType: val,
-              };
-              handleFilterChange(newFilter);
-            }}
-          />
-        </Space>
-        <Space className='shrink-0'>
-          {headerExtra &&
-            React.cloneElement(headerExtra, {
-              selectRowKeys,
-              selectedRows,
-              runMutation,
-              pendingIds,
-              getList: fetchData,
-              onStatusChange: updateStatus,
-              clearSelection,
-            })}
-          <TableColumnSelect
-            options={buildColumnOptions(defaultColumnsConfigs, t)}
-            value={visibleColumns}
-            onChange={setVisibleColumns}
-            sortable={false}
-            showAll
-            buttonText={readonly ? undefined : ''}
-            buttonSize='middle'
-          />
-        </Space>
-      </div>
-      <EnhancedTable
-        className='mt-2'
-        size='small'
-        rowKey='id'
-        tableLayout='auto'
-        scroll={{ x: 'max-content' }}
-        showSorterTooltip={false}
-        pagination={{ ...pagination, current }}
-        onChange={(pag) => {
-          setCurrent(pag.current || 1);
-          history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, pag.current || 1) });
-        }}
-        loading={loading}
-        dataSource={filterData()}
-        // 创建引导只在确实没有规则时展示；筛选无结果时使用默认空状态，避免误导为「尚未创建规则」
-        locale={emptyGuide && _.isEmpty(data) ? { emptyText: emptyGuide } : undefined}
-        rowSelection={
-          showRowSelection
-            ? {
-                selectedRowKeys: selectedRows.map((item) => item.id),
-                onChange: (selectedRowKeys: React.Key[], selectedRows: AlertRuleType<any>[]) => {
-                  setSelectRowKeys(selectedRowKeys);
-                  setSelectedRows(selectedRows);
-                },
-                // 灭火图 / 北极星规则不参与批量修改、批量删除等操作
-                getCheckboxProps: (record) => ({
-                  disabled: isProductRule(record),
-                }),
-              }
-            : undefined
+      <ListPage
+        blank={blank}
+        failure={failure}
+        onRefresh={fetchData}
+        metrics={
+          props.viewGroup && [
+            { key: 'total', label: t('metrics.total'), value: data?.length },
+            {
+              key: 'firing',
+              label: t('metrics.firing'),
+              value: data?.filter(isFiring).length,
+              tone: 'danger',
+              active: filter.firing,
+              onClick: () => handleFilterChange({ ...filter, firing: filter.firing ? undefined : true }),
+            },
+            {
+              key: 'disabled',
+              label: t('metrics.disabled'),
+              value: data?.filter((rule) => rule.disabled === 1).length,
+              active: filter.disabled === 1,
+              onClick: () => handleFilterChange({ ...filter, disabled: filter.disabled === 1 ? undefined : 1 }),
+            },
+          ]
         }
-        columns={columns.filter((col) => {
-          if (col.dataIndex === 'operator') return true;
-          return visibleColumns.includes(col.dataIndex as string);
-        })}
-        columnResize={readonly ? undefined : { widths: columnWidths, onChange: setColumnWidths }}
-        rowActions={
-          readonly
-            ? undefined
-            : (record: any) => {
-                const anomalyEnabled = _.get(record, ['rule_config', 'anomaly_trigger', 'enable']);
-                // 灭火图 / 北极星规则的修改、执行记录、克隆、删除都在各自产品里完成，列表只读
-                const productRule = isProductRule(record);
-                const productRuleTooltip = productRule ? t('product_rule_readonly_tip') : undefined;
-                return {
-                  inline: _.compact([
-                    {
-                      key: 'clone',
-                      icon: 'copy',
-                      text: t('common:btn.clone'),
-                      disabled: productRule,
-                      tooltip: productRuleTooltip,
-                      onClick: () => {
-                        window.open(`/alert-rules/edit/${record.id}?mode=clone`, '_blank');
-                      },
-                    },
-                    {
-                      key: 'eval_records',
-                      icon: 'history',
-                      text: t('eval_records.btn'),
-                      disabled: productRule,
-                      tooltip: productRuleTooltip,
-                      onClick: () => {
-                        setEvalRecordsDrawerProps((prev) => ({
-                          ...prev,
-                          visible: true,
-                          title: record.name,
-                          rid: record.id,
-                        }));
-                      },
-                    },
-                    !productRule && record.cate === 'prometheus' && anomalyEnabled === true
-                      ? {
-                          key: 'brain',
-                          icon: 'ai',
-                          text: t('brain_result_btn'),
-                          onClick: () => {
-                            window.open(`/alert-rules/brain/${record.id}`, '_self');
-                          },
-                        }
-                      : undefined,
-                    {
-                      key: 'delete',
-                      icon: 'delete',
-                      text: t('common:btn.delete'),
-                      danger: true,
-                      disabled: productRule || record.disabled === 0,
-                      tooltip: productRule ? productRuleTooltip : record.disabled === 0 ? t('common:delete_disable_first') : undefined,
-                      onClick: () => {
-                        Modal.confirm({
-                          title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
-                          onOk: () => {
-                            deleteStrategy([record.id], record.group_id).then(() => {
-                              message.success(t('common:success.delete'));
-                              fetchData();
-                            });
-                          },
-                          onCancel() {},
-                        });
-                      },
-                    },
-                  ]) as any,
-                  menu: canViewAudits
-                    ? [
-                        {
-                          key: 'audit',
-                          icon: 'view' as const,
-                          text: t('common:btn.view_operation_history'),
-                          collapsed: true,
-                          onClick: () => openAuditHistory('alert_rule', record.id),
-                        },
-                      ]
-                    : [],
+        onClearFilters={filtered ? clearFilters : undefined}
+        filters={
+          <>
+            <Input
+              placeholder={t('search_placeholder')}
+              style={{ width: 220 }}
+              value={queryValue}
+              onChange={(e) => {
+                setQueryValue(e.target.value);
+                searchChange(e.target.value);
+              }}
+              prefix={<SearchOutlined />}
+            />
+            <DatasourceSelectV3
+              style={{ width: 100 }}
+              filterKey='alertRule'
+              showHost
+              mode='multiple'
+              maxTagCount='responsive'
+              placeholder={t('common:datasource.name')}
+              datasourceCateList={datasourceCateOptions}
+              value={filter.datasourceIds}
+              onChange={(val) => {
+                const newFilter = {
+                  ...filter,
+                  datasourceIds: val,
                 };
-              }
+                handleFilterChange(newFilter);
+              }}
+              onClear={() => {
+                handleFilterChange({
+                  ...filter,
+                  datasourceIds: undefined,
+                });
+              }}
+            />
+            <Select
+              mode='multiple'
+              placeholder={t('severity')}
+              optionFilterProp='children'
+              style={{ minWidth: 120 }}
+              value={filter.severities}
+              onChange={(val) => {
+                const newFilter = {
+                  ...filter,
+                  severities: val,
+                };
+                handleFilterChange(newFilter);
+              }}
+              dropdownMatchSelectWidth={false}
+            >
+              <Select.Option value={1}>{getCompactAlertSeverityName(1)}</Select.Option>
+              <Select.Option value={2}>{getCompactAlertSeverityName(2)}</Select.Option>
+              <Select.Option value={3}>{getCompactAlertSeverityName(3)}</Select.Option>
+            </Select>
+            <Select
+              allowClear
+              placeholder={t('filter_disabled.placeholder')}
+              options={[
+                {
+                  label: t('filter_disabled.0'),
+                  value: 0,
+                },
+                {
+                  label: t('filter_disabled.1'),
+                  value: 1,
+                },
+              ]}
+              value={filter.disabled}
+              onChange={(val) => {
+                const newFilter = {
+                  ...filter,
+                  disabled: val,
+                };
+                handleFilterChange(newFilter);
+              }}
+            />
+            <Select
+              allowClear
+              placeholder={t('filter_trigger_type.placeholder')}
+              style={{ minWidth: 112 }}
+              options={TRIGGER_TYPE_OPTIONS.filter((opt) => opt.value !== 'anomaly' || feats?.fcBrain === true).map((opt) => ({
+                label: t(`filter_trigger_type.${opt.value}`),
+                value: opt.value,
+              }))}
+              value={filter.triggerType}
+              onChange={(val) => {
+                const newFilter = {
+                  ...filter,
+                  triggerType: val,
+                };
+                handleFilterChange(newFilter);
+              }}
+            />
+          </>
         }
-        actionColumn={{ title: t('common:table.operations'), width: 64 }}
-      />
+        actions={
+          <>
+            {headerExtra &&
+              React.cloneElement(headerExtra, {
+                selectRowKeys,
+                selectedRows,
+                runMutation,
+                pendingIds,
+                getList: fetchData,
+                onStatusChange: updateStatus,
+                clearSelection,
+              })}
+            <TableColumnSelect
+              options={buildColumnOptions(defaultColumnsConfigs, t)}
+              value={visibleColumns}
+              onChange={setVisibleColumns}
+              sortable={false}
+              showAll
+              buttonText={readonly ? undefined : ''}
+              buttonSize='middle'
+            />
+          </>
+        }
+      >
+        <EnhancedTable
+          size='small'
+          rowKey='id'
+          tableLayout='auto'
+          scroll={{ x: 'max-content' }}
+          showSorterTooltip={false}
+          pagination={{ ...pagination, current }}
+          onChange={(pag) => {
+            setCurrent(pag.current || 1);
+            history.replace({ pathname: location.pathname, search: setPageInSearch(location.search, pag.current || 1) });
+          }}
+          loading={loading}
+          dataSource={filterData()}
+          locale={emptyText ? { emptyText } : undefined}
+          rowSelection={
+            showRowSelection
+              ? {
+                  selectedRowKeys: selectedRows.map((item) => item.id),
+                  onChange: (selectedRowKeys: React.Key[], selectedRows: AlertRuleType<any>[]) => {
+                    setSelectRowKeys(selectedRowKeys);
+                    setSelectedRows(selectedRows);
+                  },
+                  // 灭火图 / 北极星规则不参与批量修改、批量删除等操作
+                  getCheckboxProps: (record) => ({
+                    disabled: isProductRule(record),
+                  }),
+                }
+              : undefined
+          }
+          columns={columns.filter((col) => {
+            if (col.dataIndex === 'operator') return true;
+            return visibleColumns.includes(col.dataIndex as string);
+          })}
+          columnResize={readonly ? undefined : { widths: columnWidths, onChange: setColumnWidths }}
+          rowActions={
+            readonly
+              ? undefined
+              : (record: any) => {
+                  const anomalyEnabled = _.get(record, ['rule_config', 'anomaly_trigger', 'enable']);
+                  // 灭火图 / 北极星规则的修改、执行记录、克隆、删除都在各自产品里完成，列表只读
+                  const productRule = isProductRule(record);
+                  const productRuleTooltip = productRule ? t('product_rule_readonly_tip') : undefined;
+                  return {
+                    inline: _.compact([
+                      {
+                        key: 'clone',
+                        icon: 'copy',
+                        text: t('common:btn.clone'),
+                        disabled: productRule,
+                        tooltip: productRuleTooltip,
+                        onClick: () => {
+                          window.open(`/alert-rules/edit/${record.id}?mode=clone`, '_blank');
+                        },
+                      },
+                      {
+                        key: 'eval_records',
+                        icon: 'history',
+                        text: t('eval_records.btn'),
+                        disabled: productRule,
+                        tooltip: productRuleTooltip,
+                        onClick: () => {
+                          setEvalRecordsDrawerProps((prev) => ({
+                            ...prev,
+                            visible: true,
+                            title: record.name,
+                            rid: record.id,
+                          }));
+                        },
+                      },
+                      !productRule && record.cate === 'prometheus' && anomalyEnabled === true
+                        ? {
+                            key: 'brain',
+                            icon: 'ai',
+                            text: t('brain_result_btn'),
+                            onClick: () => {
+                              window.open(`/alert-rules/brain/${record.id}`, '_self');
+                            },
+                          }
+                        : undefined,
+                      {
+                        key: 'delete',
+                        icon: 'delete',
+                        text: t('common:btn.delete'),
+                        danger: true,
+                        disabled: productRule || record.disabled === 0,
+                        tooltip: productRule ? productRuleTooltip : record.disabled === 0 ? t('common:delete_disable_first') : undefined,
+                        onClick: () => {
+                          Modal.confirm({
+                            title: t('common:confirm.delete_with_name', { name: record.name?.trim() || `#${record.id}` }),
+                            onOk: () => {
+                              deleteStrategy([record.id], record.group_id).then(() => {
+                                message.success(t('common:success.delete'));
+                                fetchData();
+                              });
+                            },
+                            onCancel() {},
+                          });
+                        },
+                      },
+                    ]) as any,
+                    menu: canViewAudits
+                      ? [
+                          {
+                            key: 'audit',
+                            icon: 'view' as const,
+                            text: t('common:btn.view_operation_history'),
+                            collapsed: true,
+                            onClick: () => openAuditHistory('alert_rule', record.id),
+                          },
+                        ]
+                      : [],
+                  };
+                }
+          }
+          actionColumn={{ title: t('common:table.operations'), width: 64 }}
+        />
+      </ListPage>
       <EventsDrawer {...eventsDrawerProps} />
       <EvalRecordsDrawer {...evalRecordsDrawerProps} />
     </>

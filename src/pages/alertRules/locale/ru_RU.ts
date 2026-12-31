@@ -14,6 +14,11 @@ const ru_RU = {
   group_id_placeholder: 'Выберите бизнес-группу',
   note_placeholder: 'Укажите рекомендации по обработке, ссылки на документацию или информацию о дежурстве',
   search_placeholder: 'ID, название, теги или запрос',
+  metrics: {
+    total: 'Всего правил',
+    firing: 'Сработало',
+    disabled: 'Отключено',
+  },
   status_triggered: 'Сработало',
   status_normal: 'Нет срабатываний',
   notify_rule_not_found: 'Соответствующее правило уведомления не найдено',

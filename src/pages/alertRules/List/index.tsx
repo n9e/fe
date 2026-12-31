@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
 import _ from 'lodash';
-import { Button, Space } from 'antd';
+import { Button } from 'antd';
 import { useMemoizedFn, useRequest } from 'ahooks';
 
 import { ListImportButton } from '@/components/ListActionButtons';
@@ -43,30 +43,28 @@ function HeaderExtra(
   const bgid = businessGroup.id;
   const isLeaf = !!(businessGroup.isLeaf && bgid && gids !== '-2');
   return (
-    <Space size={8}>
-      <Button.Group>
-        {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton path={`/alert-rules/add/${businessGroup.id}`} />}
-        {getList && (
-          <MoreOperations
-            runMutation={props.runMutation!}
-            hasPendingSelection={hasPendingSelection}
-            bgid={bgid}
-            isLeaf={isLeaf}
-            selectRowKeys={selectRowKeys}
-            selectedRows={selectedRows}
-            getAlertRules={getList}
-            onStatusChange={props.onStatusChange}
-            clearSelection={clearSelection}
-          />
-        )}
-      </Button.Group>
+    <>
+      {businessGroup.isLeaf && gids !== '-2' && <RuleAddButton path={`/alert-rules/add/${businessGroup.id}`} />}
+      {getList && (
+        <MoreOperations
+          runMutation={props.runMutation!}
+          hasPendingSelection={hasPendingSelection}
+          bgid={bgid}
+          isLeaf={isLeaf}
+          selectRowKeys={selectRowKeys}
+          selectedRows={selectedRows}
+          getAlertRules={getList}
+          onStatusChange={props.onStatusChange}
+          clearSelection={clearSelection}
+        />
+      )}
       {isLeaf && bgid != null && getList && (
         <ListImportButton
           disabled={hasPendingSelection}
           onClick={() => Import({ busiId: bgid, refreshList: getList, groupedDatasourceList, reloadGroupedDatasourceList, datasourceCateOptions })}
         />
       )}
-    </Space>
+    </>
   );
 }
 
@@ -77,8 +75,9 @@ export default function List(props: ListProps) {
   const { gids, groupSwitchCount } = props;
   const [refreshFlag, setRefreshFlag] = useState<string>(_.uniqueId('refresh_'));
   const {
-    data = [],
+    data: loaded,
     loading,
+    error,
     run: fetchData,
     cancel,
     mutate,
@@ -86,16 +85,19 @@ export default function List(props: ListProps) {
     async () => {
       const ids = gids === '-2' ? undefined : gids;
       const res = await getBusiGroupsAlertRules(ids);
-      return res.dat || [];
+      return { gids, rows: (res.dat || []) as AlertRuleType<any>[] };
     },
     { manual: true },
   );
   const updateStatus = useMemoizedFn((ids: React.Key[], disabled: 0 | 1) => {
     cancel();
-    mutate((rows) => rows?.map((row) => (ids.includes(row.id) ? { ...row, disabled } : row)));
+    mutate((prev) => prev && { ...prev, rows: prev.rows.map((row) => (ids.includes(row.id) ? { ...row, disabled } : row)) });
     // A pending refresh or group change still needs its latest server result.
     if (loading) fetchData();
   });
+
+  // 切换业务组后，上一组的规则不能当作当前组的结果
+  const data = loaded?.gids === gids ? loaded?.rows : undefined;
 
   useEffect(() => {
     fetchData();
@@ -117,6 +119,7 @@ export default function List(props: ListProps) {
         headerExtra={<HeaderExtra gids={gids} />}
         data={data}
         loading={loading}
+        error={error}
         setRefreshFlag={setRefreshFlag}
         onStatusChange={updateStatus}
         emptyGuide={

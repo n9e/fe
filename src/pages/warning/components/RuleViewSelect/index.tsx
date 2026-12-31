@@ -27,6 +27,7 @@ interface Filters {
   disabled?: 0 | 1;
   severities?: number[];
   triggerType?: TriggerType;
+  firing?: boolean;
 }
 
 interface RuleView {

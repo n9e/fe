@@ -15,6 +15,11 @@ const pt_BR = {
   group_id_placeholder: 'Selecione o grupo de negócio',
   note_placeholder: 'Use este campo para orientações de resposta ao alerta, links de documentação, escala de plantão e outras informações complementares',
   search_placeholder: 'ID, nome, rótulo ou consulta',
+  metrics: {
+    total: 'Total de regras',
+    firing: 'Em alerta',
+    disabled: 'Desativadas',
+  },
   status_triggered: 'Em alerta',
   status_normal: 'Sem alertas',
   notify_rule_not_found: 'Nenhuma regra de notificação correspondente foi encontrada',

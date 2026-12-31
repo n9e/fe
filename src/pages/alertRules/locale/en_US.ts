@@ -14,6 +14,11 @@ const en_US = {
   group_id_placeholder: 'Please select business group',
   note_placeholder: 'Provide handling suggestions, related docs, or on-call info when alert triggers',
   search_placeholder: 'ID, name, tags or query',
+  metrics: {
+    total: 'Total rules',
+    firing: 'Triggered',
+    disabled: 'Disabled',
+  },
   status_triggered: 'Triggered',
   status_normal: 'Normal',
   notify_rule_not_found: 'Corresponding notification rule not found',
