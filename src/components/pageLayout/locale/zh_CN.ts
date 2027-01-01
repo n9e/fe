@@ -8,6 +8,17 @@ const zh_CN = {
   viewDemo: '查看 DEMO',
   submit_issue: '提交问题',
   book_meeting: '预约交流',
+  release_notes: {
+    title: '最新动态',
+    back: '返回',
+    view_full: '查看完整说明',
+    view_all: '查看全部更新',
+    category: {
+      feat: '新功能',
+      improvement: '优化',
+      fix: '修复',
+    },
+  },
   theme: {
     title: '主题配置',
     title_help: '配置仅对当前用户生效',

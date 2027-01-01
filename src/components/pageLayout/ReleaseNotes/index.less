@@ -1,0 +1,148 @@
+.n9e-release-notes-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #cd4b5b;
+  cursor: pointer;
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  // Stays still for a while, then draws attention every few seconds.
+  animation: n9e-release-notes-pulse 5.5s ease-in-out 33s infinite;
+
+  &-seen {
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--fc-fill-7);
+    animation: none;
+  }
+}
+
+@keyframes n9e-release-notes-pulse {
+  0%,
+  18%,
+  100% {
+    transform: scale(1);
+  }
+
+  9% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n9e-release-notes-badge {
+    animation: none;
+  }
+}
+
+// The theme classes prefix antd's own rules (`.theme-dark .ant-btn`), so overriding them takes one more class.
+.n9e-release-notes-overlay.ant-popover .ant-popover-inner-content {
+  padding: 0;
+}
+
+.n9e-release-notes {
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-height: ~'min(500px, calc(100vh - 80px))';
+
+  &-header {
+    position: relative;
+    flex-shrink: 0;
+    padding: 12px 40px;
+    border-bottom: 1px solid var(--fc-border-color);
+    color: var(--fc-text-1);
+    font-weight: 500;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  &-header &-back.ant-btn {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    transform: translateY(-50%);
+  }
+
+  &-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  &-detail {
+    padding: 8px 16px 16px;
+    overflow-wrap: anywhere;
+
+    .typora-theme-lark a {
+      color: var(--fc-text-link);
+    }
+  }
+
+  &-item {
+    display: block;
+    width: 100%;
+    padding: 8px 16px 8px 13px;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: transparent;
+    color: var(--fc-text-3);
+    font-size: 13px;
+    line-height: 20px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--fc-fill-3);
+      outline: none;
+    }
+
+    strong {
+      margin-right: 6px;
+      color: var(--fc-text-1);
+      font-weight: 500;
+    }
+
+    &-unread {
+      border-left-color: #3778ff;
+    }
+  }
+
+  &-category {
+    margin-right: 6px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 11px;
+
+    &-feat {
+      background: #3778ff;
+    }
+
+    &-improvement {
+      background: #b26cee;
+    }
+
+    &-fix {
+      background: #ff4772;
+    }
+  }
+
+  &-footer {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border-top: 1px solid var(--fc-border-color);
+    font-size: 12px;
+    text-align: center;
+  }
+}

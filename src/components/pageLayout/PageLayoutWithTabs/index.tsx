@@ -14,12 +14,12 @@
  * limitations under the License.
  *
  */
-import React, { ReactNode, useContext, useState, useEffect, useLayoutEffect } from 'react';
+import React, { ReactNode, useContext, useState, useEffect } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import querystring from 'query-string';
 import { useTranslation } from 'react-i18next';
 import { Space, Button } from 'antd';
-import { RollbackOutlined, HistoryOutlined, GithubOutlined, CalendarOutlined } from '@ant-design/icons';
+import { RollbackOutlined, GithubOutlined, CalendarOutlined } from '@ant-design/icons';
 
 import AdvancedWrap, { License } from '@/components/AdvancedWrap';
 import { CommonStateContext } from '@/App';
@@ -32,6 +32,7 @@ import DocLink, { getProductDocumentLink } from './DocLink';
 import PageDocLink, { shouldShowPageDocLink } from './PageDocLink';
 import { TabMenu } from './TabMenu';
 import Version from '../Version';
+import ReleaseNotes from '../ReleaseNotes';
 import HelpLink from '../HelpLink';
 import '../index.less';
 import '../locale';
@@ -91,21 +92,6 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
     }
   }, [location.pathname]);
 
-  useLayoutEffect(() => {
-    if (!IS_ENT && !IS_PLUS) {
-      // 如果 Headway 不存在，则每隔 1 秒尝试初始化一次
-      const timer = setInterval(() => {
-        if ((window as any).Headway) {
-          clearInterval(timer);
-          (window as any).Headway?.init({
-            selector: '.product-changelog',
-            account: i18n.language !== 'zh_CN' ? 'yB4rM7' : '7XMr1J',
-          });
-        }
-      }, 1000);
-    }
-  }, [i18n.language]);
-
   return (
     <div className={'page-wrapper'}>
       {!embed && (
@@ -151,11 +137,7 @@ const PageLayout: React.FC<IPageLayoutProps> = ({
                   <span className='page-layout-intro-container'>{introIcon}</span>
                   <div className='page-header-action-group'>
                     <Version />
-                    {!IS_ENT && !IS_PLUS && (
-                      <Button size='small' type='text' icon={<HistoryOutlined />} className='relative'>
-                        <div className='product-changelog absolute bottom-[2px] left-[7px]'></div>
-                      </Button>
-                    )}
+                    {!IS_ENT && !IS_PLUS && <ReleaseNotes />}
                     <FlashAiButton />
                     {rightArea}
                     <DocLink link={documentUrl} />
