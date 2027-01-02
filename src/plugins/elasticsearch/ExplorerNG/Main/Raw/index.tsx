@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useEffect, useRef, useMemo, useCallback } from 'react';
 import { Form, Space, Pagination, Empty, Popover, InputNumber, Select, Alert, Button } from 'antd';
 import { useTranslation, Trans } from 'react-i18next';
 import _ from 'lodash';
@@ -9,6 +9,7 @@ import purify from 'dompurify';
 import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS } from '@/pages/logExplorer/constants';
+import { useLogOptionsWithTopNumber } from '@/pages/logExplorer/utils/useFieldTopNumber';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
 import useFieldConfig from '@/pages/logExplorer/components/RenderValue/useFieldConfig';
@@ -124,7 +125,7 @@ export default function index(props: Props) {
 
   const requestId = useMemo(() => _.uniqueId('requestId_'), []);
 
-  const [options, setOptions] = useState(getOptionsFromLocalstorage(LOGS_OPTIONS_CACHE_KEY));
+  const [options, setOptions] = useLogOptionsWithTopNumber(LOGS_OPTIONS_CACHE_KEY, getOptionsFromLocalstorage);
   const pageLoadMode = options.pageLoadMode || 'pagination';
   const appendRef = useRef<boolean>(false);
 

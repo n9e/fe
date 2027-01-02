@@ -19,7 +19,12 @@ export function parseOptionalUniqueCount(value: unknown): number | undefined {
 }
 
 /** Cache statistics per query scope, evict failures, and deduplicate count checks. */
-export default function useFieldStatsCache(key: string | undefined, fetchStats?: (field: Field) => Promise<StatsResult>, fetchUniqueCount?: (field: Field) => Promise<number>) {
+export default function useFieldStatsCache(
+  key: string | undefined,
+  fetchStats?: (field: Field) => Promise<StatsResult>,
+  fetchUniqueCount?: (field: Field) => Promise<number>,
+  topNumber?: number,
+) {
   const latest = useRef({ fetchStats, fetchUniqueCount });
   latest.current = { fetchStats, fetchUniqueCount };
   const hasStats = !!fetchStats;
@@ -66,5 +71,5 @@ export default function useFieldStatsCache(key: string | undefined, fetchStats?:
           }
         : undefined,
     };
-  }, [key, fallback, hasStats, hasCount]);
+  }, [key, fallback, hasStats, hasCount, topNumber]);
 }

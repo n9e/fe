@@ -149,6 +149,7 @@ const ko_KR = {
       },
       topNSettings: {
         title: '상위 N개 값 설정',
+        extra: '1부터 {{max}}까지의 정수를 입력하세요. 기본값은 {{defaultN}}입니다.',
       },
     },
     fieldLabelTip: '이 필드는 통계가 꺼져 있어 통계 분석을 할 수 없습니다',

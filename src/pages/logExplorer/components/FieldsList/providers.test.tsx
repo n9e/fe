@@ -19,8 +19,13 @@ jest.mock('./index', () => (props: any) => {
   return null;
 });
 jest.mock('@/utils/constant', () => ({ DatasourceCateEnum: { doris: 'doris', ck: 'ck' } }));
-jest.mock('@/plugins/doris/constants', () => ({ NAME_SPACE: 'doris', TYPE_MAP: { string: 'string' } }));
-jest.mock('@/plugins/clickHouse/constants', () => ({ NAME_SPACE: 'ck', getCKFieldIconType: () => 'string', isCKNumberType: () => false }));
+jest.mock('@/plugins/doris/constants', () => ({ NAME_SPACE: 'doris', NG_QUERY_LOGS_OPTIONS_CACHE_KEY: 'doris-logs', TYPE_MAP: { string: 'string' } }));
+jest.mock('@/plugins/clickHouse/constants', () => ({
+  NAME_SPACE: 'ck',
+  NG_QUERY_LOGS_OPTIONS_CACHE_KEY: 'ck-logs',
+  getCKFieldIconType: () => 'string',
+  isCKNumberType: () => false,
+}));
 jest.mock('@/plugins/doris/services', () => ({ getDorisLogsQuery: (...args: any[]) => mockRequest(...args) }));
 jest.mock('@/plugins/clickHouse/services', () => ({ getCKLogsQuery: (...args: any[]) => mockRequest(...args) }));
 jest.mock('@/pages/dashboard/Renderer/utils/byteConverter', () => ({ format: (value: number) => ({ text: String(value) }) }));
@@ -48,6 +53,21 @@ describe.each([
   ['ClickHouse', ClickHouseSidebar],
 ] as const)('%s statistics provider', (_, Sidebar) => {
   beforeEach(() => mockRequest.mockReset());
+  afterEach(() => localStorage.clear());
+
+  it('requests and matches the configured Top N alongside other statistics', async () => {
+    const key = Sidebar === DorisSidebar ? 'doris-logs' : 'ck-logs';
+    localStorage.setItem(`${key}@options`, JSON.stringify({ topNumber: 12 }));
+    render(<Sidebar {...props} />);
+    expect(mockProps.topNumber).toBe(12);
+    mockRequest.mockResolvedValueOnce({ list: [{ ...response.list[0], ref: 'top12' }, response.list[1]] });
+    await expect(mockProps.fetchStats(field)).resolves.toMatchObject({ topN: [{ value: 'api', percent: 70, count: 7 }], stats: { exist_ratio: '70' } });
+    expect(mockRequest.mock.calls[0][0].query.map(({ func, ref }) => [func, ref])).toEqual([
+      ['exist_ratio', 'exist_ratio'],
+      ['unique_count', 'unique_count'],
+      ['top12', 'top12'],
+    ]);
+  });
 
   it('evicts a genuine failure and retries in exactly the same query scope', async () => {
     render(<Sidebar {...props} />);
