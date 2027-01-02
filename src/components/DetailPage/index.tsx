@@ -2,8 +2,10 @@ import React from 'react';
 import { Tabs } from 'antd';
 import { ArrowLeft } from 'lucide-react';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 
 import './index.less';
+import './locale';
 
 export interface DetailTab {
   key: string;
@@ -43,6 +45,7 @@ interface DetailPageProps {
 export type DetailPageHeader = Omit<DetailPageProps, 'tabs' | 'tabsExtra' | 'activeTab' | 'onTabChange' | 'notice' | 'children'>;
 
 export default function DetailPage({ onBack, icon, title, switcher, status, meta, extra, notice, tabs, tabsExtra, activeTab, onTabChange, children }: DetailPageProps) {
+  const { t } = useTranslation('detailPage');
   return (
     <div className='flex min-w-0 flex-col gap-4'>
       <div className='flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2'>
@@ -50,7 +53,7 @@ export default function DetailPage({ onBack, icon, title, switcher, status, meta
           {onBack && (
             <button
               type='button'
-              aria-label='back'
+              aria-label={t('back')}
               onClick={onBack}
               className='-ml-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-hint transition-colors hover:bg-fc-200 hover:text-title focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fc-fill-primary)]'
             >

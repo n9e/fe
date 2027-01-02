@@ -176,6 +176,24 @@ export default function index(props: IProps) {
 }
 
 /** 渲染已处于仪表盘运行时容器内的 legacy 时序图主体。 */
+
+/**
+ * The panel surface color of the dark theme. Read from an element that carries the dark theme itself, since
+ * the theme class on body is set by App in its own effect, which runs after this chart's effects on a theme switch.
+ */
+let darkPanelFillCache = '';
+function darkPanelFill() {
+  if (!darkPanelFillCache) {
+    const probe = document.createElement('div');
+    probe.className = 'theme-dark';
+    probe.style.display = 'none';
+    document.documentElement.appendChild(probe);
+    darkPanelFillCache = getComputedStyle(probe).getPropertyValue('--fc-fill-2').trim();
+    probe.remove();
+  }
+  return darkPanelFillCache;
+}
+
 function TimeseriesContent(props: IProps) {
   const replaceTemplateVariables = useReplaceTemplateVariables();
   const [dashboardMeta] = useGlobalState('dashboardMeta');
@@ -389,7 +407,7 @@ function TimeseriesContent(props: IProps) {
             },
           ),
           // The axis band masks the plot behind the labels, so it takes the panel surface color of the theme.
-          backgroundColor: themeMode === 'dark' ? getComputedStyle(document.body).getPropertyValue('--fc-fill-2').trim() : '#fff',
+          backgroundColor: themeMode === 'dark' ? darkPanelFill() : '#fff',
           gridLineColor: themeMode === 'dark' ? 'rgba(255,255,255,0.05)' : '#efefef',
           tickValueFormatter: (val) => {
             return valueFormatter(

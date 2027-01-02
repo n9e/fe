@@ -125,6 +125,10 @@ export function NoMatch({ onClear }: { onClear: () => void }) {
   );
 }
 
+/** No number yet, or a number that is zero ("0", "0%", "0.0 k"): neither is colored. */
+const isZeroValue = (value: React.ReactNode) =>
+  value === undefined || value === null || value === '' || value === 0 || (typeof value === 'string' && /^0+(\.0+)?(?![\d.])/.test(value.trim()));
+
 /** One row of key numbers. A number is colored only when it needs attention. */
 export function StatStrip({ items }: { items: ListPageMetric[] }) {
   return (
@@ -133,7 +137,7 @@ export function StatStrip({ items }: { items: ListPageMetric[] }) {
         const content = (
           <>
             <span className={classNames('truncate', active ? 'font-medium text-primary' : 'text-hint')}>{label}</span>
-            <span className={classNames('text-l3 font-medium tabular-nums', value && tone ? TONE[tone] : 'text-title')}>{value ?? '—'}</span>
+            <span className={classNames('text-l3 font-medium tabular-nums', tone && !isZeroValue(value) ? TONE[tone] : 'text-title')}>{value ?? '—'}</span>
             {hint && <span className='truncate text-sm text-hint'>{hint}</span>}
           </>
         );
