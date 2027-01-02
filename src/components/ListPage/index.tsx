@@ -26,6 +26,8 @@ interface ListPageProps {
   metrics?: ListPageMetric[];
   /** Stays available on an empty list, where rows may have been added elsewhere. */
   onRefresh: () => void;
+  /** Off when the page already offers a refresh, for example next to its tabs. Retry still calls `onRefresh`. */
+  refreshButton?: boolean;
   /** Narrows the rows: search first, then filters. */
   filters?: React.ReactNode;
   /** Set only while a filter is applied. */
@@ -46,10 +48,12 @@ const TONE = { warning: 'text-orange-1100', danger: 'text-red-1100' };
  * Skeleton for list pages. Every region has one place and one job, so pages stay aligned with each other:
  * notice, metrics, toolbar, then the table.
  */
-export default function ListPage({ metrics, onRefresh, filters, onClearFilters, actions, blank, failure, children }: ListPageProps) {
+export default function ListPage({ metrics, onRefresh, refreshButton = true, filters, onClearFilters, actions, blank, failure, children }: ListPageProps) {
   const { t } = useTranslation('listPage');
   const failed = failure && !failure.stale;
   const narrowable = !blank && !failed;
+  const showRefresh = refreshButton && !failed;
+  const toolbar = showRefresh || (narrowable && (filters || onClearFilters)) || actions;
 
   return (
     <div className='flex min-w-0 flex-col gap-4'>
@@ -67,22 +71,24 @@ export default function ListPage({ metrics, onRefresh, filters, onClearFilters, 
       )}
       {metrics && narrowable && <StatStrip items={metrics} />}
       <div className='flex min-w-0 flex-col gap-2'>
-        <div className='flex items-start justify-between gap-4'>
-          <div className='flex min-w-0 flex-wrap items-center gap-2'>
-            {!failed && <RefreshIcon onClick={onRefresh} />}
-            {narrowable && (
-              <>
-                {filters}
-                {onClearFilters && (
-                  <Button type='text' onClick={onClearFilters}>
-                    {t('common:btn.reset')}
-                  </Button>
-                )}
-              </>
-            )}
+        {toolbar && (
+          <div className='flex items-start justify-between gap-4'>
+            <div className='flex min-w-0 flex-wrap items-center gap-2'>
+              {showRefresh && <RefreshIcon onClick={onRefresh} />}
+              {narrowable && (
+                <>
+                  {filters}
+                  {onClearFilters && (
+                    <Button type='text' onClick={onClearFilters}>
+                      {t('common:btn.reset')}
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+            {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
           </div>
-          {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
-        </div>
+        )}
         {failed ? (
           <div role='alert' className='flex flex-col items-center gap-2 rounded-lg border border-solid border-[var(--fc-border-color)] bg-fc-100 px-4 py-16 text-center'>
             <CircleAlert size={24} className='text-red-1100' aria-hidden />
