@@ -44,6 +44,12 @@ const buildLegacyRequest = (cate: string, targets: ReadonlyArray<unknown>, datas
 
 const assertLegacyQueryPayload = (cate: string, query: Record<string, unknown>) => {
   switch (cate) {
+    case 'loki':
+      expect(query).toEqual({ mode: 'timeSeries', query: 'count_over_time({job="api"}[5m])', step: '30s' });
+      break;
+    case 'victorialogs':
+      expect(query).toEqual({ mode: 'timeSeries', query: '* | stats count()', step: '30s' });
+      break;
     case 'prometheus':
       expect(query).toEqual({ expr: 'up', instant: false, step: 30 });
       break;
@@ -140,6 +146,12 @@ const assertLegacyLogsQueryPayload = (cate: string, query: Record<string, unknow
     case 'opensearch':
       expect(query).toMatchObject({ value: { func: 'rawData' }, filter_language: 'lucene' });
       break;
+    case 'loki':
+      expect(query).toEqual({ mode: 'raw', query: '{job="api"}', limit: 500, skip_count: true });
+      break;
+    case 'victorialogs':
+      expect(query).toEqual({ mode: 'raw', query: 'job:api', limit: 500 });
+      break;
     case 'ck':
     case 'mysql':
       expect(query).toMatchObject({ sql: 'SELECT * FROM logs' });
@@ -219,7 +231,7 @@ describe('legacy dashboard query contract by cate', () => {
       result_type: 'time_series',
     });
     if (query.kind === 'query') {
-      assertLegacyQueryPayload(cate, query.query);
+      assertLegacyQueryPayload(cate, query.query as Record<string, unknown>);
     }
   });
 
@@ -255,6 +267,8 @@ describe('legacy dashboard query contract by cate', () => {
     prometheus: [{ expr: '   ' }],
     elasticsearch: [{ query: { index: 'logs-*' } }],
     opensearch: [{ query: { index: 'logs-*' } }],
+    loki: [{ query: { query: '  ' } }],
+    victorialogs: [{ query: { query: '' } }],
     iotdb: [{ query: { query: '   ' } }],
     tdengine: [{ query: { query: '   ' } }],
     ck: [{ query: { query: '   ' } }],

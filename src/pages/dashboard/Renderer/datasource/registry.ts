@@ -3,6 +3,7 @@ import _ from 'lodash';
 import type { ITarget, JsonObject, JsonValue } from '@/pages/dashboard/types';
 import { normalizeIndexPatternId } from '@/plugins/elasticsearch/Dashboard/indexPatternVariable';
 import { normalizeElasticsearchQueryConfigForPersist } from '@/plugins/elasticsearch/queryNormalization';
+import { resolveLogQueryMode } from '@/plugins/shared/Dashboard/LogQuery/mode';
 
 import type { DashboardQueryResultType } from './types';
 
@@ -10,6 +11,8 @@ export const DASHBOARD_DATASOURCE_CATES = [
   'prometheus',
   'elasticsearch',
   'opensearch',
+  'loki',
+  'victorialogs',
   'iotdb',
   'tdengine',
   'ck',
@@ -53,6 +56,8 @@ export const DASHBOARD_TARGET_META_FIELDS = [
 const LOG_CAPABLE_DATASOURCES = new Set<string>([
   'elasticsearch',
   'opensearch',
+  'loki',
+  'victorialogs',
   'ck',
   'mysql',
   'pgsql',
@@ -187,6 +192,8 @@ const QUERY_READINESS: Partial<Record<DashboardDatasourceCate, (target: ITarget)
     const query = target.query ?? {};
     return query.index_type === 'index_pattern' ? Boolean(query.index_pattern) : Boolean(query.index && query.date_field);
   },
+  loki: (target) => hasQueryText(target),
+  victorialogs: (target) => hasQueryText(target),
   iotdb: (target) => hasQueryText(target),
   tdengine: (target) => hasQueryText(target),
   ck: (target) => hasQueryText(target),
@@ -244,6 +251,9 @@ const serializeTarget = (target: ITarget, cate: DashboardDatasourceCate) => {
   // Builder configuration is editor state used to reopen the builder. The
   // datasource query APIs only need the generated query fields.
   delete payload.builderConfig;
+  if (cate === 'loki' || cate === 'victorialogs') {
+    payload.mode = resolveLogQueryMode(target);
+  }
   if (SQL_QUERY_DATASOURCE_CATES.has(cate)) {
     serializeSQLQuery(payload, cate);
   }

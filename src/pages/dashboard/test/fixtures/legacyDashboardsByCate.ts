@@ -15,12 +15,14 @@ const CLOUDWATCH_QUERY_ITEM = {
 /**
  * 每种受支持数据源 cate 的最小合法「老版本 3.4.0」target。
  * 旧形态：target 无 refId / kind / datasource / resultType，数据源挂在 panel 级。
- * 覆盖 registry.ts 中 DASHBOARD_DATASOURCE_CATES 的全部 23 个 cate。
+ * 覆盖 registry.ts 中 DASHBOARD_DATASOURCE_CATES 的全部 cate。
  */
 export const LEGACY_TARGET_BY_CATE = {
   prometheus: [{ expr: 'up' }],
   elasticsearch: [{ query: { index: 'logs-*', date_field: '@timestamp', syntax: 'kuery', values: [{ func: 'count' }, { func: 'avg', field: 'duration' }] } }],
   opensearch: [{ query: { index: 'logs-*', date_field: '@timestamp', syntax: 'kuery', values: [{ func: 'count' }, { func: 'avg', field: 'duration' }] } }],
+  loki: [{ query: { mode: 'timeSeries', query: 'count_over_time({job="api"}[5m])' } }],
+  victorialogs: [{ query: { mode: 'timeSeries', query: '* | stats count()' } }],
   iotdb: [{ query: { query: 'SELECT time, value FROM root.test' } }],
   tdengine: [{ query: { query: 'SELECT _wstart, avg(value) FROM meters' } }],
   ck: [{ query: { query: 'SELECT toDateTime(ts) AS time, value FROM metrics' } }],
@@ -121,6 +123,8 @@ export const LEGACY_TARGET_BY_CATE = {
  * ES/opensearch 用 values[].func === 'rawData'，其余用 query.mode === 'raw'。
  */
 export const LEGACY_LOGS_TARGET_BY_CATE = {
+  loki: [{ query: { mode: 'raw', query: '{job="api"}' } }],
+  victorialogs: [{ query: { mode: 'raw', query: 'job:api' } }],
   elasticsearch: [{ query: { index: 'logs-*', date_field: '@timestamp', syntax: 'kuery', values: [{ func: 'rawData' }] } }],
   opensearch: [{ query: { index: 'logs-*', date_field: '@timestamp', values: [{ func: 'rawData' }] } }],
   ck: [{ query: { query: 'SELECT * FROM logs', mode: 'raw' } }],
@@ -179,10 +183,10 @@ const buildSpecs = (targetsByCate: Record<string, ReadonlyArray<unknown>>, panel
   return specs;
 };
 
-/** 全部 23 个 cate 的时序面板规格（datasourceValue 取 cate 在注册表数组中的序号，稳定不随手写漂移） */
+/** 全部 cate 的时序面板规格（datasourceValue 取 cate 在注册表数组中的序号，稳定不随手写漂移） */
 export const legacyPanelSpecByCate = buildSpecs(LEGACY_TARGET_BY_CATE, 'timeseries');
 
-/** 16 个日志类 cate 的 raw 面板规格 */
+/** 日志类 cate 的 raw 面板规格 */
 export const legacyLogsPanelSpecByCate = buildSpecs(LEGACY_LOGS_TARGET_BY_CATE, 'timeseries');
 
 export const catesUnderTest = [...DASHBOARD_DATASOURCE_CATES];

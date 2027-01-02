@@ -844,6 +844,8 @@ const ja_JP = {
     copy: 'JSONの内容をクリップボードにコピー',
   },
   query: {
+    open_log_builder: 'ビルダーを開く',
+    reset_log_builder: 'Builder に切り替えると現在のクエリとビルダー設定が消去されます。続行しますか？',
     title: 'クエリ条件',
     add_query_btn: 'クエリ条件を追加',
     add_expression_btn: '式を追加',
