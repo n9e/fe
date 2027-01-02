@@ -32,6 +32,7 @@ import { getBusiGroupsDashboards } from '@/services/dashboardV2';
 import { AiButton } from '@/components/AiChatNG/FlashAiButton';
 import { getDashboardDetailPrompts } from '@/components/AiChatNG/recommend';
 
+import type { GrafanaVariable } from './GrafanaIframe/protocol';
 import { useGlobalState } from '../globalState';
 import DashboardLinks from '../DashboardLinks';
 import { AddPanelIcon } from '../config';
@@ -45,6 +46,7 @@ import { isValidPanelConfig } from '../Panels/utils';
 
 interface IProps {
   dashboard: IDashboard;
+  iframeVariables?: GrafanaVariable[];
   dashboardLinks?: ILink[];
   setDashboardLinks: (links: ILink[]) => void;
   handleUpdateDashboardConfigs: (id: number, params: Record<string, unknown>) => void;
@@ -172,6 +174,9 @@ export default function Title(props: IProps) {
         });
         setRange(val);
       }}
+      // 启用同步时，即使没有变量也会传入空数组。Grafana 按 URL 的 refresh 参数自行刷新，
+      // 夜莺只在手动点击时生成 refreshFlag，避免每个刷新周期都重载整个 iframe。
+      refreshMode={props.iframeVariables ? 'external' : undefined}
       intervalSeconds={intervalSeconds}
       intervalOptions={dashboard.configs?.mode === 'iframe' ? GRAFANA_REFRESH_OPTIONS : undefined}
       onIntervalSecondsChange={(val) => {
@@ -304,7 +309,7 @@ export default function Title(props: IProps) {
                 queryAction={{
                   param: {
                     dashboard_id: dashboard.id,
-                    variables: _.map(variablesWithOptions, (v) => ({ name: v.name, value: v.value })),
+                    variables: props.iframeVariables ?? _.map(variablesWithOptions, (v) => ({ name: v.name, value: v.value })),
                     range: timeRangeUnix(range),
                   },
                 }}
