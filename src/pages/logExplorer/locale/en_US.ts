@@ -188,6 +188,7 @@ const en_US = {
       },
       topNSettings: {
         title: 'Top N values settings',
+        extra: 'Enter a whole number from 1 to {{max}}. The default is {{defaultN}}.',
       },
       flattenSettings: {
         title: 'Flatten depth',

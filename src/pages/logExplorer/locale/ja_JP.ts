@@ -149,6 +149,7 @@ const ja_JP = {
       },
       topNSettings: {
         title: '上位 N 件の設定',
+        extra: '1～{{max}} の整数を入力してください。デフォルトは {{defaultN}} です。',
       },
     },
     fieldLabelTip: 'フィールド統計が有効になっていないため、統計分析を実行できません',

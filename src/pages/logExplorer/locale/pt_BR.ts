@@ -150,6 +150,7 @@ const pt_BR = {
       },
       topNSettings: {
         title: 'Configuração dos N valores mais frequentes',
+        extra: 'Insira um número inteiro de 1 a {{max}}. O valor padrão é {{defaultN}}.',
       },
     },
     fieldLabelTip: 'As estatísticas não estão ativadas para este campo, então não é possível analisá-lo',
