@@ -8,12 +8,11 @@ import type { CustomIconComponentProps } from '@ant-design/icons/lib/components/
 import { PRIMARY_COLOR } from '@/utils/constant';
 
 import { NAME_SPACE } from '../../constants';
+import { DEFAULT_TOP_NUMBER } from '../../utils/useFieldTopNumber';
 import renderFieldValue from '../../utils/renderFieldValue';
 import { Field, StatsResult, FieldActionOptions } from './types';
 import QuickViewPopover from './QuickViewPopover';
 import observeFieldActions from './observeFieldActions';
-
-const DEFAULT_TOP_NUMBER = 5;
 
 interface Props {
   operType: 'show' | 'available';
@@ -21,6 +20,7 @@ interface Props {
   typeMap: Record<string, string>;
   field: Field;
   enableStats: boolean;
+  topNumber?: number;
   showTopNRatio?: boolean;
   disableEmptyValueClick?: boolean;
   onValueFilter?: (parmas: { key: string; value: string; operator: string }) => void;
@@ -91,7 +91,8 @@ export default function FieldsItem(props: Props) {
     disableEmptyValueClick = true,
   } = props;
   const [topNVisible, setTopNVisible] = useState<boolean>(false);
-  const [topNumber, setTopNumber] = useState<number>(DEFAULT_TOP_NUMBER);
+  const [resultTopNumber, setResultTopNumber] = useState<number>(DEFAULT_TOP_NUMBER);
+  const topNumber = props.topNumber ?? resultTopNumber;
   const [topNData, setTopNData] = useState<any[]>([]);
   const [topNLoading, setTopNLoading] = useState<boolean>(false);
   const [stats, setStats] = useState<StatsResult['stats']>();
@@ -129,7 +130,7 @@ export default function FieldsItem(props: Props) {
     request
       .then((res) => {
         if (version !== requestVersion.current) return;
-        setTopNumber(res.topNumber ?? DEFAULT_TOP_NUMBER);
+        setResultTopNumber(res.topNumber ?? DEFAULT_TOP_NUMBER);
         setTopNData(res.topN);
         setStats(res.stats);
         statsLoaded.current = true;
@@ -162,7 +163,7 @@ export default function FieldsItem(props: Props) {
         </div>
       }
       content={
-        <div>
+        <div className='best-looking-scroll overflow-y-auto' style={{ maxHeight: 'calc(100vh - 100px)' }}>
           <Spin spinning={topNLoading}>
             {stats && (
               <>
@@ -365,17 +366,19 @@ export default function FieldsItem(props: Props) {
           mouseLeaveDelay={0}
           overlayStyle={{ pointerEvents: 'none' }}
           title={
-            <div className='break-all'>
-              {field.type2 && (
-                <div>
-                  <Space align='start'>
-                    <span className='whitespace-nowrap'>{t('field_type')}:</span>
-                    {field.type2}
-                  </Space>
-                </div>
-              )}
-              <div>{field.indexable === false ? t('unindexable') : t('field_tip')}</div>
-            </div>
+            !topNVisible && (
+              <div className='break-all'>
+                {field.type2 && (
+                  <div>
+                    <Space align='start'>
+                      <span className='whitespace-nowrap'>{t('field_type')}:</span>
+                      {field.type2}
+                    </Space>
+                  </div>
+                )}
+                <div>{field.indexable === false ? t('unindexable') : t('field_tip')}</div>
+              </div>
+            )
           }
         >
           <span className='n9e-log-field-label flex min-w-0 flex-1 items-center gap-[8px]'>

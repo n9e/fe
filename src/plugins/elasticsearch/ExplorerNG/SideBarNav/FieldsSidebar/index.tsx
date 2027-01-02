@@ -4,12 +4,12 @@ import { Form } from 'antd';
 import moment from 'moment';
 
 import { parseRange } from '@/components/TimeRangePicker';
+import useFieldTopNumber from '@/pages/logExplorer/utils/useFieldTopNumber';
 import FieldsList, { Field } from '@/pages/logExplorer/components/FieldsList';
 
 import { LOGS_OPTIONS_CACHE_KEY } from '../../../constants';
 import { getESVersion, getFieldTopTerms } from '../../../services';
 import dslBuilder from '../../../utils/dslBuilder';
-import { getOptionsFromLocalstorage } from '../../utils/optionsLocalstorage';
 import { HandleValueFilterParams } from '../../types';
 
 interface IProps {
@@ -42,6 +42,7 @@ export function ajustFieldParamValue(field: Field, version: string) {
 
 export default function index(props: IProps) {
   const { organizeFields, setOrganizeFields, data, loading, onValueFilter, executeQuery, requestParams } = props;
+  const topNumber = useFieldTopNumber(LOGS_OPTIONS_CACHE_KEY);
   const form = Form.useFormInstance();
   const datasourceValue = Form.useWatch(['datasourceValue']);
   const queryValues = Form.useWatch('query');
@@ -50,6 +51,7 @@ export default function index(props: IProps) {
   return (
     <div className='h-full flex flex-col flex-shrink-0'>
       <FieldsList
+        topNumber={topNumber}
         loading={loading}
         organizeFieldNames={organizeFields}
         onOperClick={(field, type) => {
@@ -76,9 +78,6 @@ export default function index(props: IProps) {
               }
         }
         fetchStats={async (record) => {
-          const options = getOptionsFromLocalstorage(LOGS_OPTIONS_CACHE_KEY);
-          const topNumber = options.topNumber ?? 5;
-
           try {
             const queryValues = form.getFieldValue('query');
             const parsedRange = parseRange(queryValues.range);

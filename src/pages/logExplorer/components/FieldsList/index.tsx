@@ -29,6 +29,7 @@ interface Props {
   fetchStats?: (field: Field) => Promise<StatsResult>;
   fetchUniqueCount?: (field: Field) => Promise<number>;
   statsCacheKey?: string;
+  topNumber?: number;
   loading?: boolean;
   renderStatsPopoverTitleExtra?: (options: FieldActionOptions) => React.ReactNode;
   renderFieldNameExtra?: (field: Field) => React.ReactNode;
@@ -62,7 +63,7 @@ export default function index(props: Props) {
     onStatisticClick,
     showTopNRatio,
   } = props;
-  const statsCache = useFieldStatsCache(props.statsCacheKey, fetchStats, props.fetchUniqueCount);
+  const statsCache = useFieldStatsCache(props.statsCacheKey, fetchStats, props.fetchUniqueCount, props.topNumber);
   const [fieldsSearch, setFieldsSearch] = useState('');
   const [showFieldsCollapsed, setShowFieldsCollapsed] = useState(false);
   const [availableFieldsCollapsed, setAvailableFieldsCollapsed] = useState(false);
@@ -115,6 +116,7 @@ export default function index(props: Props) {
                         disableEmptyValueClick={disableEmptyValueClick}
                         onValueFilter={onValueFilter}
                         typeMap={typeMap}
+                        topNumber={props.topNumber}
                         fetchStats={statsCache.fetchStats}
                         enableStats={enableStats}
                         getUniqueCount={statsCache.getUniqueCount}
@@ -157,6 +159,7 @@ export default function index(props: Props) {
                       disableEmptyValueClick={disableEmptyValueClick}
                       onValueFilter={onValueFilter}
                       typeMap={typeMap}
+                      topNumber={props.topNumber}
                       fetchStats={statsCache.fetchStats}
                       enableStats={enableStats}
                       getUniqueCount={statsCache.getUniqueCount}

@@ -61,3 +61,25 @@ it('does not cache failed or malformed responses and allows retry', async () => 
   for (const value of [null, undefined, '', '2K', -1, 1.5, Infinity]) expect(() => parseUniqueCount(value)).toThrow();
   expect(parseUniqueCount('0')).toBe(0);
 });
+
+it('discards a pending Top 5 request when N changes within the same query', async () => {
+  let resolveOld!: (value: StatsResult) => void;
+  const fetch = jest
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<StatsResult>((resolve) => {
+          resolveOld = resolve;
+        }),
+    )
+    .mockResolvedValueOnce({ ...detail, topNumber: 12 });
+  const { result, rerender } = renderHook((n: number) => useFieldStatsCache('query', fetch, undefined, n), { initialProps: 5 });
+  const stale = result.current.fetchStats!(field);
+  await Promise.resolve();
+  rerender(12);
+  await expect(result.current.fetchStats!(field)).resolves.toMatchObject({ topNumber: 12 });
+  resolveOld({ ...detail, topNumber: 5 });
+  await stale;
+  await expect(result.current.fetchStats!(field)).resolves.toMatchObject({ topNumber: 12 });
+  expect(fetch).toHaveBeenCalledTimes(2);
+});

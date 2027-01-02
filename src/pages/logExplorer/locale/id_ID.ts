@@ -158,6 +158,7 @@ const id_ID = {
       },
       topNSettings: {
         title: 'Pengaturan N nilai teratas',
+        extra: 'Masukkan bilangan bulat dari 1 hingga {{max}}. Nilai defaultnya adalah {{defaultN}}.',
       },
     },
     fieldLabelTip: 'Statistik tidak aktif pada field ini, sehingga analisis statistik tidak bisa dilakukan',

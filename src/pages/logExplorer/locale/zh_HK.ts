@@ -195,6 +195,7 @@ const zh_HK = {
       },
       topNSettings: {
         title: '前 N 個值設置',
+        extra: '請輸入 1 至 {{max}} 的整數，預設值為 {{defaultN}}。',
       },
     },
     fieldLabelTip: '字段未開啟統計，無法進行統計分析',

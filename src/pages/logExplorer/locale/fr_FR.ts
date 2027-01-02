@@ -159,6 +159,7 @@ const fr_FR = {
       },
       topNSettings: {
         title: 'Réglage des N valeurs les plus fréquentes',
+        extra: 'Saisissez un entier de 1 à {{max}}. La valeur par défaut est {{defaultN}}.',
       },
     },
     fieldLabelTip: "Les statistiques ne sont pas activées sur ce champ : aucune analyse statistique n'est possible",
