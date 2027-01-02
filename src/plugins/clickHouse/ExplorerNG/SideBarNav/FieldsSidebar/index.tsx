@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DatasourceCateEnum } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
+import useFieldTopNumber from '@/pages/logExplorer/utils/useFieldTopNumber';
 import FieldsList from '@/pages/logExplorer/components/FieldsList';
 import FieldStackButton from '@/pages/logExplorer/components/FieldsList/FieldStackButton';
 import { parseUniqueCount, parseOptionalUniqueCount } from '@/pages/logExplorer/components/FieldsList/useFieldStatsCache';
@@ -13,7 +14,7 @@ import { format } from '@/pages/dashboard/Renderer/utils/byteConverter';
 
 import { Field, HandleValueFilterParams } from '../../types';
 import { getCKLogsQuery, getCKSQLsPreview } from '../../../services';
-import { getCKFieldIconType, isCKNumberType, NAME_SPACE } from '../../../constants';
+import { getCKFieldIconType, isCKNumberType, NAME_SPACE, NG_QUERY_LOGS_OPTIONS_CACHE_KEY } from '../../../constants';
 import { PinIcon } from './PinIcon';
 
 interface IProps {
@@ -46,6 +47,7 @@ export default function index(props: IProps) {
       ) as Record<string, string>,
     [data],
   );
+  const topNumber = useFieldTopNumber(NG_QUERY_LOGS_OPTIONS_CACHE_KEY);
   const form = Form.useFormInstance();
   const datasourceValue = Form.useWatch(['datasourceValue']);
   const queryValues = Form.useWatch('query');
@@ -80,6 +82,7 @@ export default function index(props: IProps) {
   return (
     <div className='h-full flex flex-col flex-shrink-0'>
       <FieldsList
+        topNumber={topNumber}
         helpCapabilities={{ stack: true }}
         typeMap={fieldTypeMap}
         loading={loading}
@@ -115,17 +118,18 @@ export default function index(props: IProps) {
         }}
         fetchStats={async (record) => {
           const field = _.find(data, { field: record.field });
-          let funcs = ['exist_ratio', 'unique_count', 'max', 'min', 'avg', 'median', 'p95', 'sum', 'top5'];
+          const topRef = `top${topNumber}`;
+          let funcs = ['exist_ratio', 'unique_count', 'max', 'min', 'avg', 'median', 'p95', 'sum', topRef];
           if (!isCKNumberType(record.type, field?.normalized_type)) {
-            funcs = ['exist_ratio', 'unique_count', 'top5'];
+            funcs = ['exist_ratio', 'unique_count', topRef];
           }
           const result = await queryField(record, funcs);
-          const top5Result = _.filter(result.list, (item) => {
-            return item.ref === 'top5';
+          const topResult = _.filter(result.list, (item) => {
+            return item.ref === topRef;
           });
           const statsResult = _.map(
             _.filter(result.list, (item) => {
-              return item.ref !== 'top5';
+              return item.ref !== topRef;
             }),
             (item) => {
               const statName = item.ref;
@@ -147,7 +151,7 @@ export default function index(props: IProps) {
 
           return {
             uniqueCount: parseOptionalUniqueCount(result.list.find((item) => item.ref === 'unique_count')?.unique_count),
-            topN: _.map(top5Result, (item) => {
+            topN: _.map(topResult, (item) => {
               return {
                 value: item[record.field],
                 percent: _.toNumber(item.ratio),
