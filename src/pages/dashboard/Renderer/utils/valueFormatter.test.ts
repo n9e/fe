@@ -237,3 +237,14 @@ describe('valueFormatter', () => {
     });
   });
 });
+
+it.each([
+  ['utc', '2026-12-31 02:30:40.000'],
+  ['Asia/Shanghai', '2026-12-31 10:30:40.000'],
+  ['America/New_York', '2026-12-30 21:30:40.000'],
+])('formats seconds and milliseconds in %s without changing stat', (timezone, expected) => {
+  for (const unit of ['datetimeSeconds', 'datetimeMilliseconds']) {
+    const stat = unit === 'datetimeSeconds' ? 1798684240 : 1798684240000;
+    expect(valueFormatter({ unit, timezone, dateFormat: 'YYYY-MM-DD HH:mm:ss.SSS' }, stat)).toEqual({ text: expected, value: expected, unit: '', stat });
+  }
+});

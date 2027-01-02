@@ -23,7 +23,7 @@ function createTableData(rows: RowData[]): TableData & { id: string; columns: st
 }
 
 const basePanelParams = {
-  cellOptions: { type: 'none' } as CellOptions,
+  cellOptions: { type: 'color-text', mode: 'basic', valueDisplayMode: 'text', wrapText: false } satisfies CellOptions,
   options: {} as IOptions,
   overrides: [] as IOverride[],
 };
@@ -70,4 +70,12 @@ describe('TableNG getFormattedRowData', () => {
     expect(result[0].message.stat).toBeDefined();
     expect(result[0].message.value).toBe('request completed');
   });
+});
+
+it('applies the dashboard timezone to the __time override', () => {
+  const data = createTableData([{ __time: 1798684240 }]);
+  const overrides: IOverride[] = [{ matcher: { id: 'byName', value: '__time' }, properties: { standardOptions: { unit: 'datetimeSeconds' } } }];
+  const format = (timezone: string) => getFormattedRowData(data, { ...basePanelParams, overrides, timezone })[0].__time.text.trim();
+  expect(format('utc')).toBe('2026-12-31 02:30:40');
+  expect(format('Asia/Shanghai')).toBe('2026-12-31 10:30:40');
 });

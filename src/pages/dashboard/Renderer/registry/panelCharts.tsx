@@ -46,13 +46,15 @@ export const StatPanel: PanelChartAdapter = (props) => (
 
 /** legacy 表格：保留导出 CSV 的 ref 和系列原始结构。 */
 export const TablePanel: PanelChartAdapter = (props) => (
-  <Table ref={props.tableRef} values={props.values} series={props.series} themeMode={props.themeMode} isPreview={props.isPreview} />
+  <Table ref={props.tableRef} timezone={props.timezone} values={props.values} series={props.series} themeMode={props.themeMode} isPreview={props.isPreview} />
 );
 
 /** NG 表格：消费原始 DashboardSeries，保留导出 CSV 的 ref 与列宽写回回调。 */
 export const TablePanelNG: PanelChartAdapter = (props) => (
   <TableNG
     ref={props.tableNGRef}
+    dataRevision={props.dataRevision}
+    timezone={props.timezone}
     id={props.id}
     values={props.values}
     series={props.rawSeries}
