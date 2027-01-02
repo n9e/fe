@@ -8,6 +8,7 @@ import { useRequest } from 'ahooks';
 import { useTranslation } from 'react-i18next';
 
 import { DatasourceCateEnum, SIZE } from '@/utils/constant';
+import type { LogBuilderProps } from '@/pages/logExplorer/components/LogBuilderProps';
 import { parseRange } from '@/components/TimeRangePicker';
 import useOnClickOutside from '@/components/useOnClickOutside';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
@@ -21,15 +22,7 @@ import { renderLogQLByMode, renderRawLogQL } from '../utils/logsQL';
 import { LokiCompletionCache } from '../utils/logqlCompletionCache';
 import UsageDocs from '@/components/UsageDocs';
 
-interface Props {
-  visible: boolean;
-  mode: 'raw' | 'metric';
-  queryBuilderPinned: boolean;
-  setQueryBuilderPinned: (pinned: boolean) => void;
-  onClose: () => void;
-  onExecute: (query: string, values: { raw?: LokiRawBuilderState; metric?: LokiMetricBuilderState; vizType?: 'table' | 'timeseries' }) => void;
-  onPreviewQL: (query: string, values: { raw?: LokiRawBuilderState; metric?: LokiMetricBuilderState; vizType?: 'table' | 'timeseries' }) => void;
-}
+type Props = LogBuilderProps<LokiRawBuilderState, LokiMetricBuilderState>;
 
 const labelOperators = [
   { label: '=', value: '=' },
@@ -688,12 +681,14 @@ function ParsedFieldFilterPopover(props: {
 
 export default function Builder(props: Props) {
   const { t, i18n } = useTranslation(NAME_SPACE);
-  const { visible, mode, queryBuilderPinned, setQueryBuilderPinned, onClose, onExecute, onPreviewQL } = props;
+  const { visible, mode, embedded, queryBuilderPinned, onClose, onExecute } = props;
   const parentForm = Form.useFormInstance();
   const [form] = Form.useForm();
   const [validationMessage, setValidationMessage] = useState<string>();
-  const datasourceValue = Form.useWatch('datasourceValue', parentForm);
-  const queryValues = Form.useWatch('query', parentForm);
+  const parentDatasource = Form.useWatch('datasourceValue', parentForm);
+  const parentQuery = Form.useWatch('query', parentForm);
+  const datasourceValue = embedded?.datasourceValue ?? parentDatasource;
+  const queryValues = embedded ?? parentQuery;
   const labels = Form.useWatch('labels', form);
   const lineFilters = Form.useWatch('lineFilters', form);
   const parser = Form.useWatch('parser', form);
@@ -749,6 +744,7 @@ export default function Builder(props: Props) {
   );
 
   useOnClickOutside(eleRef, (e) => {
+    if (embedded) return;
     const target = (e as Event)?.target as HTMLElement | null;
     if (target && typeof target.closest === 'function' && target.closest('.doris-query-builder-popup')) return;
     if (skipOutsideClickRef.current) {
@@ -758,6 +754,8 @@ export default function Builder(props: Props) {
     onClose();
   });
 
+  // 弹窗内切换结果类型时保留尚未确认的筛选条件。
+  const resetMode = embedded ? undefined : mode;
   React.useEffect(() => {
     if (!visible) {
       form.resetFields();
@@ -781,7 +779,7 @@ export default function Builder(props: Props) {
       groupBy: builder.metric?.groupBy || [],
       vizType: queryValues?.vizType || builder.metric?.vizType || 'timeseries',
     });
-  }, [visible, mode]);
+  }, [visible, resetMode]);
 
   React.useEffect(() => {
     if (visible && mode === 'raw') {
@@ -791,6 +789,10 @@ export default function Builder(props: Props) {
       });
     }
   }, [queryValues?.limit, visible, mode]);
+
+  React.useEffect(() => {
+    if (embedded) setValidationMessage(undefined);
+  }, [mode]);
 
   const getRenderResult = () => {
     const values = form.getFieldsValue();
@@ -844,17 +846,15 @@ export default function Builder(props: Props) {
     return true;
   };
 
-  return (
-    <div
-      ref={eleRef}
-      className={classNames('w-full border border-antd rounded-lg mb-2 mt-1 bg-fc-100 left-0 p-4 pt-2 shadow-lg', {
-        absolute: !queryBuilderPinned,
-        'top-[32px]': !queryBuilderPinned,
-        'border-primary': !queryBuilderPinned,
-        relative: queryBuilderPinned,
-      })}
-      style={{ zIndex: 2, display: visible ? 'block' : 'none', maxHeight: 'calc(100vh - 180px)', overflowY: 'auto' }}
-    >
+  const execute = () => {
+    if (!validateBuilder()) return;
+    const result = getRenderResult();
+    onExecute(result.query, result.values);
+    if (embedded) onClose();
+  };
+
+  const renderForm = () => {
+    return (
       <Form form={form} layout='vertical'>
         <div className='w-full table border-separate border-spacing-y-3'>
           <div className='table-column w-[72px]' />
@@ -967,15 +967,17 @@ export default function Builder(props: Props) {
             </div>
             <div className='table-cell'>
               <Space size={SIZE} wrap>
-                <Form.Item name='vizType' noStyle initialValue='timeseries'>
-                  <Segmented
-                    size='small'
-                    options={[
-                      { label: t('builder.table'), value: 'table' },
-                      { label: t('builder.timeseries'), value: 'timeseries' },
-                    ]}
-                  />
-                </Form.Item>
+                {!embedded && (
+                  <Form.Item name='vizType' noStyle initialValue='timeseries'>
+                    <Segmented
+                      size='small'
+                      options={[
+                        { label: t('builder.table'), value: 'table' },
+                        { label: t('builder.timeseries'), value: 'timeseries' },
+                      ]}
+                    />
+                  </Form.Item>
+                )}
                 <InputGroupWithFormItem size='small' label={t('builder.aggregation')}>
                   <Form.Item name='vectorAgg' noStyle>
                     <Select className='w-[100px]' size='small' dropdownClassName='doris-query-builder-popup' options={vectorAggOptions} />
@@ -1004,31 +1006,41 @@ export default function Builder(props: Props) {
           </div>
         </div>
         {validationMessage && <Alert className='mt-3' showIcon type='warning' message={validationMessage} />}
-        <Space size={SIZE} className='mt-3'>
-          <Button
-            size='small'
-            type='primary'
-            icon={<SearchOutlined />}
-            onClick={() => {
-              if (!validateBuilder()) return;
-              const res = getRenderResult();
-              onExecute(res.query, res.values);
-            }}
-          >
-            {t('builder.execute')}
-          </Button>
-          <Button
-            size='small'
-            onClick={() => {
-              if (!validateBuilder()) return;
-              const res = getRenderResult();
-              onPreviewQL(res.query, res.values);
-            }}
-          >
-            {t('builder.preview_ql')}
-          </Button>
-        </Space>
+        {!embedded && (
+          <Space size={SIZE} className='mt-3'>
+            <Button size='small' type='primary' icon={<SearchOutlined />} onClick={execute}>
+              {t('builder.execute')}
+            </Button>
+            <Button
+              size='small'
+              onClick={() => {
+                if (!validateBuilder()) return;
+                const res = getRenderResult();
+                props.onPreviewQL(res.query, res.values);
+              }}
+            >
+              {t('builder.preview_ql')}
+            </Button>
+          </Space>
+        )}
       </Form>
+    );
+  };
+
+  if (embedded) return embedded.render(renderForm(), execute);
+
+  return (
+    <div
+      ref={eleRef}
+      className={classNames('w-full border border-antd rounded-lg mb-2 mt-1 bg-fc-100 left-0 p-4 pt-2 shadow-lg', {
+        absolute: !queryBuilderPinned,
+        'top-[32px]': !queryBuilderPinned,
+        'border-primary': !queryBuilderPinned,
+        relative: queryBuilderPinned,
+      })}
+      style={{ zIndex: 2, display: visible ? 'block' : 'none', maxHeight: 'calc(100vh - 180px)', overflowY: 'auto' }}
+    >
+      {renderForm()}
       <div className='absolute top-2 right-2'>
         <Space size={0}>
           <UsageDocs>
@@ -1054,7 +1066,7 @@ export default function Builder(props: Props) {
               onMouseDown={ignoreNextOutsideClick}
               onClick={(e) => {
                 e.stopPropagation();
-                setQueryBuilderPinned(!queryBuilderPinned);
+                props.setQueryBuilderPinned(!queryBuilderPinned);
               }}
             >
               {queryBuilderPinned ? t('builder.unpin') : t('builder.pin')}

@@ -844,6 +844,8 @@ const zh_HK = {
     copy: '複製 JSON 內容到剪貼簿',
   },
   query: {
+    open_log_builder: '開啟建構器',
+    reset_log_builder: '切換至 Builder 將清除目前的查詢語句和建構器設定，是否繼續？',
     title: '查詢條件',
     add_query_btn: '添加查詢條件',
     add_expression_btn: '添加查詢表達式',
