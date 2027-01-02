@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { Form, Button, Space, Tooltip, Pagination, Empty, Popover } from 'antd';
 import { useTranslation, Trans } from 'react-i18next';
 import _ from 'lodash';
@@ -9,6 +9,7 @@ import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS, DEFAULT_FLATTEN_DEPTH } from '@/pages/logExplorer/constants';
 import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
+import { useLogOptionsWithTopNumber } from '@/pages/logExplorer/utils/useFieldTopNumber';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
 import calcColWidthByData from '@/pages/logExplorer/components/LogsViewer/utils/calcColWidthByData';
 import flatten from '@/pages/logExplorer/components/LogsViewer/utils/flatten';
@@ -84,7 +85,7 @@ export default function index(props: Props) {
     });
   }, [indexData]);
 
-  const [options, setOptions] = useState(getOptionsFromLocalstorage(NG_QUERY_LOGS_OPTIONS_CACHE_KEY));
+  const [options, setOptions] = useLogOptionsWithTopNumber(NG_QUERY_LOGS_OPTIONS_CACHE_KEY, getOptionsFromLocalstorage);
   const pageLoadMode = options.pageLoadMode || 'pagination';
   const appendRef = useRef<boolean>(false); // 是否是滚动加载更多日志
   const [serviceParams, setServiceParams, getServiceParams] = useGetState<{
@@ -362,6 +363,7 @@ export default function index(props: Props) {
           {!_.isEmpty(data?.list) || !_.isEmpty(histogramData?.data) ? (
             <LogsViewer
               {...ai}
+              showTopNSettings
               histogramFilters={<QueryBuilderFilters indexData={indexData} snapRangeRef={snapRangeRef} executeQuery={executeQuery} />}
               timeField={queryValues?.time_field}
               drilldownContext={{

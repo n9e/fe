@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
 import React from 'react';
 import { Form } from 'antd';
-import { render, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { LOGS_OPTIONS_CACHE_KEY } from '../../../constants';
 import Raw from './index';
 import { getFullFields, getLogsQuery, getESContextLogs } from '../../../services';
 
@@ -37,6 +38,9 @@ jest.mock('@/pages/logExplorer/components/LogsViewer/components/LogFieldValue/to
 jest.mock('@/pages/logExplorer/components/LogsViewer', () => (props: any) => (
   <div>
     {props.optionsExtraRender}
+    <button data-testid='toggle-lines' onClick={() => props.onOptionsChange({ lines: 'false' })}>
+      {props.options.topNumber}
+    </button>
     {props.rowPrefixRender?.({ __n9e_raw_n9e__: { ts: 1793377800000, __log_stream_id__: 'file-1', __log_seq__: '9007199254740993' } })}
     {props.logViewerExtraRender?.({ __n9e_raw_n9e__: { ts: 1793377800000, __log_stream_id__: 'file-1', __log_seq__: '9007199254740993' } })}
   </div>
@@ -90,7 +94,23 @@ function Harness() {
 beforeAll(() => Object.defineProperty(window, 'matchMedia', { writable: true, value: () => ({ matches: false, addListener: () => {}, removeListener: () => {} }) }));
 afterEach(() => {
   cleanup();
+  localStorage.removeItem(`${LOGS_OPTIONS_CACHE_KEY}@options`);
   jest.clearAllMocks();
+});
+it('keeps the Top N set by another tab when saving a different viewer option', async () => {
+  (getFullFields as jest.Mock).mockResolvedValue({ allFields: fields });
+  (getLogsQuery as jest.Mock).mockResolvedValue({ list: [{ _source: { ts: 1793377800000, message: 'test' } }], total: 1 });
+  const view = render(<Harness />);
+  const toggle = await view.findByTestId('toggle-lines');
+  expect(toggle).toHaveTextContent('5');
+  const key = `${LOGS_OPTIONS_CACHE_KEY}@options`;
+  localStorage.setItem(key, JSON.stringify({ topNumber: 12 }));
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  });
+  expect(toggle).toHaveTextContent('12');
+  fireEvent.click(toggle);
+  expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ topNumber: 12, lines: 'false' });
 });
 it('waits for metadata and keeps the same three-key sort on page two', async () => {
   let resolveFields: (value: any) => void = () => {};

@@ -12,6 +12,7 @@ import { SettingOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
 
 import TableColumnSelect from '@/components/TableColumnSelect';
 
+import { DEFAULT_TOP_NUMBER, MAX_TOP_NUMBER, isValidTopNumber, normalizeTopNumber, notifyFieldTopNumberChange } from '../../../utils/useFieldTopNumber';
 import { NAME_SPACE } from '../../../constants';
 import { OptionsType } from '../types';
 
@@ -47,7 +48,7 @@ export default forwardRef(function OriginSettings(
   const [pageLoadMode, setPageLoadMode] = useState(options.pageLoadMode ?? 'pagination');
 
   const [topNSettingsModalVisible, setTopNSettingsModalVisible] = useState(false);
-  const [topNumber, setTopNumber] = useState(options.topNumber ?? 5);
+  const [topNumber, setTopNumber] = useState<number | null>(normalizeTopNumber(options.topNumber));
 
   const [flattenSettingsModalVisible, setFlattenSettingsModalVisible] = useState(false);
   const [flattenDepth, setFlattenDepth] = useState<number>(options.flattenDepth ?? 1);
@@ -58,7 +59,6 @@ export default forwardRef(function OriginSettings(
       jsonExpandLevel: options.jsonExpandLevel,
     });
     setPageLoadMode(options.pageLoadMode || 'pagination');
-    setTopNumber(options.topNumber || 5);
     setFlattenDepth(options.flattenDepth ?? 1);
   }, [JSON.stringify(options)]);
 
@@ -180,6 +180,7 @@ export default forwardRef(function OriginSettings(
                             label: (
                               <a
                                 onClick={() => {
+                                  setTopNumber(normalizeTopNumber(options.topNumber));
                                   setTopNSettingsModalVisible(true);
                                 }}
                               >
@@ -331,28 +332,21 @@ export default forwardRef(function OriginSettings(
       <Modal
         title={t('logs.settings.topNSettings.title')}
         visible={topNSettingsModalVisible}
+        okButtonProps={{ disabled: !isValidTopNumber(topNumber) }}
         onOk={() => {
-          updateOptions({
-            topNumber,
-          });
+          if (!isValidTopNumber(topNumber)) return;
+          updateOptions({ topNumber });
+          notifyFieldTopNumberChange();
           setTopNSettingsModalVisible(false);
         }}
         onCancel={() => {
+          setTopNumber(normalizeTopNumber(options.topNumber));
           setTopNSettingsModalVisible(false);
         }}
       >
         <Form>
-          <Form.Item>
-            <InputNumber
-              className='w-full'
-              min={1}
-              value={topNumber}
-              onChange={(val) => {
-                if (val) {
-                  setTopNumber(val);
-                }
-              }}
-            />
+          <Form.Item extra={t('logs.settings.topNSettings.extra', { max: MAX_TOP_NUMBER, defaultN: DEFAULT_TOP_NUMBER })}>
+            <InputNumber<number> className='w-full' min={1} precision={0} max={MAX_TOP_NUMBER} value={topNumber} onChange={setTopNumber} />
           </Form.Item>
         </Form>
       </Modal>

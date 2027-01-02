@@ -158,6 +158,7 @@ const es_ES = {
       },
       topNSettings: {
         title: 'Configuración de los N valores más frecuentes',
+        extra: 'Introduce un número entero entre 1 y {{max}}. El valor predeterminado es {{defaultN}}.',
       },
     },
     fieldLabelTip: 'Las estadísticas no están activadas para este campo, así que no puede analizarse',

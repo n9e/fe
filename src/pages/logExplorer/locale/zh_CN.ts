@@ -195,6 +195,7 @@ const zh_CN = {
       },
       topNSettings: {
         title: '前 N 个值设置',
+        extra: '请输入 1～{{max}} 的整数，默认值为 {{defaultN}}。',
       },
       flattenSettings: {
         title: '字段拍平层级',
