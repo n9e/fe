@@ -1,6 +1,7 @@
 // The tabs only switch content rendered below them, so the empty pane and the nav margin are removed here.
+// The dark theme repeats antd's nav margin under .theme-dark, so the nav rule needs the extra classes to win there too.
 .fc-detail-page-tabs {
-  > .ant-tabs-nav {
+  &.ant-tabs.ant-tabs-top > .ant-tabs-nav {
     margin-bottom: 0;
   }
   > .ant-tabs-content-holder {

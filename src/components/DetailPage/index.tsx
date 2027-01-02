@@ -29,6 +29,8 @@ interface DetailPageProps {
   /** The problem to act on, with a way into the diagnosis. Nothing when there is none. */
   notice?: React.ReactNode;
   tabs?: DetailTab[];
+  /** Controls that scope every tab, such as the run being looked at, at the right end of the tab bar. */
+  tabsExtra?: React.ReactNode;
   activeTab?: string;
   onTabChange?: (key: string) => void;
   children: React.ReactNode;
@@ -38,7 +40,9 @@ interface DetailPageProps {
  * Skeleton for detail pages: header, tabs, notice, then the tab content.
  * The content is a stack of `Section` cards 16px apart.
  */
-export default function DetailPage({ onBack, icon, title, switcher, status, meta, extra, notice, tabs, activeTab, onTabChange, children }: DetailPageProps) {
+export type DetailPageHeader = Omit<DetailPageProps, 'tabs' | 'tabsExtra' | 'activeTab' | 'onTabChange' | 'notice' | 'children'>;
+
+export default function DetailPage({ onBack, icon, title, switcher, status, meta, extra, notice, tabs, tabsExtra, activeTab, onTabChange, children }: DetailPageProps) {
   return (
     <div className='flex min-w-0 flex-col gap-4'>
       <div className='flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2'>
@@ -66,7 +70,7 @@ export default function DetailPage({ onBack, icon, title, switcher, status, meta
         {extra && <div className='flex shrink-0 flex-wrap items-center gap-2'>{extra}</div>}
       </div>
       {tabs && (
-        <Tabs className='fc-detail-page-tabs' activeKey={activeTab} onChange={onTabChange}>
+        <Tabs className='fc-detail-page-tabs' activeKey={activeTab} onChange={onTabChange} tabBarExtraContent={tabsExtra}>
           {tabs.map((tab) => (
             <Tabs.TabPane
               key={tab.key}
