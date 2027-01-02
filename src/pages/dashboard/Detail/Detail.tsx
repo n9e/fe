@@ -36,7 +36,6 @@ import { SetTmpChartData } from '@/services/metric';
 import { CommonStateContext, basePrefix } from '@/App';
 import MigrationModal from '@/pages/help/migrate/MigrationModal';
 import RouterPrompt from '@/components/RouterPrompt';
-import { adjustURL } from '@/pages/embeddedDashboards/utils';
 import initializeVariablesValue from '@/pages/dashboard/Variables/utils/initializeVariablesValue';
 import replaceTemplateVariables, { replaceDatasourceVariables } from '@/pages/dashboard/Variables/utils/replaceTemplateVariables';
 import { countVariableReferences } from '@/pages/dashboard/Variables/utils/variableReferences';
@@ -45,6 +44,8 @@ import Variables, { IVariable } from '../Variables';
 import { ILink, IDashboardConfig, DashboardAnnotation, IPanel, ITarget, JsonObject, JsonValue, ScopedVariables } from '../types';
 import Panels from '../Panels';
 import Title from './Title';
+import GrafanaIframe from './GrafanaIframe';
+import type { GrafanaVariable } from './GrafanaIframe/protocol';
 import { JSONParse } from '../utils';
 import { getErrorMessage } from '../utils/json';
 import { prepareVariableRename } from './utils/variableRename';
@@ -195,6 +196,8 @@ function DetailContent(props: IProps) {
   const effectiveIsPreview = isPreview || fullscreenDisplayOptions.readonly;
   const effectiveIsAuthorized = isAuthorized && !fullscreenDisplayOptions.readonly;
   const [dashboard, setDashboard] = useState<Dashboard>({} as Dashboard);
+  const syncGrafana = dashboard.configs?.mode === 'iframe' && !isPreview && !isBuiltin;
+  const [iframeVariables, setIframeVariables] = useState<GrafanaVariable[]>([]);
   const [dashboardLinks, setDashboardLinks] = useState<ILink[]>();
   const [panels, setPanels] = useState<IPanel[]>([]);
   const [annotations, setAnnotations] = useState<DashboardAnnotation[]>([]);
@@ -205,6 +208,10 @@ function DetailContent(props: IProps) {
   const initialVariableValuesRef = useLatest(props.getInitialVariableValues);
   const [range, setRange] = useState<IRawTimeRange>(
     props.range ?? getDefaultTimeRange(id as string, query as Record<string, string | string[] | null | undefined>, dashboardDefaultRangeIndex as number | undefined, !embedded),
+  );
+  const getIframeDefaultRange = useCallback(
+    () => props.range ?? getDefaultTimeRange(id, {}, dashboardDefaultRangeIndex as number | undefined, !embedded),
+    [props.range, id, dashboardDefaultRangeIndex, embedded],
   );
   useEffect(() => {
     if (props.range) setRange(props.range);
@@ -492,14 +499,16 @@ function DetailContent(props: IProps) {
     };
   }, [dashboard.id, range, annotationsRefreshFlag, isBuiltin]);
 
+  const aiVariables: Pick<IVariable, 'name' | 'value'>[] = syncGrafana ? iframeVariables : variablesWithOptions;
   useDeepCompareEffect(() => {
     if (embedded) return;
     // 更新全局状态
-    const obj: Record<string, string[]> = {};
-    _.forEach(variablesWithOptions, (item) => {
-      const values = Array.isArray(item.value) ? item.value : [item.value];
-      obj[item.name] = values.filter((value): value is string | number => value !== undefined && value !== null).map(String);
-    });
+    const obj: Record<string, string[]> = Object.fromEntries(
+      aiVariables.map(({ name, value }) => {
+        const values = Array.isArray(value) ? value : [value];
+        return [name, values.filter((v) => v != null).map(String)];
+      }),
+    );
     const parsedRange = parseRange(range);
     setParamsAiAction({
       page: 'dashboards',
@@ -510,7 +519,7 @@ function DetailContent(props: IProps) {
         var: obj,
       },
     });
-  }, [_.map(variablesWithOptions, (item) => _.pick(item, ['name', 'value'])), range]);
+  }, [aiVariables.map((item) => _.pick(item, ['name', 'value'])), range, id]);
 
   // `hideHeader` 为历史配置字段，现在仅控制仪表盘标题的显示。
   const shouldHideIframeTitle = dashboard.configs?.mode === 'iframe' && dashboard.configs?.hideHeader === true;
@@ -595,6 +604,7 @@ function DetailContent(props: IProps) {
               )}
               {!embedded && (!fullscreenDisplayOptions.isFullscreen || fullscreenDisplayOptions.showHeader) && (
                 <Title
+                  iframeVariables={syncGrafana ? iframeVariables : undefined}
                   isPreview={effectiveIsPreview}
                   isBuiltin={isBuiltin}
                   headerLeadingActions={headerLeadingActions}
@@ -756,16 +766,20 @@ function DetailContent(props: IProps) {
               />
             </>
           ) : (
-            <iframe
-              className='embedded-dashboards-iframe'
-              src={adjustURL(dashboard.configs?.iframe_url!, darkMode, {
-                range,
-                refreshIntervalSeconds: embedded ? intervalSeconds ?? 0 : intervalSeconds,
-                refreshLocalKey: embedded ? undefined : `${dashboardTimeCacheKey}_${dashboard.id}_refresh`,
-                windowSearch: embedded ? embedded.search || '' : undefined,
-              })}
-              width='100%'
-              height='100%'
+            <GrafanaIframe
+              key={id}
+              sync={syncGrafana}
+              iframeUrl={dashboard.configs.iframe_url!}
+              darkMode={darkMode}
+              dev={import.meta.env.DEV}
+              range={range}
+              getDefaultRange={getIframeDefaultRange}
+              intervalSeconds={intervalSeconds}
+              refreshLocalKey={`${dashboardTimeCacheKey}_${dashboard.id}_refresh`}
+              embeddedSearch={embedded ? embedded.search || '' : undefined}
+              onRangeSync={setRange}
+              onIntervalSync={setIntervalSeconds}
+              onVariablesSync={setIframeVariables}
             />
           )}
         </div>

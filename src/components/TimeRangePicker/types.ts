@@ -89,7 +89,12 @@ export interface ITimeRangePickerProps {
 
 export interface ITimeRangePickerWithRefreshProps extends ITimeRangePickerProps {
   refreshAlign?: 'start' | 'end';
-  refreshMode?: 'live' | 'settings';
+  /**
+   * live（默认）支持手动刷新，按所选频率启动定时器。
+   * settings 仅配置刷新频率，隐藏手动刷新按钮。
+   * external 保留手动刷新和频率选择，由调用方负责定时刷新（如嵌入的 Grafana）。
+   */
+  refreshMode?: 'live' | 'settings' | 'external';
   refreshTooltip?: string;
   intervalTooltip?: React.ReactNode;
   timeRangeTooltip?: React.ReactNode;
