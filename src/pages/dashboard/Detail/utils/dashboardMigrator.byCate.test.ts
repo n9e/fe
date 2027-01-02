@@ -7,6 +7,8 @@ import { buildLegacyDashboard, catesUnderTest, legacyLogsPanelSpecByCate, legacy
 const LOG_CAPABLE_CATES = [
   'elasticsearch',
   'opensearch',
+  'loki',
+  'victorialogs',
   'ck',
   'mysql',
   'pgsql',

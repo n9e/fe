@@ -708,6 +708,8 @@ const ko_KR = {
     copy: 'JSON 내용을 클립보드에 복사',
   },
   query: {
+    open_log_builder: '빌더 열기',
+    reset_log_builder: 'Builder로 전환하면 현재 쿼리와 빌더 설정이 지워집니다. 계속하시겠습니까?',
     title: '조회 조건',
     add_query_btn: '조회 조건 추가',
     add_expression_btn: '수식 추가',

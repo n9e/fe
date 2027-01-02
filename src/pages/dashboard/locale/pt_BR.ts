@@ -713,6 +713,8 @@ const pt_BR = {
     copy: 'Copiar o JSON para a área de transferência',
   },
   query: {
+    open_log_builder: 'Abrir construtor',
+    reset_log_builder: 'Mudar para Builder apagará a consulta e as configurações atuais. Continuar?',
     title: 'Condição de consulta',
     add_query_btn: 'Adicionar consulta',
     add_expression_btn: 'Adicionar expressão',
