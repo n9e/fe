@@ -10,6 +10,7 @@ import { DownOutlined, UpOutlined, SyncOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import './style.less';
 import { useTranslation } from 'react-i18next';
+import type { ITimeRangePickerWithRefreshProps } from '../types';
 import { useRefreshLoading } from '../RefreshScope';
 
 const refreshMap = {
@@ -44,7 +45,7 @@ interface IProps {
   align?: 'start' | 'end';
   /** Reserve room for the refreshing label. Defaults to true. */
   reserveSpace?: boolean;
-  mode?: 'live' | 'settings';
+  mode?: ITimeRangePickerWithRefreshProps['refreshMode'];
   before?: React.ReactNode;
   after?: React.ReactNode;
   style?: React.CSSProperties;
@@ -62,7 +63,8 @@ interface IProps {
 function Refresh(props: IProps, ref) {
   const { t } = useTranslation('timePickerInteraction');
   const scopeLoading = useRefreshLoading();
-  const settings = props.mode === 'settings';
+  const mode = props.mode ?? 'live';
+  const settings = mode === 'settings';
   const [pending, setPending] = useState(false);
   const busy = !settings && (!!props.loading || scopeLoading || pending);
   // Keep brief responses readable without delaying queries or changing their cadence.
@@ -125,7 +127,8 @@ function Refresh(props: IProps, ref) {
   }, []);
 
   useEffect(() => {
-    if (settings || !intervalSeconds || props.disabled || busy) return;
+    // external 只跳过本地定时器，点击刷新按钮仍会调用 onRefresh。
+    if (mode !== 'live' || !intervalSeconds || props.disabled || busy) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -139,7 +142,7 @@ function Refresh(props: IProps, ref) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [intervalSeconds, props.disabled, busy, refresh, settings]);
+  }, [intervalSeconds, props.disabled, busy, refresh, mode]);
 
   useEffect(() => {
     setIntervalSeconds(props.intervalSeconds ?? intervalSecondsCache);

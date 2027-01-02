@@ -389,6 +389,22 @@ it('preserves the button and tooltip trigger across loading states without accep
   expect(button).not.toHaveClass('auto-refresh-button--updating');
 });
 
+it('keeps manual refresh and frequency selection when the timer runs externally', async () => {
+  jest.useFakeTimers();
+  const refresh = jest.fn();
+  const change = jest.fn();
+  render(<AutoRefresh mode='external' intervalSeconds={5} onRefresh={refresh} onIntervalSecondsChange={change} />);
+  fireEvent.click(screen.getByRole('button', { name: /5s/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name: '10s' }));
+  expect(change).toHaveBeenCalledWith(10);
+  await act(async () => {
+    jest.advanceTimersByTime(30000);
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
 it('edits a configured frequency without starting queries or inheriting a page loading state', async () => {
   jest.useFakeTimers();
   const refresh = jest.fn();
