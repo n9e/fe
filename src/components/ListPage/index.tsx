@@ -3,6 +3,7 @@ import { Alert, Button, Empty } from 'antd';
 import { CircleAlert } from 'lucide-react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
+import moment from 'moment';
 
 import RefreshIcon from '@/components/RefreshIcon';
 import './locale';
@@ -36,8 +37,10 @@ interface ListPageProps {
   actions?: React.ReactNode;
   /** Nothing to count or narrow yet: hides the metrics and filters. */
   blank?: boolean;
-  /** The last request failed. `stale` means the rows below still answer the current query. */
-  failure?: { stale: boolean; message?: string };
+  /** The last request failed. `stale` means the rows below still answer the current query; `staleAt` is when they were loaded (ms). */
+  failure?: { stale: boolean; message?: string; staleAt?: number };
+  /** Page notices, such as partial data. Shown below the refresh failure, which is the most urgent. */
+  notices?: React.ReactNode;
   /** The table. */
   children: React.ReactNode;
 }
@@ -48,7 +51,7 @@ const TONE = { warning: 'text-orange-1100', danger: 'text-red-1100' };
  * Skeleton for list pages. Every region has one place and one job, so pages stay aligned with each other:
  * notice, metrics, toolbar, then the table.
  */
-export default function ListPage({ metrics, onRefresh, refreshButton = true, filters, onClearFilters, actions, blank, failure, children }: ListPageProps) {
+export default function ListPage({ metrics, onRefresh, refreshButton = true, filters, onClearFilters, actions, blank, failure, notices, children }: ListPageProps) {
   const { t } = useTranslation('listPage');
   const failed = failure && !failure.stale;
   const narrowable = !blank && !failed;
@@ -61,7 +64,11 @@ export default function ListPage({ metrics, onRefresh, refreshButton = true, fil
         <Alert
           type='warning'
           showIcon
-          message={t('refresh_failed')}
+          message={
+            failure.staleAt
+              ? t('refresh_failed_at', { time: moment(failure.staleAt).format(moment(failure.staleAt).isSame(moment(), 'day') ? 'HH:mm' : 'MM-DD HH:mm') })
+              : t('refresh_failed')
+          }
           action={
             <Button type='link' size='small' onClick={onRefresh}>
               {t('retry')}
@@ -69,15 +76,17 @@ export default function ListPage({ metrics, onRefresh, refreshButton = true, fil
           }
         />
       )}
+      {notices}
       {metrics && narrowable && <StatStrip items={metrics} />}
       <div className='flex min-w-0 flex-col gap-2'>
         {toolbar && (
           <div className='flex items-start justify-between gap-4'>
-            <div className='flex min-w-0 flex-wrap items-center gap-2'>
+            {/* 8px inside a group of controls, 12px between groups. */}
+            <div className='flex min-w-0 flex-wrap items-center gap-3'>
               {showRefresh && <RefreshIcon onClick={onRefresh} />}
               {narrowable && (
                 <>
-                  {filters}
+                  {filters && <div className='flex min-w-0 flex-wrap items-center gap-2'>{filters}</div>}
                   {onClearFilters && (
                     <Button type='text' onClick={onClearFilters}>
                       {t('common:btn.reset')}
@@ -86,7 +95,7 @@ export default function ListPage({ metrics, onRefresh, refreshButton = true, fil
                 </>
               )}
             </div>
-            {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
+            {actions && <div className='flex shrink-0 items-center gap-3'>{actions}</div>}
           </div>
         )}
         {failed ? (
