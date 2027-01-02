@@ -38,6 +38,37 @@
     border-color: rgba(var(--fc-text-link-rgb), 0.3) !important;
   }
 
+  // antd's generated dark error and warning colors are too dim on the dark surfaces; use the theme's status scale.
+  .ant-tag-error {
+    color: var(--fc-red-11);
+    background: var(--fc-red-3);
+    border-color: var(--fc-red-6);
+  }
+
+  .ant-tag-warning {
+    color: var(--fc-orange-11);
+    background: var(--fc-orange-3);
+    border-color: var(--fc-orange-6);
+  }
+
+  .ant-alert-error {
+    background-color: var(--fc-red-3);
+    border-color: var(--fc-red-6);
+
+    .ant-alert-icon {
+      color: var(--fc-red-11);
+    }
+  }
+
+  .ant-alert-warning {
+    background-color: var(--fc-orange-3);
+    border-color: var(--fc-orange-6);
+
+    .ant-alert-icon {
+      color: var(--fc-orange-11);
+    }
+  }
+
   .ant-btn-dangerous.ant-btn-link {
     color: var(--fc-fill-error);
   }

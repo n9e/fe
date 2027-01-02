@@ -388,7 +388,8 @@ function TimeseriesContent(props: IProps) {
               };
             },
           ),
-          backgroundColor: themeMode === 'dark' ? 'rgb(24,27,31)' : '#fff',
+          // The axis band masks the plot behind the labels, so it takes the panel surface color of the theme.
+          backgroundColor: themeMode === 'dark' ? getComputedStyle(document.body).getPropertyValue('--fc-fill-2').trim() : '#fff',
           gridLineColor: themeMode === 'dark' ? 'rgba(255,255,255,0.05)' : '#efefef',
           tickValueFormatter: (val) => {
             return valueFormatter(
