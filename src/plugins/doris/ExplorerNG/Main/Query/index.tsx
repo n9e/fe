@@ -5,7 +5,7 @@ import _ from 'lodash';
 import moment from 'moment';
 import { useRequest, useGetState } from 'ahooks';
 
-import { DatasourceCateEnum, IS_ENT, IS_PLUS } from '@/utils/constant';
+import { DatasourceCateEnum, IS_PLUS } from '@/utils/constant';
 import { parseRange } from '@/components/TimeRangePicker';
 import { NAME_SPACE as logExplorerNS, DEFAULT_FLATTEN_DEPTH } from '@/pages/logExplorer/constants';
 import LogsViewer from '@/pages/logExplorer/components/LogsViewer';
@@ -32,7 +32,7 @@ import { PinIcon, UnPinIcon } from '../../SideBarNav/FieldsSidebar/PinIcon';
 import { HandleValueFilterParams } from '../../types';
 import QueryBuilderFilters from './QueryBuilderFilters';
 import useQuerySyntaxError from './useQuerySyntaxError';
-import { bindDorisLogAnalysisRows, captureDorisLogAnalysisRequest, useDorisLogAnalysisViewerProps } from 'plus:/parcels/DorisLogAnalysis';
+import { useLogAnalysis } from 'plus:/parcels/LogAnalysis';
 
 // @ts-ignore
 import DownloadModal from '@/pages/logExplorer/components/LogsViewer/components/HistogramDownloadModal';
@@ -149,6 +149,7 @@ export default function index(props: Props) {
 
   type HighlightMap = Record<string, string[]>;
 
+  const analysis = useLogAnalysis('doris', datasourceValue, refreshFlag);
   const service = () => {
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
     // 优先 form(视图恢复时 form 即时最新),其次 options,最后默认值
@@ -186,7 +187,7 @@ export default function index(props: Props) {
         searchAfter: lastAnchor,
       });
       queryStrRef.current = JSON.stringify(reqData);
-      const logAnalysisSnapshot = IS_ENT ? captureDorisLogAnalysisRequest(reqData) : undefined;
+      const bind = analysis.capture(reqData.query[0]);
       return getDorisLogsQuery(reqData)
         .then((res) => {
           if (fixedRangeRef.current === false) {
@@ -210,7 +211,7 @@ export default function index(props: Props) {
               ___id___: _.uniqueId('log_id_'),
             };
           });
-          if (IS_ENT) bindDorisLogAnalysisRows(newLogs, logAnalysisSnapshot);
+          bind?.(newLogs);
           if (!queryRequest?.signal.aborted) queryRequest?.complete({ empty: newLogs.length === 0, count: res.total ?? newLogs.length });
           if (appendRef.current) {
             appendRef.current = false;
@@ -282,14 +283,7 @@ export default function index(props: Props) {
     refreshDeps: [JSON.stringify(serviceParams)],
   });
 
-  const logAnalysisViewerProps = useDorisLogAnalysisViewerProps({
-    enabled: IS_ENT,
-    logs: data?.list || [],
-    loading,
-    total: data?.total,
-    lineOffset: pageLoadMode === 'infiniteScroll' ? 0 : serviceParams.pageSize * (serviceParams.current - 1),
-    loadMode: pageLoadMode,
-  });
+  const ai = analysis.viewerProps({ logs: data?.list || [], loading, loaded: pageLoadMode === 'infiniteScroll', total: data?.total });
 
   const histogramService = () => {
     const queryValues = form.getFieldValue('query'); // 实时获取最新的查询条件
@@ -630,22 +624,16 @@ export default function index(props: Props) {
               resolveTextSelectionField={resolveTextSelectionField}
               resolveNestedHighlightRanges={resolveNestedHighlightRanges}
               range={queryValues?.range}
-              {...logAnalysisViewerProps}
+              {...ai}
               logViewerFilterFields={withoutLogOrderFields}
               logViewerRenderCustomTagsArea={(log) => <LogOrderMeta log={log} />}
               logViewerExtraRender={(log) => (
-                // 企业版的 AI 分析按钮自带 Space（inline-flex），并排的按钮要放进同一个 Space 才能垂直对齐
                 <Space>
-                  {(logAnalysisViewerProps as { logViewerExtraRender?: (log: Record<string, any>) => React.ReactNode }).logViewerExtraRender?.(log)}
+                  {ai.logViewerExtraRender?.(log)}
                   {renderOrderContext(log?.___raw___, 'button')}
                 </Space>
               )}
-              rowPrefixRender={(row) => (
-                <>
-                  {renderOrderContext(row?.___raw___, 'icon')}
-                  {(logAnalysisViewerProps as { rowPrefixRender?: (row: Record<string, any>) => React.ReactNode }).rowPrefixRender?.(row)}
-                </>
-              )}
+              rowPrefixRender={(row) => renderOrderContext(row?.___raw___, 'icon')}
             />
           ) : loading || histogramLoading ? (
             <div className='flex justify-center'>
