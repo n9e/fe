@@ -844,6 +844,8 @@ const zh_CN = {
     copy: '复制 JSON 内容到剪贴板',
   },
   query: {
+    open_log_builder: '打开构建器',
+    reset_log_builder: '切换到 Builder 将清空当前查询语句和构建器配置，是否继续？',
     title: '查询条件',
     add_query_btn: '添加查询条件',
     add_expression_btn: '添加表达式',

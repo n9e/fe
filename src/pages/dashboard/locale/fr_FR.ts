@@ -776,6 +776,8 @@ const fr_FR = {
     copy: 'Copier le JSON dans le presse-papiers',
   },
   query: {
+    open_log_builder: 'Ouvrir le générateur',
+    reset_log_builder: 'Le passage à Builder effacera la requête et les paramètres actuels. Continuer ?',
     title: 'Condition de requête',
     add_query_btn: 'Ajouter une requête',
     add_expression_btn: 'Ajouter une expression',

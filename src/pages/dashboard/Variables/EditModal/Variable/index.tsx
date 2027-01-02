@@ -134,13 +134,15 @@ function EditItem(props: IProps) {
         <Space>
           <Button
             type='primary'
-            onClick={() => {
-              form.validateFields().then((res) => {
-                // 保存时会合并旧变量。切换 ES 查询类型或数据源后，清除表单中已经卸载的查询字段。
-                const queryDefaults =
-                  data.datasource?.cate === 'elasticsearch' || res.datasource?.cate === 'elasticsearch' ? { definition: '', query: undefined, config: undefined } : {};
-                onOk({ ...queryDefaults, ...res, allOption: Boolean(res.multi && res.allOption) });
-              });
+            onClick={async () => {
+              // 校验错误由表单展示，校验失败时保留编辑状态。
+              const res = await form.validateFields().catch(() => undefined);
+              if (!res) return;
+              // 保存时会合并旧变量。切换查询类型或数据源后，清除表单中已经卸载的查询字段。
+              const queryDefaults = [data.datasource?.cate, res.datasource?.cate].some((cate) => ['elasticsearch', 'loki', 'victorialogs'].includes(cate))
+                ? { definition: '', query: undefined, config: undefined }
+                : {};
+              onOk({ ...queryDefaults, ...res, allOption: Boolean(res.multi && res.allOption) });
             }}
             disabled={varType === 'hostIdent' && anonymousAccess}
           >

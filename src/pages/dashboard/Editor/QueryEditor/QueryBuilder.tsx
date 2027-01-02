@@ -12,6 +12,7 @@ import PlusQueryBuilder from 'plus:/parcels/Dashboard/QueryBuilder';
 
 import Prometheus from './Prometheus';
 import Elasticsearch from './Elasticsearch';
+import LogQuery from '@/plugins/shared/Dashboard/LogQuery';
 
 interface Props {
   range: IRawTimeRange;
@@ -30,6 +31,9 @@ export default function QueryBuilder(props: Props) {
   }
   if (cate === DatasourceCateEnum.elasticsearch) {
     return <Elasticsearch datasourceValue={datasourceValue} />;
+  }
+  if (cate === DatasourceCateEnum.loki || cate === DatasourceCateEnum.victorialogs) {
+    return <LogQuery cate={cate} datasourceValue={datasourceValue} range={range} />;
   }
   if (cate === DatasourceCateEnum.iotdb) {
     return <IotDB datasourceValue={datasourceValue} />;

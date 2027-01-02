@@ -849,6 +849,8 @@ const en_US = {
     copy: 'Copy JSON content to clipboard',
   },
   query: {
+    open_log_builder: 'Open builder',
+    reset_log_builder: 'Switching to Builder clears the current query and builder settings. Continue?',
     title: 'Query',
     add_query_btn: 'Add query',
     add_expression_btn: 'Add expression',
