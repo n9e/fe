@@ -11,9 +11,11 @@ export interface ListPageMetric {
   key: string;
   label: string;
   /** `undefined` until known: an unknown number must never read as zero. */
-  value?: number;
+  value?: React.ReactNode;
   /** Colors the number when it is above zero. */
   tone?: 'warning' | 'danger';
+  /** What the number counts, such as "last 7 days" or "of 12 jobs". */
+  hint?: React.ReactNode;
   /** Whether the click filter below is applied. */
   active?: boolean;
   onClick?: () => void;
@@ -63,7 +65,7 @@ export default function ListPage({ metrics, onRefresh, filters, onClearFilters, 
           }
         />
       )}
-      {metrics && narrowable && <MetricStrip items={metrics} />}
+      {metrics && narrowable && <StatStrip items={metrics} />}
       <div className='flex min-w-0 flex-col gap-2'>
         <div className='flex items-start justify-between gap-4'>
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
@@ -108,14 +110,16 @@ export function NoMatch({ onClear }: { onClear: () => void }) {
   );
 }
 
-function MetricStrip({ items }: { items: ListPageMetric[] }) {
+/** One row of key numbers. A number is colored only when it needs attention. */
+export function StatStrip({ items }: { items: ListPageMetric[] }) {
   return (
     <div className='grid auto-cols-fr grid-flow-col gap-px overflow-hidden rounded-lg border border-solid border-[var(--fc-border-color)] bg-[var(--fc-border-color)]'>
-      {items.map(({ key, label, value, tone, active, onClick }) => {
+      {items.map(({ key, label, value, hint, tone, active, onClick }) => {
         const content = (
           <>
             <span className={classNames('truncate', active ? 'font-medium text-primary' : 'text-hint')}>{label}</span>
             <span className={classNames('text-l3 font-medium tabular-nums', value && tone ? TONE[tone] : 'text-title')}>{value ?? '—'}</span>
+            {hint && <span className='truncate text-sm text-hint'>{hint}</span>}
           </>
         );
         const className = 'flex min-w-0 flex-col gap-1 bg-fc-100 px-4 py-3 text-left';
