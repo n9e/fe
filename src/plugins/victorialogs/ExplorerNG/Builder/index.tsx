@@ -8,6 +8,7 @@ import { useRequest } from 'ahooks';
 import { useTranslation } from 'react-i18next';
 
 import { DatasourceCateEnum, SIZE } from '@/utils/constant';
+import type { LogBuilderProps } from '@/pages/logExplorer/components/LogBuilderProps';
 import { parseRange } from '@/components/TimeRangePicker';
 import useOnClickOutside from '@/components/useOnClickOutside';
 import InputGroupWithFormItem from '@/components/InputGroupWithFormItem';
@@ -20,15 +21,7 @@ import { renderLogsQL, renderMetricLogsQL } from '../utils/logsQL';
 import getOperatorsByFieldType from '../utils/getOperatorsByFieldType';
 import UsageDocs from '@/components/UsageDocs';
 
-interface Props {
-  visible: boolean;
-  mode: 'raw' | 'metric';
-  queryBuilderPinned: boolean;
-  setQueryBuilderPinned: (pinned: boolean) => void;
-  onClose: () => void;
-  onExecute: (query: string, values: { raw?: VictoriaLogsRawBuilderState; metric?: VictoriaLogsMetricBuilderState; vizType?: 'table' | 'timeseries' }) => void;
-  onPreviewQL: (query: string, values: { raw?: VictoriaLogsRawBuilderState; metric?: VictoriaLogsMetricBuilderState; vizType?: 'table' | 'timeseries' }) => void;
-}
+type Props = LogBuilderProps<VictoriaLogsRawBuilderState, VictoriaLogsMetricBuilderState>;
 
 function RequiredLabel(props: { children: React.ReactNode }) {
   return (
@@ -725,13 +718,15 @@ function OrderBy(props: {
 }
 
 export default function Builder(props: Props) {
-  const { visible, mode, queryBuilderPinned, setQueryBuilderPinned, onClose, onExecute, onPreviewQL } = props;
+  const { visible, mode, embedded, queryBuilderPinned, onClose, onExecute } = props;
   const { t, i18n } = useTranslation(VICTORIALOGS_NS);
   const parentForm = Form.useFormInstance();
   const [form] = Form.useForm();
   const [validationMessage, setValidationMessage] = useState<string>();
-  const datasourceValue = Form.useWatch('datasourceValue', parentForm);
-  const queryValues = Form.useWatch('query', parentForm);
+  const parentDatasource = Form.useWatch('datasourceValue', parentForm);
+  const parentQuery = Form.useWatch('query', parentForm);
+  const datasourceValue = embedded?.datasourceValue ?? parentDatasource;
+  const queryValues = embedded ?? parentQuery;
   const filters = Form.useWatch('filters', form);
   const aggregates = Form.useWatch('aggregations', form);
   const groupBy = Form.useWatch('groupBy', form);
@@ -751,6 +746,7 @@ export default function Builder(props: Props) {
   };
 
   useOnClickOutside(eleRef, (e) => {
+    if (embedded) return;
     const target = (e as Event)?.target as HTMLElement | null;
     if (target && typeof target.closest === 'function' && target.closest('.doris-query-builder-popup')) {
       return;
@@ -762,6 +758,8 @@ export default function Builder(props: Props) {
     onClose();
   });
 
+  // 弹窗内切换结果类型时保留尚未确认的筛选条件。
+  const resetMode = embedded ? undefined : mode;
   React.useEffect(() => {
     if (!visible) {
       form.resetFields();
@@ -769,9 +767,9 @@ export default function Builder(props: Props) {
     }
     form.resetFields();
     const builder = queryValues?.builder || {};
-    if (mode === 'metric') {
+    if (embedded || mode === 'metric') {
       form.setFieldsValue({
-        filters: builder.metric?.filters || builder.raw?.filters || [],
+        filters: (mode === 'raw' ? builder.raw?.filters : undefined) ?? builder.metric?.filters ?? builder.raw?.filters ?? [],
         aggregations: builder.metric?.aggregations || [],
         groupBy: builder.metric?.groupBy || [],
         orderBy: builder.metric?.orderBy || [],
@@ -783,22 +781,26 @@ export default function Builder(props: Props) {
         filters: builder.raw?.filters || builder.metric?.filters || [],
       });
     }
-  }, [visible, mode]);
+  }, [visible, resetMode]);
+
+  React.useEffect(() => {
+    if (embedded) setValidationMessage(undefined);
+  }, [mode]);
 
   const getRenderResult = () => {
     const values = form.getFieldsValue();
     if (mode === 'metric') {
-      const metric = values as VictoriaLogsMetricBuilderState;
+      const metric: VictoriaLogsMetricBuilderState = embedded ? { ...values, vizType: 'timeseries' } : values;
       return {
         query: renderMetricLogsQL(metric, { multiline: true }),
         values: {
           metric,
           raw: { filters: values.filters || [] },
-          vizType: values.vizType,
+          vizType: metric.vizType,
         },
       };
     }
-    const raw = values as VictoriaLogsRawBuilderState;
+    const raw: VictoriaLogsRawBuilderState = embedded ? { filters: values.filters || [] } : values;
     return {
       query: renderLogsQL(raw),
       values: { raw },
@@ -815,20 +817,15 @@ export default function Builder(props: Props) {
     return true;
   };
 
-  return (
-    <div
-      ref={eleRef}
-      className={classNames('w-full border border-antd rounded-lg mb-2 mt-1 bg-fc-100 left-0 p-4 pt-2 shadow-lg', {
-        absolute: !queryBuilderPinned,
-        'top-[32px]': !queryBuilderPinned,
-        'border-primary': !queryBuilderPinned,
-        relative: queryBuilderPinned,
-      })}
-      style={{
-        zIndex: 2,
-        display: visible ? 'block' : 'none',
-      }}
-    >
+  const execute = () => {
+    if (!validateBuilder()) return;
+    const result = getRenderResult();
+    onExecute(result.query, result.values);
+    if (embedded) onClose();
+  };
+
+  const renderForm = () => {
+    return (
       <Form form={form} layout='vertical'>
         <div className='w-full table border-separate border-spacing-y-3'>
           <div className='table-column w-[52px]' />
@@ -868,15 +865,17 @@ export default function Builder(props: Props) {
             </div>
             <div className='table-cell'>
               <Space size={SIZE} wrap>
-                <Form.Item name='vizType' noStyle initialValue='table'>
-                  <Segmented
-                    size='small'
-                    options={[
-                      { label: t('builder.statistical_value'), value: 'table' },
-                      { label: t('builder.timeseries'), value: 'timeseries' },
-                    ]}
-                  />
-                </Form.Item>
+                {!embedded && (
+                  <Form.Item name='vizType' noStyle initialValue='table'>
+                    <Segmented
+                      size='small'
+                      options={[
+                        { label: t('builder.statistical_value'), value: 'table' },
+                        { label: t('builder.timeseries'), value: 'timeseries' },
+                      ]}
+                    />
+                  </Form.Item>
+                )}
                 <InputGroupWithFormItem size='small' label={t('builder.group_by')}>
                   <Form.Item name='groupBy' noStyle>
                     <FieldTagsSelect fields={aggregationFields} loading={aggregationFieldsLoading} />
@@ -902,31 +901,44 @@ export default function Builder(props: Props) {
           </div>
         </div>
         {validationMessage && <Alert className='mt-3' showIcon type='warning' message={validationMessage} />}
-        <Space size={SIZE} className='mt-3'>
-          <Button
-            size='small'
-            type='primary'
-            icon={<SearchOutlined />}
-            onClick={() => {
-              if (!validateBuilder()) return;
-              const res = getRenderResult();
-              onExecute(res.query, res.values);
-            }}
-          >
-            {t('builder.execute')}
-          </Button>
-          <Button
-            size='small'
-            onClick={() => {
-              if (!validateBuilder()) return;
-              const res = getRenderResult();
-              onPreviewQL(res.query, res.values);
-            }}
-          >
-            {t('builder.preview_ql')}
-          </Button>
-        </Space>
+        {!embedded && (
+          <Space size={SIZE} className='mt-3'>
+            <Button size='small' type='primary' icon={<SearchOutlined />} onClick={execute}>
+              {t('builder.execute')}
+            </Button>
+            <Button
+              size='small'
+              onClick={() => {
+                if (!validateBuilder()) return;
+                const res = getRenderResult();
+                props.onPreviewQL(res.query, res.values);
+              }}
+            >
+              {t('builder.preview_ql')}
+            </Button>
+          </Space>
+        )}
       </Form>
+    );
+  };
+
+  if (embedded) return embedded.render(renderForm(), execute);
+
+  return (
+    <div
+      ref={eleRef}
+      className={classNames('w-full border border-antd rounded-lg mb-2 mt-1 bg-fc-100 left-0 p-4 pt-2 shadow-lg', {
+        absolute: !queryBuilderPinned,
+        'top-[32px]': !queryBuilderPinned,
+        'border-primary': !queryBuilderPinned,
+        relative: queryBuilderPinned,
+      })}
+      style={{
+        zIndex: 2,
+        display: visible ? 'block' : 'none',
+      }}
+    >
+      {renderForm()}
       <div className='absolute top-2 right-2'>
         <Space size={0}>
           <UsageDocs>
@@ -954,7 +966,7 @@ export default function Builder(props: Props) {
               }}
               onClick={(e) => {
                 e.stopPropagation();
-                setQueryBuilderPinned(!queryBuilderPinned);
+                props.setQueryBuilderPinned(!queryBuilderPinned);
               }}
             >
               {queryBuilderPinned ? t('builder.unpin') : t('builder.pin')}

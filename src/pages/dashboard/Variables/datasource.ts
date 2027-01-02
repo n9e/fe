@@ -6,6 +6,7 @@ import type { IVariable, QueryOptionInput } from '@/pages/dashboard/Variables/ty
 import { DatasourceCateEnum } from '@/utils/constant';
 import type { IRawTimeRange } from '@/components/TimeRangePicker';
 import type { JsonValue } from '@/pages/dashboard/types';
+import { getLogOptions } from '@/plugins/shared/Dashboard/LogQuery/logOptions';
 import prometheus from '@/plugins/prometheus/Dashboard/variableDatasource';
 import elasticsearch from '@/plugins/elasticsearch/Dashboard/variableDatasource';
 import clickHouse from '@/plugins/clickHouse/Dashboard/VariableDatasource';
@@ -36,6 +37,9 @@ export default async function datasource(props: Props): Promise<QueryOptionInput
   }
   if (datasourceCate === DatasourceCateEnum.ck) {
     return clickHouse(props);
+  }
+  if (datasourceCate === 'loki' || datasourceCate === 'victorialogs') {
+    return getLogOptions(datasourceCate, props);
   }
   return await variableDatasourcePro(props);
 }

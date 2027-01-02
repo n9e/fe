@@ -1,6 +1,6 @@
 import moment from 'moment';
 
-import type { ITarget } from '@/pages/dashboard/types';
+import type { ITarget, JsonObject } from '@/pages/dashboard/types';
 import type { IVariable } from '@/pages/dashboard/Variables/types';
 
 import { buildDashboardQueryRequest, normalizeDashboardQueryResponse, validateDashboardQueryRequest } from './contract';
@@ -74,6 +74,8 @@ describe('dashboard unified query contract', () => {
       'prometheus',
       'elasticsearch',
       'opensearch',
+      'loki',
+      'victorialogs',
       'iotdb',
       'tdengine',
       'ck',
@@ -114,7 +116,7 @@ describe('dashboard unified query contract', () => {
       },
     });
 
-    const build = (query: Record<string, unknown>) =>
+    const build = (query: JsonObject) =>
       buildDashboardQueryRequest({
         time: {
           start: moment('2026-07-24T00:00:00.000Z'),
@@ -654,7 +656,7 @@ describe('dashboard unified query contract', () => {
   });
 
   it('silently skips targets that do not meet legacy datasource query prerequisites', () => {
-    const build = (cate: string, query: Record<string, unknown>) =>
+    const build = (cate: string, query: JsonObject) =>
       buildDashboardQueryRequest({
         time: {
           start: moment('2026-07-24T00:00:00.000Z'),
@@ -772,7 +774,7 @@ describe('dashboard unified query contract', () => {
         start: moment('2026-07-24T00:00:00.000Z'),
         end: moment('2026-07-24T01:00:00.000Z'),
       },
-      variables: [{ name: 'metrics', type: 'constant', value: 9, definition: '' }],
+      variables: [{ name: 'metrics', type: 'constant', value: 9, definition: '', datasource: { cate: 'prometheus' } }],
       targets,
       datasourceList: [],
       panelWidth: 800,

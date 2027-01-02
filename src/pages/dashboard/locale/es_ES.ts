@@ -714,6 +714,8 @@ const es_ES = {
     copy: 'Copiar el JSON al portapapeles',
   },
   query: {
+    open_log_builder: 'Abrir constructor',
+    reset_log_builder: 'Cambiar a Builder borrará la consulta y la configuración actuales. ¿Continuar?',
     title: 'Condición de consulta',
     add_query_btn: 'Añadir consulta',
     add_expression_btn: 'Añadir expresión',

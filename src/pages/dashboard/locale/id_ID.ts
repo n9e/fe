@@ -713,6 +713,8 @@ const id_ID = {
     copy: 'Salin isi JSON ke papan klip',
   },
   query: {
+    open_log_builder: 'Buka pembuat kueri',
+    reset_log_builder: 'Beralih ke Builder akan menghapus kueri dan pengaturan saat ini. Lanjutkan?',
     title: 'Kondisi kueri',
     add_query_btn: 'Tambah kueri',
     add_expression_btn: 'Tambah ekspresi',

@@ -8,6 +8,7 @@ import { VariableQuerybuilder as ClickHouse } from '@/plugins/clickHouse';
 import { VariableQuerybuilder as Prometheus } from '@/plugins/prometheus';
 import { VariableQuerybuilder as Elasticsearch } from '@/plugins/elasticsearch';
 
+import LogVariableQuery from '@/plugins/shared/Dashboard/LogQuery/VariableQuery';
 import { replaceDatasourceVariables } from '../utils/replaceTemplateVariables';
 
 // @ts-ignore
@@ -32,6 +33,7 @@ export default function Querybuilder({ variables }: { variables?: import('../typ
         {datasourceCate === DatasourceCateEnum.prometheus && <Prometheus />}
         {datasourceCate === DatasourceCateEnum.elasticsearch && <Elasticsearch variables={variables} />}
         {datasourceCate === DatasourceCateEnum.ck && <ClickHouse />}
+        {(datasourceCate === 'loki' || datasourceCate === 'victorialogs') && <LogVariableQuery key={datasourceCate} cate={datasourceCate} datasourceId={currentdatasourceValue} />}
         <VariableQuerybuilderPro variables={variables} {...subProps} datasourceValue={currentdatasourceValue!} />
       </div>
     </>
